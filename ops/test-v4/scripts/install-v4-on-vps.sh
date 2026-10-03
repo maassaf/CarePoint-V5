@@ -112,6 +112,7 @@ check_v4_ports(){
 
 V3_HEAD_BEFORE=""
 V3_CONTAINERS_BEFORE=""
+V3_LISTENING_PORTS_BEFORE=""
 
 capture_v3_state(){
   if [[ -d "$V3_REPO/.git" ]]; then
@@ -130,6 +131,7 @@ capture_v3_state(){
 
   for port in "${V3_PORTS[@]}"; do
     if port_in_use "$port"; then
+      V3_LISTENING_PORTS_BEFORE="${V3_LISTENING_PORTS_BEFORE} ${port}"
       log "V3 port $port is listening; V4 will not use it."
     else
       echo "WARNING: expected V3 port $port is not currently listening." >&2
@@ -530,8 +532,8 @@ verify_v3_unchanged(){
       die "V3 running container identities changed during V4 deployment."
   fi
 
-  for port in "${V3_PORTS[@]}"; do
-    port_in_use "$port" || die "V3 port $port stopped listening during V4 deployment."
+  for port in $V3_LISTENING_PORTS_BEFORE; do
+    port_in_use "$port" || die "V3 port $port was listening before V4 deployment but stopped afterwards."
   done
 
   log "V3 no-touch verification passed."
