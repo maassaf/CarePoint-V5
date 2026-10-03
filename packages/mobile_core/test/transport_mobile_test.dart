@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:carepoint_mobile_core/carepoint_api.dart';
 import 'package:carepoint_mobile_core/carepoint_localization.dart';
 import 'package:carepoint_mobile_core/transport_workspace.dart';
+import 'package:carepoint_mobile_core/transport_job_operations.dart';
 import 'package:carepoint_mobile_core/transport_location.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -532,6 +533,67 @@ void main() {
       'source': 'PROVIDER_MANUAL',
       'idempotencyKey': 'route-tr-v4-0001',
     });
+  });
+
+  testWidgets('v4 job operations exposes only the exact next scheduled lifecycle action', (tester) async {
+    final client = MockClient((request) async {
+      expect(request.url.path, '/api/v1/provider/transport/jobs/tr-ops/advanced-lifecycle');
+      return http.Response(
+        jsonEncode({
+          'requestId': 'tr-ops',
+          'lifecycleStatus': 'ARRIVED',
+          'etaMinutes': 11,
+          'requiredEquipment': ['OXYGEN'],
+          'equipmentCheckRequired': true,
+          'equipmentChecks': [
+            {
+              'revision': 1,
+              'status': 'PASS',
+              'requiredEquipment': ['OXYGEN'],
+              'confirmedEquipment': ['OXYGEN'],
+              'missingEquipment': []
+            }
+          ],
+          'routeRevisions': [],
+          'privacyBoundary': {
+            'patientIdentityReturned': false,
+            'pickupCoordinatesReturned': false,
+            'destinationCoordinatesReturned': false,
+            'addressesReturned': false,
+            'callbackPhoneReturned': false
+          }
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    final api = CarePointApi(baseUrl: 'https://carepoint.test/api/v1', client: client)
+      ..accessToken = 'transport-ops'
+      ..refreshToken = 'transport-ops-refresh';
+    final session = CarePointSession(account: const {'id': 'provider', 'role': 'OTHER_PROVIDER'}, api: api);
+    String? advanced;
+
+    await tester.pumpWidget(MaterialApp(home: TransportJobOperationsPage(
+      session: session,
+      locale: CarePointLocale.en,
+      accent: Colors.green,
+      request: const {'id': 'tr-ops', 'status': 'ARRIVED', 'mode': 'GROUND'},
+      onOpenResources: () async {},
+      onOpenTracking: () async {},
+      onRecalculateEta: () async {},
+      onChangeDestination: () async {},
+      onIncidents: () async {},
+      onHandoff: () async {},
+      onAdvance: (next) async => advanced = next,
+    )));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Equipment readiness: PASS'), findsOneWidget);
+    expect(find.textContaining('TRANSPORTING'), findsWidgets);
+    expect(find.textContaining('COMPLETED'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('transport-job-primary-action')));
+    await tester.pump();
+    expect(advanced, 'TRANSPORTING');
   });
 
 }
