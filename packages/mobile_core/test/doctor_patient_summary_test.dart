@@ -48,8 +48,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Patient summary'), findsOneWidget);
-    expect(find.text('Restricted'), findsWidgets);
     expect(find.text('No automated clinical inference'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Clinical profile'), 220);
+    expect(find.text('Restricted'), findsWidgets);
     expect(find.textContaining('Previous consultation'), findsOneWidget);
   });
 
