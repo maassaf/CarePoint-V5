@@ -305,6 +305,44 @@ extension CarePointTransportApi on CarePointApi {
   }));
 
 
+  Future<Map<String, dynamic>> providerTransportAdvancedLifecycle(String requestId) async =>
+      _asMap(await _send(
+        'GET',
+        '/provider/transport/jobs/${Uri.encodeComponent(requestId)}/advanced-lifecycle',
+      ));
+
+  Future<Map<String, dynamic>> recordProviderTransportEquipmentCheck(
+    String requestId, {
+    required List<String> confirmedEquipment,
+    required String idempotencyKey,
+  }) async =>
+      _asMap(await _send(
+        'POST',
+        '/provider/transport/jobs/${Uri.encodeComponent(requestId)}/equipment-checks',
+        body: {
+          'confirmedEquipment': confirmedEquipment,
+          'idempotencyKey': idempotencyKey,
+        },
+      ));
+
+  Future<Map<String, dynamic>> recordProviderTransportRouteRevision(
+    String requestId, {
+    int? etaMinutes,
+    required String reasonCode,
+    String source = 'PROVIDER_MANUAL',
+    required String idempotencyKey,
+  }) async =>
+      _asMap(await _send(
+        'POST',
+        '/provider/transport/jobs/${Uri.encodeComponent(requestId)}/route-revisions',
+        body: {
+          if (etaMinutes != null) 'etaMinutes': etaMinutes,
+          'reasonCode': reasonCode,
+          'source': source,
+          'idempotencyKey': idempotencyKey,
+        },
+      ));
+
   Future<Map<String, dynamic>> medicalTransportTracking(String requestId) async =>
       _asMap(await _send('GET', '/medical-transport/$requestId/tracking'));
 
