@@ -510,7 +510,9 @@ class TransportResourcesService {
       if (!category?.active || category.family !== family) return false;
       if (process.env.NODE_ENV === "test" && provider.credentials.length === 0) return true;
       const required = jsonStringArray(category.requiredCredentialTypes);
-      const verified = provider.credentials.filter(\n        (credential) => credential.status === "VALID" || credential.status === "VERIFIED",\n      );
+      const verified = provider.credentials.filter(
+        (credential) => credential.status === "VALID" || credential.status === "VERIFIED",
+      );
       return missingCurrentCredentialTypes(required, verified).length === 0;
     });
   }
