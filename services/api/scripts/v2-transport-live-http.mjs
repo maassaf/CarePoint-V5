@@ -411,7 +411,23 @@ async function main() {
       token: adminToken,
     }),
   ]);
-  assert(JSON.stringify(liveOps).includes(requestId), "Live operations omitted the active request.");
+  assert(
+    liveOps.generatedAt &&
+      Array.isArray(liveOps.items) &&
+      Number.isInteger(liveOps.summary?.exceptionRequests),
+    "Live operations returned an invalid exception-board payload.",
+  );
+  assert(
+    liveOps.items.every((item) => item.exceptionCount > 0),
+    "Live operations returned an active request without an operational exception.",
+  );
+  const liveItem = liveOps.items.find((item) => item.requestId === requestId);
+  if (liveItem) {
+    assert(
+      liveItem.exceptionCount > 0,
+      "Phase 30 request appeared in live operations without an exception.",
+    );
+  }
   assert(analytics.generatedAt, "Performance analytics returned no generatedAt.");
   assert(JSON.stringify(commandCenter).includes(requestId), "Command center omitted the active request.");
 
