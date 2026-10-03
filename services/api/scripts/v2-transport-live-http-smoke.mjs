@@ -5,8 +5,9 @@ const root = new URL("../", import.meta.url);
 const readApi = (path) => readFile(new URL(path, root), "utf8");
 const readRepo = (path) => readFile(new URL("../../" + path, root), "utf8");
 
-const [live, pkgText, slice8, docs] = await Promise.all([
+const [live, resourcesModule, pkgText, slice8, docs] = await Promise.all([
   readApi("scripts/v2-transport-live-http.mjs"),
+  readApi("src/modules/transport/transport-resources.module.ts"),
   readApi("package.json"),
   readApi("scripts/slice8-smoke.mjs"),
   readRepo("docs/transport-advanced-live-http-acceptance.md"),
@@ -40,6 +41,11 @@ for (const text of [
 ]) {
   assert.ok(live.includes(text), "Advanced Transport live acceptance must include: " + text);
 }
+
+assert.ok(
+  resourcesModule.includes('credential.status === "VALID" || credential.status === "VERIFIED"'),
+  "Transport crew eligibility must accept canonical VALID credentials as well as VERIFIED credentials",
+);
 
 assert.equal(
   live.includes("GOOGLE_MAPS_SERVER_API_KEY"),
