@@ -14,6 +14,42 @@
   <title>CarePoint Provider Test</title>
 </head>
 <body>
+  <script data-carepoint-locale-guard>
+    (() => {
+      const normalizeBrowserLocale = (value) => {
+        if (typeof value !== 'string') return 'en-US';
+        const stripped = value.trim().split('@', 1)[0].split('.', 1)[0].replace(/_/g, '-');
+        if (!stripped || stripped === 'C' || stripped.toUpperCase() === 'POSIX') return 'en-US';
+        try {
+          return new Intl.Locale(stripped).toString();
+        } catch (_) {
+          const primary = stripped.match(/^[A-Za-z]{2,3}/);
+          return primary ? primary[0].toLowerCase() : 'en-US';
+        }
+      };
+
+      const language = normalizeBrowserLocale(navigator.language);
+      const reported = navigator.languages && navigator.languages.length
+        ? Array.from(navigator.languages)
+        : [language];
+      const languages = reported.map(normalizeBrowserLocale);
+      if (!languages.includes(language)) languages.unshift(language);
+
+      try {
+        Object.defineProperty(navigator, 'language', {
+          configurable: true,
+          get: () => language,
+        });
+        Object.defineProperty(navigator, 'languages', {
+          configurable: true,
+          get: () => languages,
+        });
+      } catch (_) {
+        // Some browsers do not allow navigator overrides. Flutter will
+        // continue with the browser-provided locale in those environments.
+      }
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
