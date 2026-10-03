@@ -591,6 +591,10 @@ void main() {
     expect(find.text('Equipment readiness: PASS'), findsOneWidget);
     expect(find.textContaining('TRANSPORTING'), findsWidgets);
     expect(find.textContaining('COMPLETED'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('transport-job-primary-action')),
+      260,
+    );
     await tester.tap(find.byKey(const ValueKey('transport-job-primary-action')));
     await tester.pump();
     expect(advanced, 'TRANSPORTING');
