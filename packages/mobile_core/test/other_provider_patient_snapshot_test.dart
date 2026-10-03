@@ -117,8 +117,11 @@ void main() {
     )));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.text('Load questionnaire details'), 220);
-    await tester.tap(find.text('Load questionnaire details'));
+    final detailButton = find.text('Load questionnaire details');
+    await tester.scrollUntilVisible(detailButton, 260);
+    await tester.ensureVisible(detailButton);
+    await tester.pumpAndSettle();
+    await tester.tap(detailButton);
     await tester.pumpAndSettle();
     expect(find.text('Patient consent is required for this section.'), findsOneWidget);
   });
