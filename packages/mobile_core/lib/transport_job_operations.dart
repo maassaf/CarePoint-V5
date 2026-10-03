@@ -28,7 +28,7 @@ class TransportJobOperationsPage extends StatefulWidget {
   final Future<void> Function() onRecalculateEta;
   final Future<void> Function() onChangeDestination;
   final Future<void> Function() onIncidents;
-  final Future<void> Function() onHandoff;
+  final Future<void> Function(String currentStatus) onHandoff;
   final Future<void> Function(String nextStatus) onAdvance;
 
   @override
@@ -311,7 +311,7 @@ class _TransportJobOperationsPageState extends State<TransportJobOperationsPage>
               ),
             if (handoffAllowed)
               OutlinedButton.icon(
-                onPressed: mutating ? null : () => _after(widget.onHandoff),
+                onPressed: mutating ? null : () => _after(() => widget.onHandoff(status)),
                 icon: const Icon(Icons.how_to_reg_outlined),
                 label: Text(t('handoff')),
               ),
