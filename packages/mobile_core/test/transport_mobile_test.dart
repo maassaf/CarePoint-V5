@@ -583,7 +583,7 @@ void main() {
       onRecalculateEta: () async {},
       onChangeDestination: () async {},
       onIncidents: () async {},
-      onHandoff: () async {},
+      onHandoff: (_) async {},
       onAdvance: (next) async => advanced = next,
     )));
     await tester.pumpAndSettle();
