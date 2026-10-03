@@ -86,13 +86,6 @@ async function adminProxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/",
-    "/providers/:path*",
-    "/doctors/:path*",
-    "/appointments/:path*",
-    "/telehealth/:path*",
-    "/analytics/:path*",
-    "/security/:path*",
-    "/clinical/:path*",
+    "/((?!api|_next/static|_next/image|favicon.ico|login).*)",
   ],
 };
