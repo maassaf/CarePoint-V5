@@ -5,6 +5,7 @@ import 'carepoint_auth.dart';
 import 'carepoint_localization.dart';
 import 'clinical_record.dart';
 import 'doctor_offline_clinical_draft.dart';
+import 'doctor_patient_summary.dart';
 import 'doctor_work_queue.dart';
 import 'other_provider_patient_snapshot.dart';
 import 'secure_contact_action.dart';
@@ -209,6 +210,14 @@ class _ProviderWorkspaceState extends State<ProviderWorkspace> {
           locale: locale,
           appointment: item,
           clinicalOrderCapabilities: widget.clinicalOrderCapabilities,
+        ),
+      ),
+      if (clinical && widget.session.role == 'DOCTOR') Padding(
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+        child: DoctorPatientSummaryButton(
+          session: widget.session,
+          locale: locale,
+          appointment: item,
         ),
       ),
       if (clinical && widget.session.role == 'OTHER_PROVIDER') ...[
