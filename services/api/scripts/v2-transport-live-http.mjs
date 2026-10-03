@@ -99,6 +99,23 @@ async function createGroundProvider(adminToken) {
       otherProviderProfile: { create: { categoryId: category.id } },
     },
   });
+  const requiredCredentialTypes = Array.isArray(category.requiredCredentialTypes)
+    ? category.requiredCredentialTypes.filter((type) => typeof type === "string" && type.trim())
+    : [];
+  if (requiredCredentialTypes.length > 0) {
+    const now = Date.now();
+    await prisma.providerCredential.createMany({
+      data: requiredCredentialTypes.map((type, index) => ({
+        providerId: provider.id,
+        type: type.trim(),
+        issuer: "CarePoint UAT",
+        number: `phase30-${suffix}-${index + 1}`,
+        validFrom: new Date(now - 24 * 60 * 60 * 1000),
+        validUntil: new Date(now + 365 * 24 * 60 * 60 * 1000),
+        status: "VALID",
+      })),
+    });
+  }
   return {
     email,
     token: await login(email, providerPassword),
