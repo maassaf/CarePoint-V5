@@ -6,6 +6,7 @@ import 'carepoint_api.dart';
 import 'carepoint_localization.dart';
 import 'transport_handoff.dart';
 import 'transport_incidents.dart';
+import 'transport_job_operations.dart';
 import 'transport_localization.dart';
 import 'transport_location.dart';
 
@@ -158,67 +159,40 @@ class _ProviderTransportWorkspaceState extends State<ProviderTransportWorkspace>
     final status = request['status']?.toString() ?? '';
     final next = _nextStatus(status);
     final requestId = request['id']?.toString() ?? '';
-    final incidentEnabled = const {'ASSIGNED', 'EN_ROUTE', 'ARRIVED', 'TRANSPORTING'}.contains(status);
-    final etaRecalculationEnabled = !emergency && request['mode']?.toString() == 'GROUND' && incidentEnabled;
-    final trackingEnabled = !emergency && const {'EN_ROUTE', 'ARRIVED', 'TRANSPORTING'}.contains(status);
+
+    if (!emergency) {
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _requestSummary(request, emergency: false),
+            const SizedBox(height: 10),
+            FilledButton.tonalIcon(
+              key: ValueKey('transport-job-operations-$requestId'),
+              onPressed: requestId.isEmpty ? null : () => _jobOperations(request),
+              icon: const Icon(Icons.tune_outlined),
+              label: Text(transportJobText(widget.locale, 'title')),
+            ),
+          ]),
+        ),
+      );
+    }
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _requestSummary(request, emergency: emergency),
+          _requestSummary(request, emergency: true),
           const SizedBox(height: 10),
           OutlinedButton.icon(
-            onPressed: requestId.isEmpty ? null : () => _resources(requestId, emergency: emergency),
+            onPressed: requestId.isEmpty ? null : () => _resources(requestId, emergency: true),
             icon: const Icon(Icons.groups_2_outlined),
             label: Text(transportText(widget.locale, 'crewUnit')),
           ),
-          if (!emergency) ...[
-            if (trackingEnabled) ...[
-              OutlinedButton.icon(
-                key: ValueKey('transport-vehicle-tracking-$requestId'),
-                onPressed: requestId.isEmpty ? null : () => _tracking(requestId),
-                icon: const Icon(Icons.my_location_outlined),
-                label: Text(transportText(widget.locale, 'vehicleTracking')),
-              ),
-              const SizedBox(height: 10),
-            ],
-            if (etaRecalculationEnabled) ...[
-              OutlinedButton.icon(
-                key: ValueKey('transport-recalculate-eta-$requestId'),
-                onPressed: requestId.isEmpty ? null : () => _recalculateEta(requestId),
-                icon: const Icon(Icons.route_outlined),
-                label: Text(transportText(widget.locale, 'recalculateEta')),
-              ),
-              const SizedBox(height: 10),
-            ],
-            if (incidentEnabled) ...[
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                key: ValueKey('transport-destination-change-$requestId'),
-                onPressed: requestId.isEmpty ? null : () => _changeDestination(request),
-                icon: const Icon(Icons.edit_location_alt_outlined),
-                label: Text(transportText(widget.locale, 'changeDestination')),
-              ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: requestId.isEmpty ? null : () => _incidents(requestId),
-                icon: const Icon(Icons.report_problem_outlined),
-                label: Text(transportIncidentText(widget.locale, 'action')),
-              ),
-            ],
-            if (status == 'TRANSPORTING' || status == 'COMPLETED') ...[
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: requestId.isEmpty ? null : () => _handoff(requestId, status),
-                icon: const Icon(Icons.how_to_reg_outlined),
-                label: Text(transportHandoffText(widget.locale, 'action')),
-              ),
-            ],
-          ],
           if (next != null) ...[
             const SizedBox(height: 10),
             FilledButton.tonalIcon(
-              onPressed: () => _advance(requestId, next, emergency: emergency),
+              onPressed: () => _advance(requestId, next, emergency: true),
               icon: const Icon(Icons.navigate_next_rounded),
               label: Text('${transportText(widget.locale, 'advance')} · $next'),
             ),
@@ -260,6 +234,33 @@ class _ProviderTransportWorkspaceState extends State<ProviderTransportWorkspace>
       'VENTILATION' => transportText(widget.locale, 'ventilation'),
       _ => value,
     }).join(', ');
+  }
+
+  Future<void> _jobOperations(Map<String, dynamic> request) async {
+    final requestId = request['id']?.toString() ?? '';
+    if (requestId.isEmpty) return;
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Directionality(
+          textDirection: widget.locale.textDirection,
+          child: TransportJobOperationsPage(
+            session: widget.session,
+            locale: widget.locale,
+            accent: widget.accent,
+            request: request,
+            onOpenResources: () => _resources(requestId, emergency: false),
+            onOpenTracking: () => _tracking(requestId),
+            onRecalculateEta: () => _recalculateEta(requestId),
+            onChangeDestination: () => _changeDestination(request),
+            onIncidents: () => _incidents(requestId),
+            onHandoff: (currentStatus) => _handoff(requestId, currentStatus),
+            onAdvance: (nextStatus) => _advance(requestId, nextStatus, emergency: false),
+          ),
+        ),
+      ),
+    );
+    if (mounted) await refresh();
   }
 
   Future<void> _accept(String requestId) async {

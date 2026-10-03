@@ -11,6 +11,7 @@ import 'doctor_immunizations.dart';
 import 'doctor_lab_series.dart';
 import 'doctor_glucose_trends.dart';
 import 'doctor_changes_since_last_visit.dart';
+import 'doctor_patient_summary.dart';
 import 'doctor_procedures.dart';
 import 'doctor_care_plan_rpm.dart';
 import 'doctor_dictation.dart';
@@ -102,7 +103,18 @@ class _ClinicalRecordPageState extends State<ClinicalRecordPage> {
   }
 
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(clinicalText(locale, 'clinicalChart'))),
+    appBar: AppBar(
+      title: Text(clinicalText(locale, 'clinicalChart')),
+      actions: [
+        if (widget.session.role == 'DOCTOR')
+          IconButton(
+            key: const ValueKey('doctor-patient-summary-appbar'),
+            onPressed: _openDoctorPatientSummary,
+            icon: const Icon(Icons.summarize_outlined),
+            tooltip: doctorPatientSummaryText(locale, 'title'),
+          ),
+      ],
+    ),
     body: busy ? const Center(child: CircularProgressIndicator()) : error != null ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(error!, textAlign: TextAlign.center))) : ListView(padding: const EdgeInsets.all(16), children: [
       _summary(),
       if (widget.session.role == 'DOCTOR' && !finalized) ...[
@@ -503,6 +515,30 @@ class _ClinicalRecordPageState extends State<ClinicalRecordPage> {
     } finally {
       if (mounted) setState(() => saving = false);
     }
+  }
+
+  Future<void> _openDoctorPatientSummary() async {
+    final patient = _map(widget.appointment['patient']);
+    final patientId = patient['id']?.toString();
+    if (patientId == null || patientId.isEmpty) return;
+    final patientName = [
+      patient['firstName']?.toString() ?? '',
+      patient['lastName']?.toString() ?? '',
+    ].where((value) => value.trim().isNotEmpty).join(' ');
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Directionality(
+          textDirection: locale.textDirection,
+          child: DoctorPatientSummaryPage(
+            session: widget.session,
+            locale: locale,
+            patientId: patientId,
+            patientName: patientName,
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _openChangesSinceLastVisit() async {
