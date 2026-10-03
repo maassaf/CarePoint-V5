@@ -27,6 +27,7 @@ import 'package:carepoint_mobile_core/patient_emergency_contacts.dart';
 import 'package:carepoint_mobile_core/patient_emergency_card.dart';
 import 'package:carepoint_mobile_core/patient_extended_clinical_profile.dart';
 import 'package:carepoint_mobile_core/patient_follow_up_list.dart';
+import 'package:carepoint_mobile_core/patient_health_overview.dart';
 import 'package:carepoint_mobile_core/patient_messages.dart';
 import 'package:carepoint_mobile_core/patient_notifications.dart';
 import 'package:carepoint_mobile_core/patient_observation_stats.dart';
@@ -214,6 +215,20 @@ class _PatientShellState extends State<PatientShell> {
   Future<void> openSymptoms() async { await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => Directionality(textDirection: widget.locale.textDirection, child: PatientSymptomJournalPage(session: widget.session, locale: widget.locale)))); }
   Future<void> openSocialHistory() async { await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => Directionality(textDirection: widget.locale.textDirection, child: PatientSocialHistoryPage(session: widget.session, locale: widget.locale)))); }
   Future<void> openClinicalAlerts() async { await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => Directionality(textDirection: widget.locale.textDirection, child: PatientClinicalAlertsPage(session: widget.session, locale: widget.locale)))); }
+  Future<void> openClinicalTimeline() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Directionality(
+          textDirection: widget.locale.textDirection,
+          child: PatientClinicalTimelinePage(
+            session: widget.session,
+            locale: widget.locale,
+          ),
+        ),
+      ),
+    );
+  }
   Future<void> openObservationStats() async { await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => Directionality(textDirection: widget.locale.textDirection, child: PatientObservationStatsPage(session: widget.session, locale: widget.locale)))); }
   Widget _withPatientContext(Widget child) => Column(children: [
     PatientActiveContextBanner(
@@ -224,10 +239,18 @@ class _PatientShellState extends State<PatientShell> {
     Expanded(child: child),
   ]);
 
-  Widget healthTab() => PatientClinicalTimelinePage(
+  Widget healthTab() => PatientHealthOverviewPage(
     session: widget.session,
     locale: widget.locale,
-    header: Column(
+    onOpenTimeline: openClinicalTimeline,
+    onOpenObservations: openObservationStats,
+    onOpenMedications: openMedicationReconciliation,
+    onOpenRefills: openRefills,
+    onOpenQuestionnaires: openRequestedQuestionnaires,
+    onOpenCarePlans: openCarePlans,
+    onOpenAlerts: openClinicalAlerts,
+    onOpenDevices: openExtendedClinicalProfile,
+    additionalTools: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: SizedBox(width: double.infinity, child: FilledButton.tonalIcon(
