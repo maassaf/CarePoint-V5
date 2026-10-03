@@ -8,6 +8,7 @@ const destinationMigration = readFileSync(new URL("../prisma/migrations/20260924
 const appModule = readFileSync(new URL("../src/app.module.ts", import.meta.url), "utf8");
 const transportApi = readFileSync(new URL("../../../packages/mobile_core/lib/transport_api.dart", import.meta.url), "utf8");
 const transportWorkspace = readFileSync(new URL("../../../packages/mobile_core/lib/transport_workspace.dart", import.meta.url), "utf8");
+const transportJobOperations = readFileSync(new URL("../../../packages/mobile_core/lib/transport_job_operations.dart", import.meta.url), "utf8");
 const transportLocalization = readFileSync(new URL("../../../packages/mobile_core/lib/transport_localization.dart", import.meta.url), "utf8");
 
 // Exact assigned-provider scope and controlled routes.
@@ -103,8 +104,11 @@ assert.match(schema, /destinationLongitude/);
 assert.match(destinationMigration, /previous_destination_pair_check/);
 assert.match(destinationMigration, /destination_pair_check/);
 assert.match(transportApi, /changeProviderTransportDestination/);
-assert.match(transportWorkspace, /transport-destination-change-/);
+assert.match(transportWorkspace, /TransportJobOperationsPage/);
+assert.match(transportWorkspace, /onChangeDestination: \(\) => _changeDestination\(request\)/);
 assert.match(transportWorkspace, /changeProviderTransportDestination/);
+assert.match(transportJobOperations, /onChangeDestination/);
+assert.match(transportJobOperations, /changeDestination/);
 assert.match(transportLocalization, /changeDestination/);
 for (const token of ["CarePointLocale.en","CarePointLocale.ar","CarePointLocale.fr","CarePointLocale.es"]) {
   assert.ok(transportLocalization.includes(token));
