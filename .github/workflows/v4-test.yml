@@ -1,22 +1,22 @@
-name: Entorno V3 Online Test Lane
+name: CarePoint V4 Validation Lane
 
 on:
   pull_request:
-    branches: [entorno-v3]
+    branches: [main, v4/development]
   push:
-    branches: [entorno-v3]
+    branches: [v4/development]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: entorno-v3-test-${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+  group: carepoint-v4-test-${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  CAREPOINT_V3_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-  CAREPOINT_V3_API_BASE: https://api-v3-validation.invalid/api/v1
+  CAREPOINT_V4_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+  CAREPOINT_V4_API_BASE: https://api-v3-validation.invalid/api/v1
 
 jobs:
   node-build:
@@ -25,7 +25,7 @@ jobs:
       - name: Check out exact candidate
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ env.CAREPOINT_V3_SOURCE_SHA }}
+          ref: ${{ env.CAREPOINT_V4_SOURCE_SHA }}
       - name: Set up Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -49,7 +49,7 @@ jobs:
       - name: Check out exact candidate
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ env.CAREPOINT_V3_SOURCE_SHA }}
+          ref: ${{ env.CAREPOINT_V4_SOURCE_SHA }}
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
@@ -64,13 +64,13 @@ jobs:
       - name: Analyze app
         working-directory: apps/${{ matrix.app }}
         run: flutter analyze
-      - name: Build V3 staging web app
+      - name: Build V4 staging web app
         working-directory: apps/${{ matrix.app }}
         run: >-
           flutter build web --release
           --dart-define=CAREPOINT_BUILD_ENV=staging
-          --dart-define=CAREPOINT_API_BASE=${{ env.CAREPOINT_V3_API_BASE }}
-          --dart-define=CAREPOINT_RELEASE_SHA=${{ env.CAREPOINT_V3_SOURCE_SHA }}
+          --dart-define=CAREPOINT_API_BASE=${{ env.CAREPOINT_V4_API_BASE }}
+          --dart-define=CAREPOINT_RELEASE_SHA=${{ env.CAREPOINT_V4_SOURCE_SHA }}
 
   staging-contract:
     runs-on: ubuntu-24.04
@@ -78,7 +78,7 @@ jobs:
       - name: Check out exact candidate
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ env.CAREPOINT_V3_SOURCE_SHA }}
+          ref: ${{ env.CAREPOINT_V4_SOURCE_SHA }}
       - name: Validate shell syntax
         shell: bash
         run: |
@@ -124,7 +124,7 @@ jobs:
         image: postgres:16-alpine
         env:
           POSTGRES_USER: carepoint_test
-          POSTGRES_PASSWORD: carepoint-v3-ci-postgres-password
+          POSTGRES_PASSWORD: carepoint-v4-ci-postgres-password
           POSTGRES_DB: carepoint_v3_ci_test
         ports:
           - 5432:5432
@@ -134,9 +134,9 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     env:
-      DATABASE_URL: postgresql://carepoint_test:carepoint-v3-ci-postgres-password@127.0.0.1:5432/carepoint_v3_ci_test?schema=public
+      DATABASE_URL: postgresql://carepoint_test:carepoint-v4-ci-postgres-password@127.0.0.1:5432/carepoint_v3_ci_test?schema=public
       CAREPOINT_RICH_TEST_DATA_CONFIRM: RESET_AND_CREATE_RICH_SYNTHETIC_DATA
-      CAREPOINT_TEST_FIXTURE_PASSWORD: CarePointV3CiFixturePassword2026
+      CAREPOINT_TEST_FIXTURE_PASSWORD: CarePointV4CiFixturePassword2026
       CAREPOINT_TEST_FIXTURE_EMAIL_DOMAIN: ci.carepoint.test
       CAREPOINT_TEST_FIXTURE_TIMEZONE: Asia/Riyadh
       CAREPOINT_RICH_TEST_PATIENT_COUNT: "50"
@@ -149,7 +149,7 @@ jobs:
       - name: Check out exact candidate
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ env.CAREPOINT_V3_SOURCE_SHA }}
+          ref: ${{ env.CAREPOINT_V4_SOURCE_SHA }}
       - name: Set up Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -171,7 +171,7 @@ jobs:
       - name: Bootstrap requested admin after rich reset
         env:
           BOOTSTRAP_ADMIN_EMAIL: admin@carepoint.test
-          BOOTSTRAP_ADMIN_PASSWORD: CarePointV3CiAdminPassword2026
+          BOOTSTRAP_ADMIN_PASSWORD: CarePointV4CiAdminPassword2026
         run: npm run db:bootstrap --workspace @carepoint/api
       - name: Verify requested admin and audit runtime singletons
         run: |
