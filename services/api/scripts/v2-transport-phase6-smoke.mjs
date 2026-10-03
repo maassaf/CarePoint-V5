@@ -33,6 +33,10 @@ const workspace = readFileSync(
   new URL("../../../packages/mobile_core/lib/transport_workspace.dart", import.meta.url),
   "utf8",
 );
+const jobOperations = readFileSync(
+  new URL("../../../packages/mobile_core/lib/transport_job_operations.dart", import.meta.url),
+  "utf8",
+);
 const localization = readFileSync(
   new URL("../../../packages/mobile_core/lib/transport_localization.dart", import.meta.url),
   "utf8",
@@ -98,8 +102,11 @@ assert.match(adminProxy, /operations\/medical-transport/);
 // Transport Provider Mobile can explicitly refresh ETA after destination changes.
 assert.match(mobileApi, /recalculateProviderMedicalTransportEta/);
 assert.match(mobileApi, /provider\/medical-transport\/\$requestId\/recalculate-eta/);
-assert.match(workspace, /transport-recalculate-eta-/);
+assert.match(workspace, /TransportJobOperationsPage/);
+assert.match(workspace, /onRecalculateEta: \(\) => _recalculateEta\(requestId\)/);
 assert.match(workspace, /_recalculateEta/);
+assert.match(jobOperations, /onRecalculateEta/);
+assert.match(jobOperations, /recalculateEta/);
 assert.match(localization, /'recalculateEta'/);
 assert.match(localization, /'etaRefreshed'/);
 assert.match(localization, /'etaUnavailable'/);

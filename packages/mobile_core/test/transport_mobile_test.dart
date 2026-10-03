@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:carepoint_mobile_core/carepoint_api.dart';
 import 'package:carepoint_mobile_core/carepoint_localization.dart';
 import 'package:carepoint_mobile_core/transport_workspace.dart';
+import 'package:carepoint_mobile_core/transport_job_operations.dart';
 import 'package:carepoint_mobile_core/transport_location.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -439,6 +440,164 @@ void main() {
     expect(event['eventType'], 'TELEMETRY_UPDATED');
     expect(event.containsKey('latitude'), false);
     expect(event.containsKey('longitude'), false);
+  });
+
+  test('v4 advanced lifecycle client keeps identity server-side', () async {
+    final client = MockClient((request) async {
+      expect(request.method, 'GET');
+      expect(request.url.path, '/api/v1/provider/transport/jobs/tr-v4/advanced-lifecycle');
+      expect(request.body, isEmpty);
+      return http.Response(
+        jsonEncode({
+          'requestId': 'tr-v4',
+          'lifecycleStatus': 'ASSIGNED',
+          'requiredEquipment': ['OXYGEN'],
+          'equipmentCheckRequired': true,
+          'equipmentChecks': [],
+          'routeRevisions': [],
+          'privacyBoundary': {
+            'patientIdentityReturned': false,
+            'pickupCoordinatesReturned': false,
+            'destinationCoordinatesReturned': false,
+            'addressesReturned': false,
+            'callbackPhoneReturned': false
+          }
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    final api = CarePointApi(baseUrl: 'https://carepoint.test/api/v1', client: client)
+      ..accessToken = 'v4-transport'
+      ..refreshToken = 'v4-transport-refresh';
+
+    final value = await api.providerTransportAdvancedLifecycle('tr-v4');
+    expect(value['lifecycleStatus'], 'ASSIGNED');
+    expect((value['privacyBoundary'] as Map)['patientIdentityReturned'], false);
+  });
+
+  test('v4 equipment check sends only readiness evidence', () async {
+    late Map<String, dynamic> body;
+    final client = MockClient((request) async {
+      expect(request.method, 'POST');
+      expect(request.url.path, '/api/v1/provider/transport/jobs/tr-v4/equipment-checks');
+      body = jsonDecode(request.body) as Map<String, dynamic>;
+      expect(body.containsKey('providerId'), false);
+      expect(body.containsKey('patientId'), false);
+      return http.Response(
+        jsonEncode({'requestId': 'tr-v4', 'equipmentChecks': []}),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    final api = CarePointApi(baseUrl: 'https://carepoint.test/api/v1', client: client)
+      ..accessToken = 'v4-transport'
+      ..refreshToken = 'v4-transport-refresh';
+
+    await api.recordProviderTransportEquipmentCheck(
+      'tr-v4',
+      confirmedEquipment: const ['OXYGEN'],
+      idempotencyKey: 'equipment-tr-v4-0001',
+    );
+    expect(body, {
+      'confirmedEquipment': ['OXYGEN'],
+      'idempotencyKey': 'equipment-tr-v4-0001',
+    });
+  });
+
+  test('v4 route revision sends governed reason source and ETA', () async {
+    late Map<String, dynamic> body;
+    final client = MockClient((request) async {
+      expect(request.method, 'POST');
+      expect(request.url.path, '/api/v1/provider/transport/jobs/tr-v4/route-revisions');
+      body = jsonDecode(request.body) as Map<String, dynamic>;
+      return http.Response(
+        jsonEncode({'requestId': 'tr-v4', 'routeRevisions': []}),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    final api = CarePointApi(baseUrl: 'https://carepoint.test/api/v1', client: client)
+      ..accessToken = 'v4-transport'
+      ..refreshToken = 'v4-transport-refresh';
+
+    await api.recordProviderTransportRouteRevision(
+      'tr-v4',
+      etaMinutes: 18,
+      reasonCode: 'TRAFFIC',
+      idempotencyKey: 'route-tr-v4-0001',
+    );
+    expect(body, {
+      'etaMinutes': 18,
+      'reasonCode': 'TRAFFIC',
+      'source': 'PROVIDER_MANUAL',
+      'idempotencyKey': 'route-tr-v4-0001',
+    });
+  });
+
+  testWidgets('v4 job operations exposes only the exact next scheduled lifecycle action', (tester) async {
+    final client = MockClient((request) async {
+      expect(request.url.path, '/api/v1/provider/transport/jobs/tr-ops/advanced-lifecycle');
+      return http.Response(
+        jsonEncode({
+          'requestId': 'tr-ops',
+          'lifecycleStatus': 'ARRIVED',
+          'etaMinutes': 11,
+          'requiredEquipment': ['OXYGEN'],
+          'equipmentCheckRequired': true,
+          'equipmentChecks': [
+            {
+              'revision': 1,
+              'status': 'PASS',
+              'requiredEquipment': ['OXYGEN'],
+              'confirmedEquipment': ['OXYGEN'],
+              'missingEquipment': []
+            }
+          ],
+          'routeRevisions': [],
+          'privacyBoundary': {
+            'patientIdentityReturned': false,
+            'pickupCoordinatesReturned': false,
+            'destinationCoordinatesReturned': false,
+            'addressesReturned': false,
+            'callbackPhoneReturned': false
+          }
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    final api = CarePointApi(baseUrl: 'https://carepoint.test/api/v1', client: client)
+      ..accessToken = 'transport-ops'
+      ..refreshToken = 'transport-ops-refresh';
+    final session = CarePointSession(account: const {'id': 'provider', 'role': 'OTHER_PROVIDER'}, api: api);
+    String? advanced;
+
+    await tester.pumpWidget(MaterialApp(home: TransportJobOperationsPage(
+      session: session,
+      locale: CarePointLocale.en,
+      accent: Colors.green,
+      request: const {'id': 'tr-ops', 'status': 'ARRIVED', 'mode': 'GROUND'},
+      onOpenResources: () async {},
+      onOpenTracking: () async {},
+      onRecalculateEta: () async {},
+      onChangeDestination: () async {},
+      onIncidents: () async {},
+      onHandoff: (_) async {},
+      onAdvance: (next) async => advanced = next,
+    )));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Equipment readiness: PASS'), findsOneWidget);
+    expect(find.textContaining('TRANSPORTING'), findsWidgets);
+    expect(find.textContaining('COMPLETED'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('transport-job-primary-action')),
+      260,
+    );
+    await tester.tap(find.byKey(const ValueKey('transport-job-primary-action')));
+    await tester.pump();
+    expect(advanced, 'TRANSPORTING');
   });
 
 }

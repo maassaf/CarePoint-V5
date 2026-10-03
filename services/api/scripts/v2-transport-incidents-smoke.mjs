@@ -29,6 +29,10 @@ const mobileWorkspace = readFileSync(
   new URL("../../../packages/mobile_core/lib/transport_workspace.dart", import.meta.url),
   "utf8",
 );
+const mobileJobOperations = readFileSync(
+  new URL("../../../packages/mobile_core/lib/transport_job_operations.dart", import.meta.url),
+  "utf8",
+);
 
 // Provider authorization and active-job scope.
 assert.match(source, /@Controller\("provider\/transport\/jobs"\)/);
@@ -111,6 +115,10 @@ assert.match(mobileFlow, /CarePointLocale\.fr/);
 assert.match(mobileFlow, /CarePointLocale\.es/);
 assert.match(mobileWorkspace, /transport_incidents\.dart/);
 assert.match(mobileWorkspace, /showTransportIncidentsSheet/);
-assert.match(mobileWorkspace, /'ASSIGNED', 'EN_ROUTE', 'ARRIVED', 'TRANSPORTING'/);
+assert.match(mobileWorkspace, /TransportJobOperationsPage/);
+assert.match(mobileWorkspace, /showTransportIncidentsSheet/);
+assert.match(mobileJobOperations, /bool get active/);
+assert.match(mobileJobOperations, /'ASSIGNED', 'EN_ROUTE', 'ARRIVED', 'TRANSPORTING'/);
+assert.match(mobileJobOperations, /onIncidents/);
 
 console.log("V2 PRV-085 transport incidents and critical operational notification acceptance passed");

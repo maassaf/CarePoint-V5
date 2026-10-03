@@ -25,6 +25,10 @@ const mobileWorkspace = readFileSync(
   new URL("../../../packages/mobile_core/lib/transport_workspace.dart", import.meta.url),
   "utf8",
 );
+const mobileJobOperations = readFileSync(
+  new URL("../../../packages/mobile_core/lib/transport_job_operations.dart", import.meta.url),
+  "utf8",
+);
 
 assert.match(source, /@Controller\("provider\/transport\/jobs"\)/);
 assert.match(source, /@Post\(":id\/handoff"\)/);
@@ -74,7 +78,9 @@ assert.match(mobileFlow, /CarePointLocale\.ar/);
 assert.match(mobileFlow, /CarePointLocale\.fr/);
 assert.match(mobileFlow, /CarePointLocale\.es/);
 assert.match(mobileWorkspace, /showTransportHandoffSheet/);
-assert.match(mobileWorkspace, /status == 'TRANSPORTING' \|\| status == 'COMPLETED'/);
+assert.match(mobileWorkspace, /TransportJobOperationsPage/);
+assert.match(mobileJobOperations, /handoffAllowed/);
+assert.match(mobileJobOperations, /status == 'TRANSPORTING' \|\| status == 'COMPLETED'/);
 
 console.log("V2 PRV-084 destination transport handoff acceptance passed");
 await import("./v2-provider-field-media-smoke.mjs");
