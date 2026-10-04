@@ -536,9 +536,33 @@ export async function ensurePatientUatFixtures(options: FixtureOptions) {
     }
   }
 
-  const guardian = patientUsers[0]!;
-  const dependent = patientUsers[1]!;
-  const existingRelation = await prisma.dependentRelation.findUnique({
+  const syntheticPatients = patientUsers.filter((item) => /^pac\\d+$/i.test(item.username ?? ""));
+  const guardian = patientUsers.find((item) => item.username === "pac001") ?? syntheticPatients[0] ?? patientUsers[0]!;
+  const dependent =
+    patientUsers.find((item) => item.username === "pac002") ??
+    syntheticPatients.find((item) => item.id !== guardian.id) ??
+    patientUsers.find((item) => item.id !== guardian.id)!;
+  const syntheticEvidenceReference = "UAT-GUARDIAN-PAC001-PAC002";
+  const relationData = {
+    guardianAccountId: guardian.id,
+    dependentPatientId: dependent.patientProfile!.id,
+    relationshipType: "LEGAL_GUARDIAN",
+    status: "VERIFIED",
+    scopes: [
+      "PROFILE_READ",
+      "BOOKING_MANAGE",
+      "CONSENT_MANAGE",
+      "CLINICAL_READ",
+      "CLINICAL_WRITE",
+      "DOCUMENTS_MANAGE",
+      "BILLING_MANAGE",
+    ] as Prisma.InputJsonValue,
+    validFrom: past30,
+    validUntil: future2y,
+    verifiedAt: now,
+    verifiedByActorId: actorId,
+  };
+  let relation = await prisma.dependentRelation.findUnique({
     where: {
       guardianAccountId_dependentPatientId: {
         guardianAccountId: guardian.id,
@@ -546,33 +570,21 @@ export async function ensurePatientUatFixtures(options: FixtureOptions) {
       },
     },
   });
-  if (!existingRelation) {
-    const relation = await prisma.dependentRelation.create({
-      data: {
-        guardianAccountId: guardian.id,
-        dependentPatientId: dependent.patientProfile!.id,
-        relationshipType: "LEGAL_GUARDIAN",
-        status: "VERIFIED",
-        scopes: [
-          "PROFILE_READ",
-          "BOOKING_MANAGE",
-          "CONSENT_MANAGE",
-          "CLINICAL_READ",
-          "CLINICAL_WRITE",
-          "DOCUMENTS_MANAGE",
-          "BILLING_MANAGE",
-        ] as Prisma.InputJsonValue,
-        validFrom: past30,
-        validUntil: future2y,
-        verifiedAt: now,
-        verifiedByActorId: actorId,
-      },
+  const syntheticEvidence = await prisma.legalAuthorityEvidence.findFirst({
+    where: { referenceId: syntheticEvidenceReference },
+    include: { relation: true },
+  });
+
+  if (!relation && syntheticEvidence) {
+    relation = await prisma.dependentRelation.update({
+      where: { id: syntheticEvidence.relationId },
+      data: relationData,
     });
-    await prisma.legalAuthorityEvidence.create({
+    await prisma.legalAuthorityEvidence.update({
+      where: { id: syntheticEvidence.id },
       data: {
         relationId: relation.id,
         evidenceType: "SYNTHETIC_GUARDIANSHIP",
-        referenceId: "UAT-GUARDIAN-PAC001-PAC002",
         status: "VERIFIED",
         issuedAt: past30,
         expiresAt: future2y,
@@ -581,6 +593,43 @@ export async function ensurePatientUatFixtures(options: FixtureOptions) {
       },
     });
     summary.dependentRelations++;
+  } else if (!relation) {
+    relation = await prisma.dependentRelation.create({ data: relationData });
+    summary.dependentRelations++;
+  } else if (syntheticEvidence && syntheticEvidence.relationId !== relation.id) {
+    await prisma.$transaction(async (tx) => {
+      await tx.legalAuthorityEvidence.update({
+        where: { id: syntheticEvidence.id },
+        data: {
+          relationId: relation!.id,
+          evidenceType: "SYNTHETIC_GUARDIANSHIP",
+          status: "VERIFIED",
+          issuedAt: past30,
+          expiresAt: future2y,
+          reviewedAt: now,
+          reviewedByActorId: actorId,
+        },
+      });
+      await tx.dependentRelation.delete({ where: { id: syntheticEvidence.relationId } });
+    });
+    summary.dependentRelations++;
+  }
+
+  if (!await prisma.legalAuthorityEvidence.findFirst({
+    where: { relationId: relation.id, referenceId: syntheticEvidenceReference },
+  })) {
+    await prisma.legalAuthorityEvidence.create({
+      data: {
+        relationId: relation.id,
+        evidenceType: "SYNTHETIC_GUARDIANSHIP",
+        referenceId: syntheticEvidenceReference,
+        status: "VERIFIED",
+        issuedAt: past30,
+        expiresAt: future2y,
+        reviewedAt: now,
+        reviewedByActorId: actorId,
+      },
+    });
   }
 
   const counts = await Promise.all([
