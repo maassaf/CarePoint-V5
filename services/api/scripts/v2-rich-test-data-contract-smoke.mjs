@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const rich=readFileSync(new URL("../src/scripts/bootstrap-rich-test-environment.ts",import.meta.url),"utf8");
+const patientUat=readFileSync(new URL("../src/scripts/patient-uat-fixtures.ts",import.meta.url),"utf8");
+const patientSupplement=readFileSync(new URL("../src/scripts/supplement-v4-patient-uat-data.ts",import.meta.url),"utf8");
+const apiPackage=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));
 const healthUi=readFileSync(new URL("./v2-patient-clinical-history-ui-smoke.mjs",import.meta.url),"utf8");
 
 assert.match(rich,/RESET_AND_CREATE_RICH_SYNTHETIC_DATA/);
@@ -61,6 +64,33 @@ assert.match(rich,/providerIds:transport\.emergency/);
 assert.match(rich,/roles:\["PARAMEDIC","NURSE","EMT","DRIVER","PARAMEDIC","NURSE"\]/);
 assert.match(rich,/transportCompanies/);
 assert.match(rich,/transportCrewMembers/);
+
+assert.match(rich,/ensurePatientUatFixtures/);
+for(const delegate of [
+  "clinicalProfileEntry","medicationReminder","carePlan","questionnaireRequest",
+  "careConversation","careMessage","emergencyContact","clinicalDocument",
+  "patientEducationAssignment","dependentRelation",
+]){
+  assert.match(patientUat,new RegExp(`prisma\\.${delegate}\\.`),delegate+" Patient UAT coverage is missing.");
+}
+assert.match(patientUat,/QUESTIONNAIRE_CODE = "UAT_PATIENT_CHECKIN"/);
+assert.match(patientUat,/EDUCATION_CODE = "UAT_HOME_CARE"/);
+assert.match(patientUat,/sourceKind: "CLINICAL_PROFILE_ENTRY"/);
+assert.match(patientUat,/status: "VERIFIED"/);
+assert.match(patientUat,/releasedToPatient: true/);
+assert.match(patientUat,/sourceType: "EXTERNAL_REFERENCE"/);
+assert.match(patientUat,/contextKind: null/);
+assert.match(patientUat,/contextId: null/);
+assert.doesNotMatch(patientUat,/contextKind: "APPOINTMENT"/);
+assert.doesNotMatch(patientUat,/sourceType: "SYNTHETIC_UAT"/);
+assert.match(patientUat,/context: "PRE_VISIT"/);
+assert.doesNotMatch(patientUat,/context: "Synthetic Patient UAT health check-in"/);
+assert.match(patientSupplement,/SUPPLEMENT_PATIENT_UAT_DATA/);
+assert.match(patientSupplement,/database name must contain test, pilot, staging, uat, demo or sandbox/);
+assert.equal(
+  apiPackage.scripts["db:v4-supplement-patient-uat"],
+  "node dist/scripts/supplement-v4-patient-uat-data.js",
+);
 
 assert.match(healthUi,/Directionality\\\(\\s\*textDirection:/);
 

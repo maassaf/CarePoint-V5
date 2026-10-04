@@ -1,0 +1,613 @@
+import { createHash } from "node:crypto";
+import { Prisma, PrismaClient } from "@prisma/client";
+import { ClinicalEnvelopeService } from "../modules/clinical/clinical-envelope.service";
+import { MessagingEnvelopeService } from "../modules/communications/messaging-envelope.service";
+import { DocumentsEnvelopeService } from "../modules/documents/documents-envelope.service";
+
+const ENCRYPTED_SENTINEL = "__ENCRYPTED__";
+const messagingEnvelope = new MessagingEnvelopeService();
+const documentsEnvelope = new DocumentsEnvelopeService();
+const DEFAULT_PATIENT_LIMIT = 60;
+const QUESTIONNAIRE_CODE = "UAT_PATIENT_CHECKIN";
+const EDUCATION_CODE = "UAT_HOME_CARE";
+
+type FixtureOptions = {
+  prisma: PrismaClient;
+  envelope: ClinicalEnvelopeService;
+  actorId: string;
+  timezone: string;
+  patientLimit?: number;
+};
+
+function envelopeData(value: {
+  algorithm: string;
+  keyId: string;
+  wrappedKey: string;
+  iv: string;
+  ciphertext: string;
+}) {
+  return {
+    algorithm: value.algorithm,
+    keyId: value.keyId,
+    wrappedKey: value.wrappedKey,
+    iv: value.iv,
+    ciphertext: value.ciphertext,
+  };
+}
+
+function metadataEnvelopeData(value: {
+  algorithm: string;
+  keyId: string;
+  wrappedKey: string;
+  iv: string;
+  ciphertext: string;
+}) {
+  return {
+    metadataAlgorithm: value.algorithm,
+    metadataKeyId: value.keyId,
+    metadataWrappedKey: value.wrappedKey,
+    metadataIv: value.iv,
+    metadataCiphertext: value.ciphertext,
+  };
+}
+
+function dateOnly(value: Date) {
+  return value.toISOString().slice(0, 10);
+}
+
+export async function ensurePatientUatFixtures(options: FixtureOptions) {
+  const { prisma, envelope, actorId, timezone } = options;
+  const patientLimit = Math.max(2, Math.min(options.patientLimit ?? DEFAULT_PATIENT_LIMIT, 300));
+  const now = new Date();
+  const future30 = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+  const future90 = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000);
+  const future2y = new Date(now.getTime() + 730 * 24 * 60 * 60 * 1000);
+  const past30 = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+  const patientUsers = await prisma.user.findMany({
+    where: {
+      role: "PATIENT",
+      status: "ACTIVE",
+      patientProfile: { isNot: null },
+    },
+    orderBy: { username: "asc" },
+    take: patientLimit,
+    select: {
+      id: true,
+      username: true,
+      patientProfile: {
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+        },
+      },
+    },
+  });
+  if (patientUsers.length < 2) throw new Error("Patient UAT fixtures require at least two active synthetic patients.");
+
+  const doctors = await prisma.provider.findMany({
+    where: {
+      class: "DOCTOR",
+      status: "ACTIVE",
+      userId: { not: null },
+    },
+    orderBy: { displayName: "asc" },
+    take: 200,
+    select: {
+      id: true,
+      userId: true,
+      displayName: true,
+    },
+  });
+  if (doctors.length === 0) throw new Error("Patient UAT fixtures require at least one active doctor.");
+
+  const providerUserId = new Map(doctors.map((item) => [item.id, item.userId!]));
+  const doctorIds = doctors.map((item) => item.id);
+
+  let questionnaire = await prisma.questionnaireDefinition.findUnique({
+    where: { code: QUESTIONNAIRE_CODE },
+  });
+  if (!questionnaire) {
+    questionnaire = await prisma.questionnaireDefinition.create({
+      data: {
+        code: QUESTIONNAIRE_CODE,
+        labels: {
+          en: "Patient health check-in",
+          ar: "متابعة صحة المريض",
+          fr: "Suivi de santé du patient",
+          es: "Seguimiento de salud del paciente",
+        } as Prisma.InputJsonValue,
+        descriptionLabels: {
+          en: "Synthetic UAT questionnaire for Patient workflows.",
+          ar: "استبيان اصطناعي لاختبارات قبول المستخدم.",
+          fr: "Questionnaire synthétique pour la validation UAT.",
+          es: "Cuestionario sintético para validación UAT.",
+        } as Prisma.InputJsonValue,
+        active: true,
+      },
+    });
+  }
+  let questionnaireVersion = await prisma.questionnaireVersion.findFirst({
+    where: { questionnaireId: questionnaire.id, status: "ACTIVE" },
+    orderBy: { version: "desc" },
+  });
+  if (!questionnaireVersion) {
+    questionnaireVersion = await prisma.questionnaireVersion.create({
+      data: {
+        questionnaireId: questionnaire.id,
+        version: 1,
+        status: "ACTIVE",
+        schema: {
+          schemaVersion: 1,
+          questions: [
+            {
+              id: "overall_health",
+              type: "SINGLE_CHOICE",
+              labels: { en: "How is your overall health today?" },
+              required: true,
+              options: [
+                { value: "GOOD", labels: { en: "Good" } },
+                { value: "FAIR", labels: { en: "Fair" } },
+                { value: "POOR", labels: { en: "Poor" } },
+              ],
+            },
+            {
+              id: "new_symptoms",
+              type: "BOOLEAN",
+              labels: { en: "Do you have any new symptoms?" },
+              required: true,
+            },
+            {
+              id: "notes",
+              type: "TEXT",
+              labels: { en: "Anything else your care team should know?" },
+              required: false,
+              maxLength: 1000,
+            },
+          ],
+        } as Prisma.InputJsonValue,
+        activationRules: {
+          dueIfNoResponse: true,
+          repeatDays: 30,
+          askHealthChanged: true,
+        } as Prisma.InputJsonValue,
+        createdByActorId: actorId,
+        activatedAt: now,
+      },
+    });
+  }
+
+  let education = await prisma.educationContent.findUnique({ where: { code: EDUCATION_CODE } });
+  if (!education) {
+    education = await prisma.educationContent.create({ data: { code: EDUCATION_CODE, active: true } });
+  }
+  let educationVersion = await prisma.educationContentVersion.findFirst({
+    where: { contentId: education.id, status: "PUBLISHED" },
+    orderBy: { version: "desc" },
+  });
+  if (!educationVersion) {
+    educationVersion = await prisma.educationContentVersion.create({
+      data: {
+        contentId: education.id,
+        version: 1,
+        status: "PUBLISHED",
+        labels: {
+          en: "Home monitoring basics",
+          ar: "أساسيات المتابعة المنزلية",
+          fr: "Bases du suivi à domicile",
+          es: "Conceptos básicos de seguimiento en casa",
+        } as Prisma.InputJsonValue,
+        bodyLabels: {
+          en: "Record your measurements as instructed, take medicines as prescribed, and contact your care team if symptoms worsen.",
+          ar: "سجل قياساتك حسب التعليمات والتزم بالأدوية وتواصل مع فريق الرعاية عند تدهور الأعراض.",
+          fr: "Enregistrez vos mesures, prenez vos médicaments comme prescrits et contactez votre équipe si les symptômes s’aggravent.",
+          es: "Registra tus mediciones, toma la medicación según lo indicado y contacta con tu equipo si empeoran los síntomas.",
+        } as Prisma.InputJsonValue,
+        sourceName: "CarePoint Synthetic UAT Education",
+        sourceUrl: null,
+        createdByActorId: actorId,
+        publishedAt: now,
+      },
+    });
+  }
+
+  const summary = {
+    patientsEvaluated: patientUsers.length,
+    medicationEntries: 0,
+    medicationReminders: 0,
+    carePlans: 0,
+    questionnaireRequests: 0,
+    conversations: 0,
+    messages: 0,
+    emergencyContacts: 0,
+    clinicalDocuments: 0,
+    educationAssignments: 0,
+    dependentRelations: 0,
+  };
+
+  for (const [index, account] of patientUsers.entries()) {
+    const patient = account.patientProfile!;
+    const appointment = await prisma.appointment.findFirst({
+      where: { patientId: patient.id, providerId: { in: doctorIds } },
+      orderBy: { startsAt: "desc" },
+      select: { id: true, providerId: true, startsAt: true },
+    });
+    const doctor = appointment
+      ? doctors.find((item) => item.id === appointment.providerId) ?? doctors[index % doctors.length]!
+      : doctors[index % doctors.length]!;
+    const providerAccountId = providerUserId.get(doctor.id)!;
+
+    let medication = await prisma.clinicalProfileEntry.findFirst({
+      where: {
+        patientId: patient.id,
+        kind: "MEDICATION",
+        status: "ACTIVE",
+        sourceActorId: account.id,
+      },
+      orderBy: { createdAt: "asc" },
+    });
+    if (!medication) {
+      const medicationPayload = {
+        kind: "MEDICATION",
+        name: index % 2 === 0 ? "Metformin" : "Vitamin D3",
+        dose: index % 2 === 0 ? "500 mg" : "1000 IU",
+        route: "ORAL",
+        frequency: index % 2 === 0 ? "Twice daily" : "Once daily",
+        medicationStatus: "ACTIVE",
+        startedOn: dateOnly(new Date(now.getTime() - (45 + index) * 24 * 60 * 60 * 1000)),
+      };
+      const encrypted = await envelope.encryptRecord({ schemaVersion: 1, payload: medicationPayload });
+      medication = await prisma.clinicalProfileEntry.create({
+        data: {
+          patientId: patient.id,
+          kind: "MEDICATION",
+          status: "ACTIVE",
+          version: 1,
+          verificationStatus: "PATIENT_DECLARED",
+          sourceType: "PATIENT",
+          sourceActorId: account.id,
+          ...envelopeData(encrypted),
+        },
+      });
+      await prisma.clinicalProfileEntryRevision.create({
+        data: {
+          entryId: medication.id,
+          version: 1,
+          changedFields: ["dose", "frequency", "medicationStatus", "name", "route", "startedOn"] as Prisma.InputJsonValue,
+          verificationStatus: "PATIENT_DECLARED",
+          sourceType: "PATIENT",
+          sourceActorId: account.id,
+          ...envelopeData(encrypted),
+        },
+      });
+      summary.medicationEntries++;
+    }
+
+    const existingReminder = await prisma.medicationReminder.findUnique({
+      where: {
+        accountId_patientId_sourceKind_sourceId: {
+          accountId: account.id,
+          patientId: patient.id,
+          sourceKind: "CLINICAL_PROFILE_ENTRY",
+          sourceId: medication.id,
+        },
+      },
+    });
+    if (!existingReminder) {
+      await prisma.medicationReminder.create({
+        data: {
+          patientId: patient.id,
+          accountId: account.id,
+          sourceKind: "CLINICAL_PROFILE_ENTRY",
+          sourceId: medication.id,
+          enabled: true,
+          localTimes: (index % 2 === 0 ? ["08:00", "20:00"] : ["09:00"]) as Prisma.InputJsonValue,
+          timeZone: timezone,
+        },
+      });
+      summary.medicationReminders++;
+    }
+
+    const existingPlan = await prisma.carePlan.findFirst({
+      where: { patientId: patient.id, createdByActorId: actorId, status: "ACTIVE" },
+      orderBy: { createdAt: "asc" },
+    });
+    if (!existingPlan) {
+      const planEnvelope = await envelope.encryptRecord({
+        schemaVersion: 1,
+        title: "Synthetic blood pressure self-management plan",
+        summary: "UAT care plan with one measurable goal and one patient task.",
+      });
+      const goalEnvelope = await envelope.encryptRecord({
+        schemaVersion: 1,
+        kind: "MEASURABLE",
+        label: "Keep systolic blood pressure in target range",
+        criterion: "Latest home systolic reading should be at or below the target.",
+        comparator: "LTE",
+        targetValue: 130,
+        unitCode: "MMHG",
+      });
+      const taskEnvelope = await envelope.encryptRecord({
+        schemaVersion: 1,
+        kind: "MEASUREMENT",
+        label: "Record home blood pressure",
+        instructions: "Record one morning blood pressure measurement.",
+      });
+      const plan = await prisma.carePlan.create({
+        data: {
+          patientId: patient.id,
+          ownerProviderId: doctor.id,
+          status: "ACTIVE",
+          version: 1,
+          effectiveFrom: past30,
+          effectiveUntil: future90,
+          reviewAt: future30,
+          createdByActorId: actorId,
+        },
+      });
+      await prisma.carePlanRevision.create({
+        data: {
+          carePlanId: plan.id,
+          version: 1,
+          authorActorId: actorId,
+          ...envelopeData(planEnvelope),
+        },
+      });
+      const goal = await prisma.carePlanGoal.create({
+        data: {
+          carePlanId: plan.id,
+          ownerProviderId: doctor.id,
+          metricCode: "SYSTOLIC_BP",
+          status: "ACTIVE",
+          version: 1,
+          periodStart: past30,
+          periodEnd: future90,
+          ...envelopeData(goalEnvelope),
+        },
+      });
+      await prisma.carePlanGoalRevision.create({
+        data: {
+          goalId: goal.id,
+          version: 1,
+          authorActorId: actorId,
+          ...envelopeData(goalEnvelope),
+        },
+      });
+      await prisma.careTask.create({
+        data: {
+          carePlanId: plan.id,
+          ownerProviderId: doctor.id,
+          assigneeType: "PATIENT",
+          status: "ACTIVE",
+          version: 1,
+          dueAt: future30,
+          recurrence: { frequency: "DAILY", interval: 1 } as Prisma.InputJsonValue,
+          ...envelopeData(taskEnvelope),
+        },
+      });
+      summary.carePlans++;
+    }
+
+    const questionnaireKey = `rich-uat-questionnaire-${account.username}`;
+    if (!await prisma.questionnaireRequest.findUnique({ where: { idempotencyKey: questionnaireKey } })) {
+      await prisma.questionnaireRequest.create({
+        data: {
+          patientId: patient.id,
+          providerId: doctor.id,
+          appointmentId: appointment?.id ?? null,
+          questionnaireVersionId: questionnaireVersion.id,
+          status: "REQUESTED",
+          dueAt: future30,
+          idempotencyKey: questionnaireKey,
+          context: "PRE_VISIT",
+          createdByActorId: providerAccountId,
+        },
+      });
+      summary.questionnaireRequests++;
+    }
+
+    const conversationKey = `rich-uat-conversation-${account.username}`;
+    let conversation = await prisma.careConversation.findUnique({
+      where: {
+        createdByAccountId_clientConversationId: {
+          createdByAccountId: account.id,
+          clientConversationId: conversationKey,
+        },
+      },
+    });
+    if (!conversation) {
+      const subject = await messagingEnvelope.encrypt({ schemaVersion: 1, text: "Synthetic care-team follow-up" });
+      const body = await messagingEnvelope.encrypt({
+        schemaVersion: 1,
+        text: "This is a synthetic UAT secure message confirming your care-team follow-up.",
+      });
+      conversation = await prisma.careConversation.create({
+        data: {
+          patientId: patient.id,
+          appointmentId: appointment?.id ?? null,
+          createdByAccountId: account.id,
+          clientConversationId: conversationKey,
+          status: "OPEN",
+          subjectAlgorithm: subject.algorithm,
+          subjectKeyId: subject.keyId,
+          subjectWrappedKey: subject.wrappedKey,
+          subjectIv: subject.iv,
+          subjectCiphertext: subject.ciphertext,
+          lastMessageAt: now,
+        },
+      });
+      await prisma.careConversationParticipant.createMany({
+        data: [
+          { conversationId: conversation.id, accountId: account.id, kind: "PATIENT" },
+          { conversationId: conversation.id, accountId: providerAccountId, providerId: doctor.id, kind: "PROVIDER" },
+        ],
+      });
+      await prisma.careMessage.create({
+        data: {
+          conversationId: conversation.id,
+          senderAccountId: providerAccountId,
+          clientMessageId: `rich-uat-message-${account.username}`,
+          algorithm: body.algorithm,
+          keyId: body.keyId,
+          wrappedKey: body.wrappedKey,
+          iv: body.iv,
+          ciphertext: body.ciphertext,
+          sentAt: now,
+        },
+      });
+      summary.conversations++;
+      summary.messages++;
+    }
+
+    if (!await prisma.emergencyContact.findFirst({
+      where: { patientId: patient.id, status: "ACTIVE", priority: 1 },
+    })) {
+      const contactPayload = {
+        schemaVersion: 1,
+        displayName: `Synthetic Contact ${String(index + 1).padStart(3, "0")}`,
+        relationship: index % 2 === 0 ? "Sibling" : "Parent",
+        phone: `+96658${String(5000000 + index + 1).slice(-7)}`,
+      };
+      const encrypted = await envelope.encryptRecord(contactPayload);
+      await prisma.emergencyContact.create({
+        data: {
+          patientId: patient.id,
+          displayName: ENCRYPTED_SENTINEL,
+          relationship: ENCRYPTED_SENTINEL,
+          phone: ENCRYPTED_SENTINEL,
+          priority: 1,
+          status: "ACTIVE",
+          ...envelopeData(encrypted),
+        },
+      });
+      summary.emergencyContacts++;
+    }
+
+    const documentRef = `rich-uat-document-${account.username}`;
+    if (!await prisma.clinicalDocument.findFirst({ where: { patientId: patient.id, sourceRef: documentRef } })) {
+      const metadata = await documentsEnvelope.encryptMetadata({
+        schemaVersion: 1,
+        title: "Synthetic laboratory summary",
+        externalReference: `carepoint://uat/${documentRef}`,
+        description: "Synthetic released document used for Patient UAT.",
+      });
+      await prisma.clinicalDocument.create({
+        data: {
+          patientId: patient.id,
+          providerId: doctor.id,
+          encounterRef: appointment?.id ?? null,
+          kind: "LAB_REPORT",
+          status: "AVAILABLE",
+          effectiveDate: now,
+          sourceType: "EXTERNAL_REFERENCE",
+          sourceRef: documentRef,
+          storageMode: "EXTERNAL_REFERENCE",
+          storageProvider: "SYNTHETIC_UAT",
+          mediaType: "application/pdf",
+          ...metadataEnvelopeData(metadata),
+          releasedToPatient: true,
+          createdByAccountId: providerAccountId,
+          releasedAt: now,
+        },
+      });
+      summary.clinicalDocuments++;
+    }
+
+    if (appointment) {
+      const educationKey = `rich-uat-education-${account.username}`;
+      if (!await prisma.patientEducationAssignment.findUnique({ where: { idempotencyKey: educationKey } })) {
+        await prisma.patientEducationAssignment.create({
+          data: {
+            idempotencyKey: educationKey,
+            patientId: patient.id,
+            providerId: doctor.id,
+            appointmentId: appointment.id,
+            contentVersionId: educationVersion.id,
+            contextKind: null,
+            contextId: null,
+            status: "ASSIGNED",
+            assignedByActorId: providerAccountId,
+            assignedAt: now,
+          },
+        });
+        summary.educationAssignments++;
+      }
+    }
+  }
+
+  const guardian = patientUsers[0]!;
+  const dependent = patientUsers[1]!;
+  const existingRelation = await prisma.dependentRelation.findUnique({
+    where: {
+      guardianAccountId_dependentPatientId: {
+        guardianAccountId: guardian.id,
+        dependentPatientId: dependent.patientProfile!.id,
+      },
+    },
+  });
+  if (!existingRelation) {
+    const relation = await prisma.dependentRelation.create({
+      data: {
+        guardianAccountId: guardian.id,
+        dependentPatientId: dependent.patientProfile!.id,
+        relationshipType: "LEGAL_GUARDIAN",
+        status: "VERIFIED",
+        scopes: [
+          "PROFILE_READ",
+          "BOOKING_MANAGE",
+          "CONSENT_MANAGE",
+          "CLINICAL_READ",
+          "CLINICAL_WRITE",
+          "DOCUMENTS_MANAGE",
+          "BILLING_MANAGE",
+        ] as Prisma.InputJsonValue,
+        validFrom: past30,
+        validUntil: future2y,
+        verifiedAt: now,
+        verifiedByActorId: actorId,
+      },
+    });
+    await prisma.legalAuthorityEvidence.create({
+      data: {
+        relationId: relation.id,
+        evidenceType: "SYNTHETIC_GUARDIANSHIP",
+        referenceId: "UAT-GUARDIAN-PAC001-PAC002",
+        status: "VERIFIED",
+        issuedAt: past30,
+        expiresAt: future2y,
+        reviewedAt: now,
+        reviewedByActorId: actorId,
+      },
+    });
+    summary.dependentRelations++;
+  }
+
+  const counts = await Promise.all([
+    prisma.medicationReminder.count(),
+    prisma.careMessage.count(),
+    prisma.carePlan.count(),
+    prisma.questionnaireRequest.count(),
+    prisma.emergencyContact.count(),
+    prisma.clinicalDocument.count(),
+    prisma.patientEducationAssignment.count(),
+    prisma.dependentRelation.count(),
+  ]);
+
+  return {
+    ...summary,
+    totals: {
+      medicationReminders: counts[0],
+      careMessages: counts[1],
+      carePlans: counts[2],
+      questionnaireRequests: counts[3],
+      emergencyContacts: counts[4],
+      clinicalDocuments: counts[5],
+      educationAssignments: counts[6],
+      dependentRelations: counts[7],
+    },
+    syntheticReferenceDigest: createHash("sha256")
+      .update(`${QUESTIONNAIRE_CODE}|${EDUCATION_CODE}|${patientUsers.length}`)
+      .digest("hex"),
+  };
+}
