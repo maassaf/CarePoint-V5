@@ -10,6 +10,15 @@ The application runtime is pinned to the exact validated release commit:
 
 The deployment-control scripts may evolve independently, but Docker builds are forced to use an independent runtime checkout whose HEAD must equal that SHA.
 
+### Current live UAT state — 2026-10-05
+
+The original installer baseline remains `7ee9f624c076524cd25e743c02534fdcfea13f63`, but the live V4 UAT runtime has advanced through V4-only fixes.
+
+- Live API/runtime image SHA: `f110b4e4a9012269c59e24387da92328b29866bb`
+- Current V4 source/control + test-data source: `689e4912924d2b4248ee6b369babbf5940f24b4d`
+- Changes after the live runtime SHA are limited to CI/test-data tooling and synthetic UAT fixture generation; no later application API module code is running in the current V4 API container.
+- Patient UAT supplemental fixtures were applied only to the V4 database. V3 remains a read-only comparison target.
+
 ## Hard isolation boundary
 
 Entorno V4 does not reuse the V3 Docker project, ports, database, Redis, volumes, network, Nginx site, secrets directory, runtime checkout or synthetic fixture email domain.
@@ -33,12 +42,12 @@ PostgreSQL and Redis are internal-only and are not published on host ports.
 
 Default current-VPS routes:
 
-- API: `https://api-v4.167.86.92.207.nip.io`
-- Admin: `https://admin-v4.167.86.92.207.nip.io`
-- Patient: `https://patient-v4.167.86.92.207.nip.io`
-- Doctor: `https://doctor-v4.167.86.92.207.nip.io`
-- Provider: `https://provider-v4.167.86.92.207.nip.io`
-- Transport Provider: `https://transportprovider-v4.167.86.92.207.nip.io`
+- API: `https://apiv4.167.86.92.207.nip.io`
+- Admin: `https://adminv4.167.86.92.207.nip.io`
+- Patient: `https://patientv4.167.86.92.207.nip.io`
+- Doctor: `https://doctorv4.167.86.92.207.nip.io`
+- Provider: `https://providerv4.167.86.92.207.nip.io`
+- Transport Provider: `https://transportproviderv4.167.86.92.207.nip.io`
 
 Override `V4_PUBLIC_IP` or individual `V4_TEST_*_DOMAIN` variables before running the installer if the VPS changes.
 
@@ -86,11 +95,11 @@ Default UAT data:
 - ground, air and emergency transport history
 - credential states, pending onboarding, clinical observations and other rich functional fixtures
 
-Fixture email domain: `v4.carepoint.test`.
+Fixture email domain: `carepoint.test`.
 
 Example patient account:
 
-`pac001@v4.carepoint.test`
+`pac001@carepoint.test`
 
 Admin account:
 

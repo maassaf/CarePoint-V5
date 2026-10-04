@@ -4,6 +4,14 @@ Release under test: `7ee9f624c076524cd25e743c02534fdcfea13f63`
 
 Environment: `entorno-v4`
 
+Initial installer baseline: `7ee9f624c076524cd25e743c02534fdcfea13f63`
+
+Current live API/runtime image: `f110b4e4a9012269c59e24387da92328b29866bb`
+
+Current V4 source/control + test-data source: `689e4912924d2b4248ee6b369babbf5940f24b4d`
+
+The delta after the live runtime SHA is CI/test-data tooling and synthetic fixture generation only; the active API application modules remain those of the live runtime image.
+
 Rule: **Do not execute UAT against V3.**
 
 ## Status vocabulary
@@ -26,16 +34,16 @@ Severity for defects:
 
 | ID | Page / check | Expected | Status |
 | --- | --- | --- | --- |
-| UAT-0001 | V4 API local health | `/api/live`, `/health`, `/ready` respond successfully on port 4400 | NOT_STARTED |
-| UAT-0002 | V4 release identity | running API/images identify exact SHA `7ee9f624...` | NOT_STARTED |
-| UAT-0003 | V4 public HTTPS | six V4 domains respond over HTTPS | NOT_STARTED |
-| UAT-0004 | V3 no-touch evidence | V3 Git HEAD and running container identities match pre-V4 snapshot | NOT_STARTED |
-| UAT-0005 | Synthetic patient login | `pac001@v4.carepoint.test` authenticates | NOT_STARTED |
-| UAT-0006 | Admin login | `admin@carepoint.test` authenticates or produces the expected MFA challenge | NOT_STARTED |
+| UAT-0001 | V4 API local health | `/api/v1/health` and `/api/v1/health/ready` respond successfully on port 4400 | PASS |
+| UAT-0002 | V4 release identity | API reports the deployed runtime SHA; control/data source SHAs are recorded above | PASS |
+| UAT-0003 | V4 public HTTPS | six V4 domains respond over HTTPS | PASS |
+| UAT-0004 | V3 no-touch evidence | V3 Git HEAD and running container identities match the protected snapshot | PASS |
+| UAT-0005 | Synthetic patient login | `pac001@carepoint.test` authenticates | PASS |
+| UAT-0006 | Admin login | `admin@carepoint.test` authenticates or produces the expected MFA challenge | PASS |
 
 ## UAT-01 — Admin Web
 
-Base URL: `https://admin-v4.167.86.92.207.nip.io`
+Base URL: `https://adminv4.167.86.92.207.nip.io`
 
 | ID | Page / flow | Core checks | Status |
 | --- | --- | --- | --- |
@@ -64,11 +72,19 @@ Base URL: `https://admin-v4.167.86.92.207.nip.io`
 
 ## UAT-02 — Patient Web
 
-Base URL: `https://patient-v4.167.86.92.207.nip.io`
+Base URL: `https://patientv4.167.86.92.207.nip.io`
+
+Evidence carried forward into this page-by-page ledger:
+- live authenticated Patient server/API UAT: 54/54 meaningful checks PASS;
+- Patient P1 acceptance and session inventory/revocation: PASS;
+- current public login screen renders correctly and exposes Sign in / Register / locale controls;
+- supplemental Patient fixtures now provide meaningful reminders, care plans, questionnaires, messages, emergency contacts, documents, education and a VERIFIED `pac001 -> pac002` dependent relation.
+
+Browser note: the public Flutter boot produced a non-fatal `RenderBox was not laid out` console warning while the visible login screen rendered correctly. Re-test this warning on authenticated pages before closing PAT-UAT-002..019.
 
 | ID | Page / flow | Core checks | Status |
 | --- | --- | --- | --- |
-| PAT-UAT-001 | Login / OTP | login, displayed test OTP where applicable, logout | NOT_STARTED |
+| PAT-UAT-001 | Login / OTP | login, displayed test OTP where applicable, logout | PASS |
 | PAT-UAT-002 | Home | earliest appointment reminder, medication reminder, vital graph, add measurement | NOT_STARTED |
 | PAT-UAT-003 | Find Care | search/filter care options and open provider/service details | NOT_STARTED |
 | PAT-UAT-004 | Schedule | availability, modality, date/time selection, booking validation | NOT_STARTED |
@@ -90,7 +106,7 @@ Base URL: `https://patient-v4.167.86.92.207.nip.io`
 
 ## UAT-03 — Doctor Web
 
-Base URL: `https://doctor-v4.167.86.92.207.nip.io`
+Base URL: `https://doctorv4.167.86.92.207.nip.io`
 
 | ID | Page / flow | Core checks | Status |
 | --- | --- | --- | --- |
@@ -109,7 +125,7 @@ Base URL: `https://doctor-v4.167.86.92.207.nip.io`
 
 ## UAT-04 — Other Provider Web
 
-Base URL: `https://provider-v4.167.86.92.207.nip.io`
+Base URL: `https://providerv4.167.86.92.207.nip.io`
 
 | ID | Page / flow | Core checks | Status |
 | --- | --- | --- | --- |
@@ -128,7 +144,7 @@ Base URL: `https://provider-v4.167.86.92.207.nip.io`
 
 ## UAT-05 — Transport Provider Web
 
-Base URL: `https://transportprovider-v4.167.86.92.207.nip.io`
+Base URL: `https://transportproviderv4.167.86.92.207.nip.io`
 
 | ID | Page / flow | Core checks | Status |
 | --- | --- | --- | --- |

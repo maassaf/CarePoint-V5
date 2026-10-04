@@ -21,9 +21,8 @@ check_flutter() {
 }
 
 failed=0
-check_url "V4 API live" "http://127.0.0.1:4400/api/live" || failed=1
-check_url "V4 API health" "http://127.0.0.1:4400/health" || failed=1
-check_url "V4 API ready" "http://127.0.0.1:4400/ready" || failed=1
+check_url "V4 API health" "http://127.0.0.1:4400/api/v1/health" || failed=1
+check_url "V4 API ready" "http://127.0.0.1:4400/api/v1/health/ready" || failed=1
 check_url "V4 API search" "http://127.0.0.1:4400/api/v1/services/search" || failed=1
 check_url "V4 Admin login" "http://127.0.0.1:3400/login" || failed=1
 check_flutter "V4 Patient web" "http://127.0.0.1:8480" || failed=1

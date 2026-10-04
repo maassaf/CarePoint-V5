@@ -21,12 +21,12 @@ REPORT_DIR="/root/carepoint-v4-reports"
 V3_REPO="/opt/carepoint-v3/app/CarePoint-New"
 
 PUBLIC_IP="${V4_PUBLIC_IP:-167.86.92.207}"
-V4_TEST_API_DOMAIN="${V4_TEST_API_DOMAIN:-api-v4.${PUBLIC_IP}.nip.io}"
-V4_TEST_ADMIN_DOMAIN="${V4_TEST_ADMIN_DOMAIN:-admin-v4.${PUBLIC_IP}.nip.io}"
-V4_TEST_PATIENT_DOMAIN="${V4_TEST_PATIENT_DOMAIN:-patient-v4.${PUBLIC_IP}.nip.io}"
-V4_TEST_DOCTOR_DOMAIN="${V4_TEST_DOCTOR_DOMAIN:-doctor-v4.${PUBLIC_IP}.nip.io}"
-V4_TEST_PROVIDER_DOMAIN="${V4_TEST_PROVIDER_DOMAIN:-provider-v4.${PUBLIC_IP}.nip.io}"
-V4_TEST_TRANSPORT_PROVIDER_DOMAIN="${V4_TEST_TRANSPORT_PROVIDER_DOMAIN:-transportprovider-v4.${PUBLIC_IP}.nip.io}"
+V4_TEST_API_DOMAIN="${V4_TEST_API_DOMAIN:-apiv4.${PUBLIC_IP}.nip.io}"
+V4_TEST_ADMIN_DOMAIN="${V4_TEST_ADMIN_DOMAIN:-adminv4.${PUBLIC_IP}.nip.io}"
+V4_TEST_PATIENT_DOMAIN="${V4_TEST_PATIENT_DOMAIN:-patientv4.${PUBLIC_IP}.nip.io}"
+V4_TEST_DOCTOR_DOMAIN="${V4_TEST_DOCTOR_DOMAIN:-doctorv4.${PUBLIC_IP}.nip.io}"
+V4_TEST_PROVIDER_DOMAIN="${V4_TEST_PROVIDER_DOMAIN:-providerv4.${PUBLIC_IP}.nip.io}"
+V4_TEST_TRANSPORT_PROVIDER_DOMAIN="${V4_TEST_TRANSPORT_PROVIDER_DOMAIN:-transportproviderv4.${PUBLIC_IP}.nip.io}"
 V4_CERTBOT_EMAIL="${V4_CERTBOT_EMAIL:-maassaf@gmail.com}"
 V4_BOOTSTRAP_ADMIN_EMAIL="${V4_BOOTSTRAP_ADMIN_EMAIL:-admin@carepoint.test}"
 
@@ -318,7 +318,7 @@ export_runtime(){
   export V4_REGISTRATION_OTP_DELIVERY_MODE="display"
 
   export V4_CAREPOINT_RICH_TEST_DATA_CONFIRM="RESET_AND_CREATE_RICH_SYNTHETIC_DATA"
-  export V4_CAREPOINT_TEST_FIXTURE_EMAIL_DOMAIN="v4.carepoint.test"
+  export V4_CAREPOINT_TEST_FIXTURE_EMAIL_DOMAIN="carepoint.test"
   export V4_CAREPOINT_TEST_FIXTURE_TIMEZONE="Asia/Riyadh"
   export V4_CAREPOINT_RICH_TEST_PATIENT_COUNT="300"
   export V4_CAREPOINT_RICH_TEST_DOCTORS_PER_SPECIALTY="2"
@@ -383,7 +383,7 @@ verify_auth_runtime(){
 
   V4_AUTH_SMOKE_PASSWORD="$V4_CAREPOINT_TEST_FIXTURE_PASSWORD" python3 - <<'PY' >"$patient_payload"
 import json, os
-print(json.dumps({"email":"pac001@v4.carepoint.test","password":os.environ["V4_AUTH_SMOKE_PASSWORD"]}))
+print(json.dumps({"email":"pac001@carepoint.test","password":os.environ["V4_AUTH_SMOKE_PASSWORD"]}))
 PY
 
   patient_code="$(curl --silent --show-error --max-time 15 \
@@ -628,7 +628,7 @@ main(){
   echo "Provider: https://$V4_TEST_PROVIDER_DOMAIN"
   echo "Transport Provider: https://$V4_TEST_TRANSPORT_PROVIDER_DOMAIN"
   echo "V4 admin account: $V4_BOOTSTRAP_ADMIN_EMAIL"
-  echo "V4 fixture user example: pac001@v4.carepoint.test"
+  echo "V4 fixture user example: pac001@carepoint.test"
   echo "Secrets file: $SECRETS_FILE (0600, outside repository)"
   echo
   echo "No .env file was created."
