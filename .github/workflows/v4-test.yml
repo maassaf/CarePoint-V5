@@ -145,6 +145,12 @@ jobs:
       CLINICAL_KEY_PROVIDER: local
       CLINICAL_ENVELOPE_KEY_ID: ci-clinical-kek-v1
       CLINICAL_ENVELOPE_KEY_BASE64: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+      MESSAGING_KEY_PROVIDER: local
+      MESSAGING_ENVELOPE_KEY_ID: ci-messaging-kek-v1
+      MESSAGING_ENVELOPE_KEY_BASE64: Y2FyZXBvaW50LWNpLW1lc3NhZ2luZy1rZXktMjAyNiE=
+      DOCUMENT_KEY_PROVIDER: local
+      DOCUMENT_ENVELOPE_KEY_ID: ci-document-kek-v1
+      DOCUMENT_ENVELOPE_KEY_BASE64: Y2FyZXBvaW50LWNpLWRvY3VtZW50cy1rZXktMjAyNiE=
     steps:
       - name: Check out exact candidate
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
