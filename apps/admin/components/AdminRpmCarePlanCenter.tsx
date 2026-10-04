@@ -57,8 +57,10 @@ export function AdminRpmCarePlanCenter({section}:{section:Section}) {
 
 function RpmDashboard({locale,c}:{locale:Locale;c:Copy}) {
   const [data,setData]=useState<Row|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(true);
+  const [renderedAt,setRenderedAt]=useState<Date|null>(null);
   const load=useCallback(async()=>{setLoading(true);try{setData(asRow(await api("/rpm/workspace")));setError("");}catch(e){setError(message(e,c.failed));}finally{setLoading(false);}},[c.failed]);
   useEffect(()=>{void load();},[load]);
+  useEffect(()=>{setRenderedAt(new Date());},[]);
   const counts=asRow(data?.counts);
   return <><Toolbar c={c} loading={loading} error={error} load={load}/>
     <div className={styles.notice}>{c.privacy} · aggregateOnly={String(data?.aggregateOnly===true)}</div>
@@ -67,7 +69,7 @@ function RpmDashboard({locale,c}:{locale:Locale;c:Copy}) {
       <Metric label={c.escalated} value={counts.escalated}/><Metric label={c.resolved} value={counts.resolved}/>
       <Metric label={c.critical} value={counts.criticalOpen}/>
     </section>
-    <section className={styles.panel}><small>{new Intl.DateTimeFormat(locale,{dateStyle:"medium",timeStyle:"short"}).format(new Date())}</small><strong>{c.privacy}</strong></section>
+    <section className={styles.panel}><small>{renderedAt?new Intl.DateTimeFormat(locale,{dateStyle:"medium",timeStyle:"short"}).format(renderedAt):"—"}</small><strong>{c.privacy}</strong></section>
   </>;
 }
 
