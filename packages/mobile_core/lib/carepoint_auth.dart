@@ -98,9 +98,22 @@ class CarePointSessionChrome extends StatefulWidget {
 
 class _CarePointSessionChromeState extends State<CarePointSessionChrome> {
   bool languageOpen = false;
+  bool _focusReady = false;
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _focusReady = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+        canRequestFocus: false,
+        descendantsAreFocusable: _focusReady,
+        child: AnimatedBuilder(
         animation: widget.controller,
         builder: (context, _) {
           final navigation =
@@ -117,70 +130,66 @@ class _CarePointSessionChromeState extends State<CarePointSessionChrome> {
                 PositionedDirectional(
                   top: topInset + 4,
                   end: 8,
+                  width: 48,
+                  height: 48,
                   child: Material(
                     color: Colors.transparent,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            IconButton(
-                              onPressed: () => setState(
-                                () => languageOpen = !languageOpen,
-                              ),
-                              icon: const Icon(Icons.language_rounded),
-                            ),
-                            if (languageOpen)
-                              Material(
-                                elevation: 8,
-                                borderRadius: BorderRadius.circular(12),
-                                color: Theme.of(context).colorScheme.surface,
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    minWidth: 180,
-                                    maxWidth: 220,
-                                  ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: CarePointLocale.values
-                                        .map(
-                                          (value) => _CarePointLanguageChoice(
-                                            value: value,
-                                            selected: value == widget.locale,
-                                            onSelected: () {
-                                              setState(
-                                                () => languageOpen = false,
-                                              );
-                                              if (value != widget.locale) {
-                                                widget.onLocaleChanged(value);
-                                              }
-                                            },
-                                          ),
-                                        )
-                                        .toList(growable: false),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        if (widget.controller.hasSession)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: TextButton.icon(
-                              onPressed: widget.controller.signOut,
-                              icon: const Icon(Icons.logout_rounded),
-                              label: Text(
-                                cpText(widget.locale, 'auth.signOut'),
-                              ),
-                            ),
-                          ),
-                      ],
+                    child: IconButton(
+                      onPressed: () => setState(
+                        () => languageOpen = !languageOpen,
+                      ),
+                      icon: const Icon(Icons.language_rounded),
                     ),
                   ),
                 ),
+                if (languageOpen)
+                  PositionedDirectional(
+                    top: topInset + 56,
+                    end: 8,
+                    width: 220,
+                    height: 184,
+                    child: Material(
+                      elevation: 8,
+                      borderRadius: BorderRadius.circular(12),
+                      color: Theme.of(context).colorScheme.surface,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: CarePointLocale.values
+                            .map(
+                              (value) => _CarePointLanguageChoice(
+                                value: value,
+                                selected: value == widget.locale,
+                                onSelected: () {
+                                  setState(() => languageOpen = false);
+                                  if (value != widget.locale) {
+                                    widget.onLocaleChanged(value);
+                                  }
+                                },
+                              ),
+                            )
+                            .toList(growable: false),
+                      ),
+                    ),
+                  ),
+                if (widget.controller.hasSession)
+                  PositionedDirectional(
+                    top: topInset + 4,
+                    end: 64,
+                    width: 160,
+                    height: 48,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: TextButton.icon(
+                        onPressed: widget.controller.signOut,
+                        icon: const Icon(Icons.logout_rounded),
+                        label: Text(
+                          cpText(widget.locale, 'auth.signOut'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
             bottomNavigationBar: navigation == null
@@ -190,7 +199,8 @@ class _CarePointSessionChromeState extends State<CarePointSessionChrome> {
                   ),
           );
         },
-      );
+      ),
+    );
 }
 
 class _CarePointLanguageChoice extends StatelessWidget {

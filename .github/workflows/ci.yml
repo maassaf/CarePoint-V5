@@ -42,6 +42,7 @@ jobs:
       ALLOWED_ORIGINS: http://localhost:3000
       CAREPOINT_API_URL: http://127.0.0.1:4000/api/v1
       CAREPOINT_ADMIN_URL: http://localhost:3000
+      TRANSPORT_MODULE_ENABLED: "true"
       MFA_KEY_PROVIDER: local
       MFA_ENVELOPE_KEY_ID: ci-mfa-kek-v1
       MFA_ENVELOPE_KEY_BASE64: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
@@ -196,6 +197,12 @@ jobs:
           done
           cat /tmp/carepoint-admin.log
           exit 1
+      - name: Install Chromium for authenticated Admin browser UAT
+        run: |
+          npm install --no-save --package-lock=false playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Authenticated Admin browser UAT
+        run: node apps/admin/scripts/v4-admin-browser-uat.mjs
       - name: Phase B1-B5 Admin acceptance
         run: node services/api/scripts/admin-b1-smoke.mjs
       - name: Phase B6 Admin revenue cycle and finance acceptance

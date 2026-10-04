@@ -22,6 +22,7 @@ for(const value of [
 for(const value of [
   "MeasurementUnit","UnitConversion","ObservationType","ObservationTypeVersion",
   "PatientHealthProfile","Hospitalization","Immunization","MedicalTransportRequest",
+  "TransportCompany","TransportCrewMember",
 ]){
   const delegate=value.charAt(0).toLowerCase()+value.slice(1);
   assert.ok(rich.includes(value)||rich.includes("prisma."+delegate),value+" coverage is missing.");
@@ -49,6 +50,13 @@ assert.match(rich,/ClinicalEnvelopeService/);
 assert.match(rich,/envelope\.encryptRecord/);
 assert.match(rich,/createClinicalData/);
 assert.match(rich,/futureAvailabilitySlots/);
+assert.doesNotMatch(rich,/take:patients\.length\*12/);
+assert.match(rich,/totalFutureAppointments=Math\.max\(1,patients\.length\*2\)/);
+assert.match(rich,/appointmentOrdinal=patientIndex\*2\+future/);
+assert.match(rich,/transportCompany\.create/);
+assert.match(rich,/transportCrewMember\.create/);
+assert.match(rich,/transportCompanies/);
+assert.match(rich,/transportCrewMembers/);
 
 assert.match(healthUi,/Directionality\\\(\\s\*textDirection:/);
 

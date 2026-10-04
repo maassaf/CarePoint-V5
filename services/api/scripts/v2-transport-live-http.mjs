@@ -99,6 +99,23 @@ async function createGroundProvider(adminToken) {
       otherProviderProfile: { create: { categoryId: category.id } },
     },
   });
+  const requiredCredentialTypes = Array.isArray(category.requiredCredentialTypes)
+    ? category.requiredCredentialTypes.filter((type) => typeof type === "string" && type.trim())
+    : [];
+  if (requiredCredentialTypes.length > 0) {
+    const now = Date.now();
+    await prisma.providerCredential.createMany({
+      data: requiredCredentialTypes.map((type, index) => ({
+        providerId: provider.id,
+        type: type.trim(),
+        issuer: "CarePoint UAT",
+        number: `phase30-${suffix}-${index + 1}`,
+        validFrom: new Date(now - 24 * 60 * 60 * 1000),
+        validUntil: new Date(now + 365 * 24 * 60 * 60 * 1000),
+        status: "VALID",
+      })),
+    });
+  }
   return {
     email,
     token: await login(email, providerPassword),
@@ -411,7 +428,23 @@ async function main() {
       token: adminToken,
     }),
   ]);
-  assert(JSON.stringify(liveOps).includes(requestId), "Live operations omitted the active request.");
+  assert(
+    liveOps.generatedAt &&
+      Array.isArray(liveOps.items) &&
+      Number.isInteger(liveOps.summary?.exceptionRequests),
+    "Live operations returned an invalid exception-board payload.",
+  );
+  assert(
+    liveOps.items.every((item) => item.exceptionCount > 0),
+    "Live operations returned an active request without an operational exception.",
+  );
+  const liveItem = liveOps.items.find((item) => item.requestId === requestId);
+  if (liveItem) {
+    assert(
+      liveItem.exceptionCount > 0,
+      "Phase 30 request appeared in live operations without an exception.",
+    );
+  }
   assert(analytics.generatedAt, "Performance analytics returned no generatedAt.");
   assert(JSON.stringify(commandCenter).includes(requestId), "Command center omitted the active request.");
 
