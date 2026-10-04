@@ -1,8 +1,12 @@
 import { createHash } from "node:crypto";
 import { Prisma, PrismaClient } from "@prisma/client";
 import { ClinicalEnvelopeService } from "../modules/clinical/clinical-envelope.service";
+import { MessagingEnvelopeService } from "../modules/communications/messaging-envelope.service";
+import { DocumentsEnvelopeService } from "../modules/documents/documents-envelope.service";
 
 const ENCRYPTED_SENTINEL = "__ENCRYPTED__";
+const messagingEnvelope = new MessagingEnvelopeService();
+const documentsEnvelope = new DocumentsEnvelopeService();
 const DEFAULT_PATIENT_LIMIT = 60;
 const QUESTIONNAIRE_CODE = "UAT_PATIENT_CHECKIN";
 const EDUCATION_CODE = "UAT_HOME_CARE";
@@ -413,8 +417,8 @@ export async function ensurePatientUatFixtures(options: FixtureOptions) {
       },
     });
     if (!conversation) {
-      const subject = await envelope.encrypt({ schemaVersion: 1, text: "Synthetic care-team follow-up" });
-      const body = await envelope.encrypt({
+      const subject = await messagingEnvelope.encrypt({ schemaVersion: 1, text: "Synthetic care-team follow-up" });
+      const body = await messagingEnvelope.encrypt({
         schemaVersion: 1,
         text: "This is a synthetic UAT secure message confirming your care-team follow-up.",
       });
@@ -482,7 +486,7 @@ export async function ensurePatientUatFixtures(options: FixtureOptions) {
 
     const documentRef = `rich-uat-document-${account.username}`;
     if (!await prisma.clinicalDocument.findFirst({ where: { patientId: patient.id, sourceRef: documentRef } })) {
-      const metadata = await envelope.encryptMetadata({
+      const metadata = await documentsEnvelope.encryptMetadata({
         schemaVersion: 1,
         title: "Synthetic laboratory summary",
         externalReference: `carepoint://uat/${documentRef}`,
