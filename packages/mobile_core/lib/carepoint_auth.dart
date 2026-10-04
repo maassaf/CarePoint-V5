@@ -238,18 +238,6 @@ class _CarePointWebSafeBottomNavigation extends StatelessWidget {
 
   final CarePointPersistentNavigation navigation;
 
-  void _scheduleLoginFocusEnable() {
-    if (_loginFocusReady || _loginFocusEnableScheduled) return;
-    _loginFocusEnableScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      setState(() {
-        _loginFocusReady = true;
-        _loginFocusEnableScheduled = false;
-      });
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -534,6 +522,18 @@ class _CarePointLoginGateState extends State<CarePointLoginGate> {
       enrollmentUri = null;
       error = null;
       mfa.clear();
+    });
+  }
+
+  void _scheduleLoginFocusEnable() {
+    if (_loginFocusReady || _loginFocusEnableScheduled) return;
+    _loginFocusEnableScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() {
+        _loginFocusReady = true;
+        _loginFocusEnableScheduled = false;
+      });
     });
   }
 
