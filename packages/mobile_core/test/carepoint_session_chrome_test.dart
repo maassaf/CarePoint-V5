@@ -73,6 +73,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.language_rounded), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byType(IconButton)),
+        const Size(48, 48),
+      );
       expect(find.text('Home'), findsOneWidget);
       expect(find.text('Records'), findsOneWidget);
 
@@ -90,6 +95,7 @@ void main() {
       await mouse.down(tester.getCenter(find.byIcon(Icons.language_rounded)));
       await mouse.up();
       await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
       expect(find.text(CarePointLocale.es.label), findsOneWidget);
 
       await tester.tap(find.text(CarePointLocale.es.label));
