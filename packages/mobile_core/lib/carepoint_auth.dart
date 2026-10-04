@@ -98,9 +98,22 @@ class CarePointSessionChrome extends StatefulWidget {
 
 class _CarePointSessionChromeState extends State<CarePointSessionChrome> {
   bool languageOpen = false;
+  bool _focusReady = false;
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _focusReady = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+        canRequestFocus: false,
+        descendantsAreFocusable: _focusReady,
+        child: AnimatedBuilder(
         animation: widget.controller,
         builder: (context, _) {
           final navigation =
@@ -190,7 +203,8 @@ class _CarePointSessionChromeState extends State<CarePointSessionChrome> {
                   ),
           );
         },
-      );
+      ),
+    );
 }
 
 class _CarePointLanguageChoice extends StatelessWidget {
@@ -372,8 +386,6 @@ class _CarePointLoginGateState extends State<CarePointLoginGate> {
   String? error;
   bool busy = false;
   bool restoring = true;
-  bool _loginFocusReady = false;
-  bool _loginFocusEnableScheduled = false;
 
   @override
   void initState() {
@@ -525,18 +537,6 @@ class _CarePointLoginGateState extends State<CarePointLoginGate> {
     });
   }
 
-  void _scheduleLoginFocusEnable() {
-    if (_loginFocusReady || _loginFocusEnableScheduled) return;
-    _loginFocusEnableScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      setState(() {
-        _loginFocusReady = true;
-        _loginFocusEnableScheduled = false;
-      });
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     if (restoring) {
@@ -548,11 +548,7 @@ class _CarePointLoginGateState extends State<CarePointLoginGate> {
     if (session != null) return widget.builder(context, session!, signOut);
     final locale = widget.locale;
     final enrollment = enrollmentSecret != null;
-    _scheduleLoginFocusEnable();
-    return Focus(
-      canRequestFocus: false,
-      descendantsAreFocusable: _loginFocusReady,
-      child: Scaffold(
+    return Scaffold(
       backgroundColor: widget.dark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
       body: SafeArea(
         child: Center(
@@ -626,7 +622,6 @@ class _CarePointLoginGateState extends State<CarePointLoginGate> {
           ),
         ),
       ),
-    ),
     );
   }
 }
