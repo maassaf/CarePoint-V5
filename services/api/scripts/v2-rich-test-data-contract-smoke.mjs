@@ -22,6 +22,7 @@ for(const value of [
 for(const value of [
   "MeasurementUnit","UnitConversion","ObservationType","ObservationTypeVersion",
   "PatientHealthProfile","Hospitalization","Immunization","MedicalTransportRequest",
+  "TransportCompany","TransportCrewMember","TransportUnit",
 ]){
   const delegate=value.charAt(0).toLowerCase()+value.slice(1);
   assert.ok(rich.includes(value)||rich.includes("prisma."+delegate),value+" coverage is missing.");
@@ -39,6 +40,19 @@ assert.match(rich,/createPendingOnboardings/);
 assert.match(rich,/state:idx%4===0\?"REQUEST_CHANGES":"PENDING_REVIEW"/);
 assert.match(rich,/createAvailabilityRequests/);
 assert.match(rich,/createTransportData/);
+assert.doesNotMatch(rich,/take:patients\.length\*12/,"Future appointment fixtures must not truncate to the earliest chronological slots.");
+assert.match(rich,/providerDaySlots/);
+assert.match(rich,/slotsByDay/);
+assert.match(rich,/targetDayIndex=\(patientIndex\*2\+future\)%slotDays\.length/);
+assert.match(rich,/resourceProviders=\[\.\.\.transport\.ground,\.\.\.transport\.air,\.\.\.transport\.emergency\]/);
+for(const companyCode of ["RICH-GROUND-OPS","RICH-AIR-OPS","RICH-EMERGENCY-OPS"]){
+  assert.ok(rich.includes(companyCode),companyCode+" transport company fixture is missing.");
+}
+for(const crewRole of ["DRIVER","PARAMEDIC","PILOT","FLIGHT_MEDIC","NURSE"]){
+  assert.ok(rich.includes(crewRole),crewRole+" transport crew coverage is missing.");
+}
+assert.match(rich,/transportCompanies:companyCount/);
+assert.match(rich,/transportCrewMembers:crewCount/);
 assert.match(rich,/TRANSPORT_REQUEST_COUNT = 180/);
 assert.match(rich,/EMERGENCY_TRANSPORT_REQUEST_COUNT = 90/);
 assert.match(rich,/historicalCount=Math\.floor\(requestCount\*0\.75\)/);
