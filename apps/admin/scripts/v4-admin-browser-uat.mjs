@@ -54,9 +54,21 @@ page.on("console", (message) => {
   }
 });
 page.on("requestfailed", (request) => {
+  const failure = request.failure()?.errorText ?? "";
+  const url = request.url();
+  const benignRscAbort =
+    failure === "net::ERR_ABORTED" &&
+    (() => {
+      try {
+        return new URL(url).searchParams.has("_rsc");
+      } catch {
+        return false;
+      }
+    })();
+  if (benignRscAbort) return;
   globalErrors.push({
     type: "requestfailed",
-    text: `${request.method()} ${request.url()} ${request.failure()?.errorText ?? ""}`,
+    text: `${request.method()} ${url} ${failure}`,
   });
 });
 
