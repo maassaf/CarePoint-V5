@@ -993,16 +993,21 @@ async function createTransportData(patients:PatientFixture[],transport:{ground:s
   }
 
   const transportUnits:Array<{id:string;providerId:string;mode:string}>=[];
-  for(const [idx,providerId] of [...transport.ground,...transport.air].entries()){
+  const resourceProviderIds=[...transport.ground,...transport.air,...transport.emergency];
+  for(const [idx,providerId] of resourceProviderIds.entries()){
+    const isAir=transport.air.includes(providerId);
+    const isEmergency=transport.emergency.includes(providerId);
     const unit=await prisma.transportUnit.create({
       data:{
         providerId,
         code:`UNIT-${pad3(idx+1)}`,
         registrationCode:`SYN-REG-${pad3(idx+1)}`,
-        mode:transport.air.includes(providerId)?"AIR":"GROUND",
-        capabilities:transport.air.includes(providerId)
+        mode:isAir?"AIR":"GROUND",
+        capabilities:isAir
           ?["OXYGEN","MONITORING","VENTILATION"]
-          :["OXYGEN","MONITORING"],
+          :isEmergency
+            ?["OXYGEN","MONITORING","VENTILATION","STRETCHER"]
+            :["OXYGEN","MONITORING"],
         active:true,
       },
     });
@@ -1031,6 +1036,16 @@ async function createTransportData(patients:PatientFixture[],transport:{ground:s
       contactPhone:"+966550000201",
       providerIds:transport.air,
       roles:["PILOT","NURSE","PARAMEDIC","EMT","PILOT","NURSE"],
+    },
+    {
+      kind:"EMERGENCY",
+      code:"RICH-EMERGENCY-001",
+      displayName:"CarePoint Synthetic Emergency Ambulance",
+      legalName:"CarePoint Synthetic Emergency Ambulance LLC",
+      registrationNumber:"SYN-RICH-EMERGENCY-2026",
+      contactPhone:"+966550000301",
+      providerIds:transport.emergency,
+      roles:["PARAMEDIC","NURSE","EMT","DRIVER","PARAMEDIC","NURSE"],
     },
   ] as const;
 
