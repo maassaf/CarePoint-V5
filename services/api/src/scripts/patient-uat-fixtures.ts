@@ -400,7 +400,7 @@ export async function ensurePatientUatFixtures(options: FixtureOptions) {
           status: "REQUESTED",
           dueAt: future30,
           idempotencyKey: questionnaireKey,
-          context: "Synthetic Patient UAT health check-in",
+          context: "PRE_VISIT",
           createdByActorId: providerAccountId,
         },
       });
