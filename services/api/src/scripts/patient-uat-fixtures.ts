@@ -500,7 +500,7 @@ export async function ensurePatientUatFixtures(options: FixtureOptions) {
           kind: "LAB_REPORT",
           status: "AVAILABLE",
           effectiveDate: now,
-          sourceType: "SYNTHETIC_UAT",
+          sourceType: "EXTERNAL_REFERENCE",
           sourceRef: documentRef,
           storageMode: "EXTERNAL_REFERENCE",
           storageProvider: "SYNTHETIC_UAT",
