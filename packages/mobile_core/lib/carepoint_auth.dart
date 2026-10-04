@@ -238,6 +238,18 @@ class _CarePointWebSafeBottomNavigation extends StatelessWidget {
 
   final CarePointPersistentNavigation navigation;
 
+  void _scheduleLoginFocusEnable() {
+    if (_loginFocusReady || _loginFocusEnableScheduled) return;
+    _loginFocusEnableScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() {
+        _loginFocusReady = true;
+        _loginFocusEnableScheduled = false;
+      });
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -372,6 +384,8 @@ class _CarePointLoginGateState extends State<CarePointLoginGate> {
   String? error;
   bool busy = false;
   bool restoring = true;
+  bool _loginFocusReady = false;
+  bool _loginFocusEnableScheduled = false;
 
   @override
   void initState() {
@@ -534,7 +548,11 @@ class _CarePointLoginGateState extends State<CarePointLoginGate> {
     if (session != null) return widget.builder(context, session!, signOut);
     final locale = widget.locale;
     final enrollment = enrollmentSecret != null;
-    return Scaffold(
+    _scheduleLoginFocusEnable();
+    return Focus(
+      canRequestFocus: false,
+      descendantsAreFocusable: _loginFocusReady,
+      child: Scaffold(
       backgroundColor: widget.dark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
       body: SafeArea(
         child: Center(
@@ -608,6 +626,7 @@ class _CarePointLoginGateState extends State<CarePointLoginGate> {
           ),
         ),
       ),
+    ),
     );
   }
 }
