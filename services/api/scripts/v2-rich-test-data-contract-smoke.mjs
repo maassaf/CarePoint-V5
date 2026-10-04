@@ -78,6 +78,8 @@ assert.match(patientUat,/EDUCATION_CODE = "UAT_HOME_CARE"/);
 assert.match(patientUat,/sourceKind: "CLINICAL_PROFILE_ENTRY"/);
 assert.match(patientUat,/status: "VERIFIED"/);
 assert.match(patientUat,/releasedToPatient: true/);
+assert.match(patientUat,/context: "PRE_VISIT"/);
+assert.doesNotMatch(patientUat,/context: "Synthetic Patient UAT health check-in"/);
 assert.match(patientSupplement,/SUPPLEMENT_PATIENT_UAT_DATA/);
 assert.match(patientSupplement,/database name must contain test, pilot, staging, uat, demo or sandbox/);
 assert.equal(
