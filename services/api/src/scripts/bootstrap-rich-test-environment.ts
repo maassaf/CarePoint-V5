@@ -670,8 +670,33 @@ async function createAppointments(patients:PatientFixture[],providers:Schedulabl
   const slots=await prisma.availabilitySlot.findMany({
     where:{startsAt:{gt:now.add(1,"day").toDate(),lte:now.add(FUTURE_APPOINTMENT_DAYS,"day").toDate()},status:"OPEN"},
     orderBy:[{startsAt:"asc"},{providerId:"asc"},{id:"asc"}],
-    take:patients.length*12,
   });
+
+  const providerDaySlots=new Map<string,typeof slots>();
+  for(const slot of slots){
+    const day=dayjs(slot.startsAt).tz(config.timezone).format("YYYY-MM-DD");
+    const key=`${day}|${slot.providerId}`;
+    const bucket=providerDaySlots.get(key)??[];
+    bucket.push(slot);
+    providerDaySlots.set(key,bucket);
+  }
+
+  const slotsByDay=new Map<string,typeof slots>();
+  for(const [key,candidates] of providerDaySlots){
+    const separator=key.indexOf("|");
+    const day=separator>=0?key.slice(0,separator):key;
+    const selectionIndex=Number.parseInt(digest(key).slice(0,8),16)%candidates.length;
+    const selected=candidates[selectionIndex]!;
+    const bucket=slotsByDay.get(day)??[];
+    bucket.push(selected);
+    slotsByDay.set(day,bucket);
+  }
+  for(const [day,bucket] of slotsByDay){
+    bucket.sort((left,right)=>digest(`${day}|${left.providerId}|${left.id}`).localeCompare(digest(`${day}|${right.providerId}|${right.id}`)));
+  }
+  const slotDays=[...slotsByDay.keys()].sort();
+  if(slotDays.length===0) throw new Error("No future availability days are available for rich synthetic appointments.");
+
   let futureCount=0;
   const chosenSlotIds:string[]=[];
   const chosenSlotIdSet=new Set<string>();
@@ -683,20 +708,26 @@ async function createAppointments(patients:PatientFixture[],providers:Schedulabl
   for(const [patientIndex,patient] of patients.entries()){
     for(let future=0;future<2;future++){
       let selectedSlot:(typeof slots)[number]|undefined;
-      const startOffset=(patientIndex*7+future*slots.length/2)%Math.max(1,slots.length);
+      const targetDayIndex=(patientIndex*2+future)%slotDays.length;
 
-      for(let attempt=0;attempt<slots.length;attempt++){
-        const slot=slots[(Math.floor(startOffset)+attempt)%slots.length];
-        if(!slot||chosenSlotIdSet.has(slot.id)||slot.bookedCount>=slot.capacity) continue;
+      for(let dayAttempt=0;dayAttempt<slotDays.length&&!selectedSlot;dayAttempt++){
+        const day=slotDays[(targetDayIndex+dayAttempt)%slotDays.length]!;
+        const daySlots=slotsByDay.get(day)??[];
+        const startOffset=(patientIndex*11+future*37+dayAttempt*13)%Math.max(1,daySlots.length);
 
-        const interval={startsAt:slot.startsAt,endsAt:slot.endsAt};
-        const patientBusy=patientIntervals.get(patient.id)??[];
-        const providerBusy=providerIntervals.get(slot.providerId)??[];
-        if(patientBusy.some(existing=>overlaps(existing,interval))) continue;
-        if(providerBusy.some(existing=>overlaps(existing,interval))) continue;
+        for(let attempt=0;attempt<daySlots.length;attempt++){
+          const slot=daySlots[(startOffset+attempt)%daySlots.length];
+          if(!slot||chosenSlotIdSet.has(slot.id)||slot.bookedCount>=slot.capacity) continue;
 
-        selectedSlot=slot;
-        break;
+          const interval={startsAt:slot.startsAt,endsAt:slot.endsAt};
+          const patientBusy=patientIntervals.get(patient.id)??[];
+          const providerBusy=providerIntervals.get(slot.providerId)??[];
+          if(patientBusy.some(existing=>overlaps(existing,interval))) continue;
+          if(providerBusy.some(existing=>overlaps(existing,interval))) continue;
+
+          selectedSlot=slot;
+          break;
+        }
       }
 
       if(!selectedSlot){
@@ -981,19 +1012,81 @@ async function createTransportData(patients:PatientFixture[],transport:{ground:s
     if(mode==="AIR") air++; else ground++;
   }
 
-  for(const [idx,providerId] of [...transport.ground,...transport.air].entries()){
-    await prisma.transportUnit.create({
+  const transportUnitIds=new Map<string,string>();
+  const resourceProviders=[...transport.ground,...transport.air,...transport.emergency];
+  for(const [idx,providerId] of resourceProviders.entries()){
+    const isAir=transport.air.includes(providerId);
+    const isEmergency=transport.emergency.includes(providerId);
+    const unit=await prisma.transportUnit.create({
       data:{
         providerId,
         code:`UNIT-${pad3(idx+1)}`,
         registrationCode:`SYN-REG-${pad3(idx+1)}`,
-        mode:transport.air.includes(providerId)?"AIR":"GROUND",
-        capabilities:transport.air.includes(providerId)
-          ?["OXYGEN","MONITORING","VENTILATION"]
-          :["OXYGEN","MONITORING"],
+        mode:isAir?"AIR":"GROUND",
+        capabilities:isAir||isEmergency
+          ?["OXYGEN","MONITORING","VENTILATION","WHEELCHAIR","STRETCHER"]
+          :["OXYGEN","MONITORING","WHEELCHAIR","STRETCHER"],
         active:true,
       },
     });
+    transportUnitIds.set(providerId,unit.id);
+  }
+
+  const companySeeds=[
+    {
+      key:"GROUND",
+      code:"RICH-GROUND-OPS",
+      displayName:"CarePoint Synthetic Ground Medical Transport",
+      providerIds:transport.ground,
+      roles:["DRIVER","PARAMEDIC"],
+    },
+    {
+      key:"AIR",
+      code:"RICH-AIR-OPS",
+      displayName:"CarePoint Synthetic Air Medical Transport",
+      providerIds:transport.air,
+      roles:["PILOT","FLIGHT_MEDIC"],
+    },
+    {
+      key:"EMERGENCY",
+      code:"RICH-EMERGENCY-OPS",
+      displayName:"CarePoint Synthetic Emergency Ambulance",
+      providerIds:transport.emergency,
+      roles:["PARAMEDIC","NURSE"],
+    },
+  ] as const;
+  let companyCount=0;
+  let crewCount=0;
+  for(const seed of companySeeds){
+    const company=await prisma.transportCompany.create({
+      data:{
+        code:seed.code,
+        displayName:seed.displayName,
+        legalName:`${seed.displayName} LLC`,
+        registrationNumber:`RICH-${seed.key}-REG-001`,
+        contactPhone:`+96655${seed.key==="GROUND"?"0000101":seed.key==="AIR"?"0000201":"0000301"}`,
+        providerIds:[...seed.providerIds],
+        unitIds:seed.providerIds.map((providerId)=>transportUnitIds.get(providerId)).filter((id):id is string=>Boolean(id)),
+        active:true,
+      },
+    });
+    companyCount++;
+
+    for(const [idx,providerId] of seed.providerIds.entries()){
+      await prisma.transportCrewMember.create({
+        data:{
+          companyId:company.id,
+          providerId,
+          displayName:`${seed.displayName} Crew ${pad3(idx+1)}`,
+          role:seed.roles[idx%seed.roles.length]!,
+          licenseNumber:`RICH-${seed.key}-LIC-${pad3(idx+1)}`,
+          licenseIssuer:"CarePoint Synthetic UAT",
+          licenseValidUntil:now.add(2,"year").toDate(),
+          active:true,
+        },
+      });
+      crewCount++;
+    }
   }
 
   const emergencyCount=Math.min(EMERGENCY_TRANSPORT_REQUEST_COUNT,Math.max(1,patients.length));
@@ -1033,6 +1126,9 @@ async function createTransportData(patients:PatientFixture[],transport:{ground:s
     historyDays:HISTORY_DAYS,
     transportRequests:requestCount,
     emergencyRequests:emergencyCount,
+    transportUnits:resourceProviders.length,
+    transportCompanies:companyCount,
+    transportCrewMembers:crewCount,
   };
 }
 
