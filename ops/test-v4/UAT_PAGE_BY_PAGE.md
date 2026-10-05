@@ -47,8 +47,8 @@ Base URL: `https://adminv4.167.86.92.207.nip.io`
 
 | ID | Page / flow | Core checks | Status |
 | --- | --- | --- | --- |
-| ADM-UAT-001 | Login | valid/invalid credentials, session creation, logout | NOT_STARTED |
-| ADM-UAT-002 | Dashboard / Home | cards load, navigation, no server errors | NOT_STARTED |
+| ADM-UAT-001 | Login | valid/invalid credentials, session creation, logout | PASS |
+| ADM-UAT-002 | Dashboard / Home | cards load, navigation, no server errors | PASS |
 | ADM-UAT-003 | Users / Patients | list, search, filters, pagination, open/edit allowed fields | NOT_STARTED |
 | ADM-UAT-004 | Doctors | list, search, profile, state, specialty/credential visibility | NOT_STARTED |
 | ADM-UAT-005 | Other Providers | list, category, profile, state, credential visibility | NOT_STARTED |
