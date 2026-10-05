@@ -293,6 +293,7 @@ export async function ensurePatientUatFixtures(options: FixtureOptions) {
     messages: 0,
     emergencyContacts: 0,
     clinicalDocuments: 0,
+    insuranceCoverages: 0,
     educationAssignments: 0,
     prescriptions: 0,
     refillRequests: 0,
@@ -728,6 +729,29 @@ export async function ensurePatientUatFixtures(options: FixtureOptions) {
       summary.emergencyContacts++;
     }
 
+    const coverageRef = `UAT-POLICY-${account.username}`;
+    if (!await prisma.insuranceCoverage.findFirst({
+      where: {
+        patientId: patient.id,
+        payerCode: "UAT-PAYER",
+        externalPolicyRef: coverageRef,
+      },
+    })) {
+      await prisma.insuranceCoverage.create({
+        data: {
+          patientId: patient.id,
+          payerCode: "UAT-PAYER",
+          payerName: "CarePoint Synthetic Insurance",
+          externalPolicyRef: coverageRef,
+          displayLabel: "Synthetic UAT medical coverage",
+          status: "ACTIVE",
+          effectiveFrom: past30,
+          effectiveUntil: future2y,
+        },
+      });
+      summary.insuranceCoverages++;
+    }
+
     const documentRef = `rich-uat-document-${account.username}`;
     if (!await prisma.clinicalDocument.findFirst({ where: { patientId: patient.id, sourceRef: documentRef } })) {
       const metadata = await documentsEnvelope.encryptMetadata({
@@ -896,6 +920,7 @@ export async function ensurePatientUatFixtures(options: FixtureOptions) {
     prisma.questionnaireRequest.count(),
     prisma.emergencyContact.count(),
     prisma.clinicalDocument.count(),
+    prisma.insuranceCoverage.count({ where: { payerCode: "UAT-PAYER" } }),
     prisma.patientEducationAssignment.count(),
     prisma.clinicalOrder.count({ where: { id: { in: uatPrescriptionIds } } }),
     prisma.refillRequest.count({ where: { sourcePrescriptionId: { in: uatPrescriptionIds } } }),
@@ -913,12 +938,13 @@ export async function ensurePatientUatFixtures(options: FixtureOptions) {
       questionnaireRequests: counts[3],
       emergencyContacts: counts[4],
       clinicalDocuments: counts[5],
-      educationAssignments: counts[6],
-      prescriptions: counts[7],
-      refillRequests: counts[8],
-      alertRules: counts[9],
-      clinicalAlerts: counts[10],
-      dependentRelations: counts[11],
+      insuranceCoverages: counts[6],
+      educationAssignments: counts[7],
+      prescriptions: counts[8],
+      refillRequests: counts[9],
+      alertRules: counts[10],
+      clinicalAlerts: counts[11],
+      dependentRelations: counts[12],
     },
     syntheticReferenceDigest: createHash("sha256")
       .update(`${QUESTIONNAIRE_CODE}|${EDUCATION_CODE}|${patientUsers.length}`)
