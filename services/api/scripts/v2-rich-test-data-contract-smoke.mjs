@@ -84,6 +84,10 @@ assert.match(patientUat,/syntheticEvidenceReference = "UAT-GUARDIAN-PAC001-PAC00
 assert.match(patientUat,/syntheticEvidence\.relationId !== relation\.id/);
 assert.match(patientUat,/releasedToPatient: true/);
 assert.match(patientUat,/sourceType: "EXTERNAL_REFERENCE"/);
+assert.match(patientUat,/prisma\.insuranceCoverage/);
+assert.match(patientUat,/payerCode: "UAT-PAYER"/);
+assert.match(patientUat,/payerName: "CarePoint Synthetic Insurance"/);
+assert.match(patientUat,/displayLabel: "Synthetic UAT medical coverage"/);
 assert.match(patientUat,/contextKind: null/);
 assert.match(patientUat,/contextId: null/);
 assert.doesNotMatch(patientUat,/contextKind: "APPOINTMENT"/);
