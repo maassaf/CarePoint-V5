@@ -6,6 +6,7 @@ const patientUat=readFileSync(new URL("../src/scripts/patient-uat-fixtures.ts",i
 const patientSupplement=readFileSync(new URL("../src/scripts/supplement-v4-patient-uat-data.ts",import.meta.url),"utf8");
 const apiPackage=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));
 const healthUi=readFileSync(new URL("./v2-patient-clinical-history-ui-smoke.mjs",import.meta.url),"utf8");
+const v4Workflow=readFileSync(new URL("../../../.github/workflows/v4-test.yml",import.meta.url),"utf8");
 
 assert.match(rich,/RESET_AND_CREATE_RICH_SYNTHETIC_DATA/);
 assert.match(rich,/TRUNCATE TABLE/);
@@ -88,6 +89,24 @@ assert.match(patientUat,/contextId: null/);
 assert.doesNotMatch(patientUat,/contextKind: "APPOINTMENT"/);
 assert.doesNotMatch(patientUat,/sourceType: "SYNTHETIC_UAT"/);
 assert.match(patientUat,/context: "PRE_VISIT"/);
+assert.match(patientUat,/OrdersEnvelopeService/);
+assert.match(patientUat,/OrdersAttestationService/);
+assert.match(patientUat,/type: "PRESCRIPTION"/);
+assert.match(patientUat,/status: "SIGNED"/);
+assert.match(patientUat,/refills: 2/);
+assert.match(patientUat,/refillRequestEnvelopeData/);
+assert.match(patientUat,/status: "REQUESTED"/);
+assert.match(patientUat,/ALERT_POLICY_CODE = "UAT_PATIENT_BP_ALERT"/);
+assert.match(patientUat,/prisma\.alertPolicy\./);
+assert.match(patientUat,/prisma\.alertPolicyVersion\./);
+assert.match(patientUat,/prisma\.carePlanAlertRule\.create/);
+assert.match(patientUat,/prisma\.carePlanAlertRuleRevision\.create/);
+assert.match(patientUat,/comparator: "GTE"/);
+assert.match(patientUat,/thresholdValue: 140/);
+assert.match(patientUat,/severity: "WARNING"/);
+assert.match(patientUat,/patientActionKey: "CONTACT_CARE_TEAM"/);
+assert.match(patientUat,/ruleId: alertRule\.id/);
+assert.match(patientUat,/ruleVersion: alertRule\.version/);
 assert.doesNotMatch(patientUat,/context: "Synthetic Patient UAT health check-in"/);
 assert.match(patientSupplement,/SUPPLEMENT_PATIENT_UAT_DATA/);
 assert.match(patientSupplement,/database name must contain test, pilot, staging, uat, demo or sandbox/);
@@ -97,5 +116,16 @@ assert.equal(
 );
 
 assert.match(healthUi,/Directionality\\\(\\s\*textDirection:/);
+for(const envName of [
+  "ORDER_KEY_PROVIDER",
+  "ORDER_ENVELOPE_KEY_ID",
+  "ORDER_ENVELOPE_KEY_BASE64",
+  "ORDER_SIGNING_PROVIDER",
+  "ORDER_SIGNING_KEY_ID",
+  "ORDER_SIGNING_SECRET_BASE64",
+]){
+  assert.match(v4Workflow,new RegExp("^\\s+"+envName+":","m"),envName+" is missing from the V4 rich-data runtime workflow.");
+}
+
 
 console.log("Rich test dataset and v2:health-profile CI contract acceptance passed");
