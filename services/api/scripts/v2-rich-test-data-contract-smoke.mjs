@@ -6,6 +6,7 @@ const patientUat=readFileSync(new URL("../src/scripts/patient-uat-fixtures.ts",i
 const patientSupplement=readFileSync(new URL("../src/scripts/supplement-v4-patient-uat-data.ts",import.meta.url),"utf8");
 const apiPackage=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));
 const healthUi=readFileSync(new URL("./v2-patient-clinical-history-ui-smoke.mjs",import.meta.url),"utf8");
+const v4Workflow=readFileSync(new URL("../../../.github/workflows/v4-test.yml",import.meta.url),"utf8");
 
 assert.match(rich,/RESET_AND_CREATE_RICH_SYNTHETIC_DATA/);
 assert.match(rich,/TRUNCATE TABLE/);
@@ -108,5 +109,16 @@ assert.equal(
 );
 
 assert.match(healthUi,/Directionality\\\(\\s\*textDirection:/);
+for(const envName of [
+  "ORDER_KEY_PROVIDER",
+  "ORDER_ENVELOPE_KEY_ID",
+  "ORDER_ENVELOPE_KEY_BASE64",
+  "ORDER_SIGNING_PROVIDER",
+  "ORDER_SIGNING_KEY_ID",
+  "ORDER_SIGNING_SECRET_BASE64",
+]){
+  assert.match(v4Workflow,new RegExp("^\\s+"+envName+":","m"),envName+" is missing from the V4 rich-data runtime workflow.");
+}
+
 
 console.log("Rich test dataset and v2:health-profile CI contract acceptance passed");
