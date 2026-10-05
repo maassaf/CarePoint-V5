@@ -125,12 +125,12 @@ const SPECIALTIES: SpecialtySeed[] = [
 ];
 
 const PROVIDER_CATEGORIES: CategorySeed[] = [
-  { slug:"nursing", suffix:"NUR", name:"Nursing", family:"NURSING", credentialTypes:["professional-license"], modalities:["CLINIC","HOME_VISIT"], capabilities:{canRecordVitals:true,canPerformNursingWorkflow:true} },
-  { slug:"physiotherapy", suffix:"PHY", name:"Physiotherapy", family:"THERAPY", credentialTypes:["professional-license"], modalities:["CLINIC","TELEMEDICINE","HOME_VISIT"], capabilities:{canManageTherapySessions:true} },
+  { slug:"nursing", suffix:"NUR", name:"Nursing", family:"NURSING", credentialTypes:["professional-license"], modalities:["CLINIC","HOME_VISIT"], capabilities:{canRecordVitals:true,canPerformNursingWorkflow:true,observationCodes:["HEART_RATE","SYSTOLIC_BP","DIASTOLIC_BP","BODY_TEMPERATURE","SPO2","RESPIRATORY_RATE","PAIN_SCORE","BLOOD_GLUCOSE"],workflowCapabilities:["CATEGORY_FORMS","MED_ADMIN","WOUND_CARE","PROCEDURE_CHECKLIST","SUPPLY_TRACKING","SERVICE_COMPLETION_CHECKLIST"]} },
+  { slug:"physiotherapy", suffix:"PHY", name:"Physiotherapy", family:"THERAPY", credentialTypes:["professional-license"], modalities:["CLINIC","TELEMEDICINE","HOME_VISIT"], capabilities:{canManageTherapySessions:true,clinicalOrderCapabilities:["PHYSIOTHERAPY"],observationCodes:["PAIN_SCORE"],workflowCapabilities:["CATEGORY_FORMS","SERVICE_COMPLETION_CHECKLIST"]} },
   { slug:"occupational-therapy", suffix:"OCT", name:"Occupational Therapy", family:"THERAPY", credentialTypes:["professional-license"], modalities:["CLINIC","TELEMEDICINE","HOME_VISIT"] },
   { slug:"speech-language-therapy", suffix:"SLT", name:"Speech and Language Therapy", family:"THERAPY", credentialTypes:["professional-license"], modalities:["CLINIC","TELEMEDICINE","HOME_VISIT"] },
   { slug:"respiratory-therapy", suffix:"RSP", name:"Respiratory Therapy", family:"THERAPY", credentialTypes:["professional-license"], modalities:["CLINIC","HOME_VISIT"] },
-  { slug:"nutrition", suffix:"NUT", name:"Nutrition and Dietetics", family:"NON_DOCTOR_HEALTHCARE", credentialTypes:["professional-license"], modalities:["CLINIC","TELEMEDICINE","HOME_VISIT"], capabilities:{canManageNutritionPlan:true} },
+  { slug:"nutrition", suffix:"NUT", name:"Nutrition and Dietetics", family:"NON_DOCTOR_HEALTHCARE", credentialTypes:["professional-license"], modalities:["CLINIC","TELEMEDICINE","HOME_VISIT"], capabilities:{canManageNutritionPlan:true,clinicalOrderCapabilities:["NUTRITION"],observationCodes:["BODY_WEIGHT","BMI","BLOOD_GLUCOSE"],workflowCapabilities:["CATEGORY_FORMS","SERVICE_COMPLETION_CHECKLIST"]} },
   { slug:"psychology", suffix:"PSI", name:"Psychology", family:"BEHAVIORAL_HEALTH", credentialTypes:["professional-license"], modalities:["CLINIC","TELEMEDICINE","HOME_VISIT"], capabilities:{canDocumentBehavioralAssessment:true} },
   { slug:"clinical-psychology", suffix:"CPS", name:"Clinical Psychology", family:"BEHAVIORAL_HEALTH", credentialTypes:["professional-license"], modalities:["CLINIC","TELEMEDICINE"] },
   { slug:"counseling-psychology", suffix:"COP", name:"Counseling Psychology", family:"BEHAVIORAL_HEALTH", credentialTypes:["professional-license"], modalities:["CLINIC","TELEMEDICINE"] },
@@ -314,7 +314,13 @@ async function seedReferenceData(){
 
   const categoryIds=new Map<string,string>();
   for(const item of PROVIDER_CATEGORIES){
-    const capabilities={enabledModalities:item.modalities,...(item.capabilities??{})};
+    const provided=item.capabilities??{};
+    const transportFamily=item.family==="MEDICAL_TRANSPORT_GROUND"||item.family==="MEDICAL_TRANSPORT_AIR"||item.family==="EMERGENCY_AMBULANCE";
+    const configuredWorkflow=Array.isArray(provided.workflowCapabilities)
+      ? provided.workflowCapabilities.filter((value):value is string=>typeof value==="string")
+      : [];
+    const workflowCapabilities=[...new Set([...configuredWorkflow,...(transportFamily?[]:["SERVICE_COMPLETION_CHECKLIST"])])];
+    const capabilities={enabledModalities:item.modalities,...provided,workflowCapabilities};
     const row=await prisma.providerCategory.create({
       data:{
         slug:item.slug,

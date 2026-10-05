@@ -61,6 +61,47 @@ void main() {
     expect(alertY, lessThan(medicationY));
   });
 
+  testWidgets('health overview distinguishes restricted from empty and disables restricted navigation', (tester) async {
+    var observations = 0;
+    final client = MockClient((request) async => http.Response(jsonEncode({
+      'patientId': 'dependent-1',
+      'contextMode': 'DEPENDENT',
+      'automatedDiagnosis': false,
+      'sections': {
+        'alerts': {'state': 'EMPTY', 'items': []},
+        'questionnaire': {'state': 'EMPTY', 'item': null},
+        'medications': {'state': 'EMPTY', 'items': [], 'openRefillCount': 0},
+        'observations': {'state': 'RESTRICTED', 'items': []},
+        'glucose': {'state': 'EMPTY', 'item': null},
+        'carePlan': {'state': 'EMPTY', 'item': null},
+        'devices': {'state': 'EMPTY', 'items': []}
+      }
+    }), 200, headers: {'content-type': 'application/json'}));
+
+    await tester.pumpWidget(MaterialApp(home: PatientHealthOverviewPage(
+      session: sessionFor(client),
+      locale: CarePointLocale.en,
+      onOpenTimeline: () {},
+      onOpenObservations: () => observations++,
+      onOpenMedications: () {},
+      onOpenRefills: () {},
+      onOpenQuestionnaires: () {},
+      onOpenCarePlans: () {},
+      onOpenAlerts: () {},
+      onOpenDevices: () {},
+    )));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Restricted in this patient context.'), findsOneWidget);
+    expect(find.text('No blood glucose measurement recorded.'), findsOneWidget);
+
+    final restrictedTile = tester.widget<ListTile>(find.byKey(const ValueKey('patient-health-overview-observations')));
+    expect(restrictedTile.onTap, isNull);
+    expect(restrictedTile.trailing, isA<Icon>());
+    await tester.tap(find.byKey(const ValueKey('patient-health-overview-observations')));
+    expect(observations, 0);
+  });
+
   testWidgets('health overview detail cards call existing navigation callbacks', (tester) async {
     var timeline = 0;
     var alerts = 0;

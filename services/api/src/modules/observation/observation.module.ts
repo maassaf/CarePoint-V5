@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Module, Param, Patch, Post, Query } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Header, Module, Param, Patch, Post, Query } from "@nestjs/common";
 import type { AuthPrincipal } from "@carepoint/identity";
 import { CurrentPrincipal, RequirePermissions } from "../../security/api-security.module";
 import { ClinicalModule } from "../clinical/clinical.module";
@@ -12,6 +12,8 @@ import {
   type CreateMetricVersionInput,
   type CreateObservationInput,
   type CreateUnitInput,
+  type UpdateMetricInput,
+  type UpdateUnitInput,
 } from "./observation.service";
 import { ObservationTrendService } from "./observation-trend.service";
 import { ObservationContextService, type UpdateObservationContextInput } from "./observation-context.service";
@@ -37,6 +39,19 @@ class AdminClinicalMetricController {
   }
 
   @RequirePermissions("CATALOG_MANAGE")
+  @Patch("units/:code")
+  updateUnit(@CurrentPrincipal() principal: AuthPrincipal, @Param("code") code: string, @Body() body: UpdateUnitInput) {
+    return this.observations.updateUnit(principal, code, body ?? {});
+  }
+
+  @RequirePermissions("CATALOG_MANAGE")
+  @Patch("units/:code/status")
+  setUnitActive(@CurrentPrincipal() principal: AuthPrincipal, @Param("code") code: string, @Body() body: { active?: boolean }) {
+    if (typeof body?.active !== "boolean") throw new BadRequestException("active must be a boolean.");
+    return this.observations.setUnitActive(principal, code, body.active);
+  }
+
+  @RequirePermissions("CATALOG_MANAGE")
   @Post("unit-conversions")
   conversion(@CurrentPrincipal() principal: AuthPrincipal, @Body() body: CreateConversionInput) {
     return this.observations.createConversion(principal, body);
@@ -46,6 +61,19 @@ class AdminClinicalMetricController {
   @Post()
   metric(@CurrentPrincipal() principal: AuthPrincipal, @Body() body: CreateMetricInput) {
     return this.observations.createMetric(principal, body);
+  }
+
+  @RequirePermissions("CATALOG_MANAGE")
+  @Patch(":metricId")
+  updateMetric(@CurrentPrincipal() principal: AuthPrincipal, @Param("metricId") metricId: string, @Body() body: UpdateMetricInput) {
+    return this.observations.updateMetric(principal, metricId, body ?? {});
+  }
+
+  @RequirePermissions("CATALOG_MANAGE")
+  @Patch(":metricId/status")
+  setMetricActive(@CurrentPrincipal() principal: AuthPrincipal, @Param("metricId") metricId: string, @Body() body: { active?: boolean }) {
+    if (typeof body?.active !== "boolean") throw new BadRequestException("active must be a boolean.");
+    return this.observations.setMetricActive(principal, metricId, body.active);
   }
 
   @RequirePermissions("CATALOG_MANAGE")

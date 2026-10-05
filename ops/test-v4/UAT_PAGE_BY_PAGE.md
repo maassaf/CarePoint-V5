@@ -47,28 +47,28 @@ Base URL: `https://adminv4.167.86.92.207.nip.io`
 
 | ID | Page / flow | Core checks | Status |
 | --- | --- | --- | --- |
-| ADM-UAT-001 | Login | valid/invalid credentials, session creation, logout | NOT_STARTED |
-| ADM-UAT-002 | Dashboard / Home | cards load, navigation, no server errors | NOT_STARTED |
-| ADM-UAT-003 | Users / Patients | list, search, filters, pagination, open/edit allowed fields | NOT_STARTED |
-| ADM-UAT-004 | Doctors | list, search, profile, state, specialty/credential visibility | NOT_STARTED |
-| ADM-UAT-005 | Other Providers | list, category, profile, state, credential visibility | NOT_STARTED |
-| ADM-UAT-006 | Provider onboarding queue | pending/request-changes/approval actions and queue removal | NOT_STARTED |
-| ADM-UAT-007 | Credential Review Queue | actions visible; processed items leave queue; documents remain in profile | NOT_STARTED |
-| ADM-UAT-008 | Admin Center / credential governance | VALID, EXPIRING_SOON, EXPIRED, REJECTED, REVOKED behavior | NOT_STARTED |
-| ADM-UAT-009 | Medical specialties | CRUD, validation, active/inactive behavior | NOT_STARTED |
-| ADM-UAT-010 | Provider categories | CRUD, family/capability data, active/inactive behavior | NOT_STARTED |
-| ADM-UAT-011 | Measurement units | CRUD and validation | NOT_STARTED |
-| ADM-UAT-012 | Observation types | CRUD/version visibility and validation | NOT_STARTED |
-| ADM-UAT-013 | Session Response Queue | list, action behavior, 10-item pagination | NOT_STARTED |
-| ADM-UAT-014 | Security Audit Stream | records visible, filters, 10-item pagination | NOT_STARTED |
-| ADM-UAT-015 | Appointments / operations | search, detail, modality/status visibility | NOT_STARTED |
-| ADM-UAT-016 | Payments / refunds | synthetic gateway state, no real payment attempt | NOT_STARTED |
-| ADM-UAT-017 | Transport operations | scheduled/emergency visibility and action boundaries | NOT_STARTED |
-| ADM-UAT-018 | Fleet / Units | list/detail/readiness data | NOT_STARTED |
-| ADM-UAT-019 | Crew | list/detail/assignment data | NOT_STARTED |
-| ADM-UAT-020 | Dispatch Board | scheduled transport state and assignments | NOT_STARTED |
-| ADM-UAT-021 | Transport reporting | report views/filtering with synthetic data | NOT_STARTED |
-| ADM-UAT-022 | Audit / reports | expected synthetic records and export boundaries | NOT_STARTED |
+| ADM-UAT-001 | Login | valid/invalid credentials, session creation, logout | PASS |
+| ADM-UAT-002 | Dashboard / Home | cards load, navigation, no server errors | PASS |
+| ADM-UAT-003 | Users / Patients | list, search, filters, pagination, open/edit allowed fields | PASS |
+| ADM-UAT-004 | Doctors | list, search, profile, state, specialty/credential visibility | PASS |
+| ADM-UAT-005 | Other Providers | list, category, profile, state, credential visibility | PASS |
+| ADM-UAT-006 | Provider onboarding queue | pending/request-changes/approval actions and queue removal | PASS |
+| ADM-UAT-007 | Credential Review Queue | actions visible; processed items leave queue; documents remain in profile | PASS |
+| ADM-UAT-008 | Admin Center / credential governance | VALID, EXPIRING_SOON, EXPIRED, REJECTED, REVOKED behavior | PASS |
+| ADM-UAT-009 | Medical specialties | CRUD, validation, active/inactive behavior | PASS |
+| ADM-UAT-010 | Provider categories | CRUD, family/capability data, active/inactive behavior | PASS |
+| ADM-UAT-011 | Measurement units | CRUD and validation | FAIL |
+| ADM-UAT-012 | Observation types | CRUD/version visibility and validation | FAIL |
+| ADM-UAT-013 | Session Response Queue | list, action behavior, 10-item pagination | PASS |
+| ADM-UAT-014 | Security Audit Stream | records visible, filters, 10-item pagination | FAIL |
+| ADM-UAT-015 | Appointments / operations | search, detail, modality/status visibility | PASS |
+| ADM-UAT-016 | Payments / refunds | synthetic gateway state, no real payment attempt | PASS |
+| ADM-UAT-017 | Transport operations | scheduled/emergency visibility and action boundaries | PASS |
+| ADM-UAT-018 | Fleet / Units | list/detail/readiness data | PASS |
+| ADM-UAT-019 | Crew | list/detail/assignment data | PASS |
+| ADM-UAT-020 | Dispatch Board | scheduled transport state and assignments | PASS |
+| ADM-UAT-021 | Transport reporting | report views/filtering with synthetic data | PASS |
+| ADM-UAT-022 | Audit / reports | expected synthetic records and export boundaries | PASS |
 
 ## UAT-02 — Patient Web
 
@@ -85,24 +85,24 @@ Browser note: the public Flutter boot produced a non-fatal `RenderBox was not la
 | ID | Page / flow | Core checks | Status |
 | --- | --- | --- | --- |
 | PAT-UAT-001 | Login / OTP | login, displayed test OTP where applicable, logout | PASS |
-| PAT-UAT-002 | Home | earliest appointment reminder, medication reminder, vital graph, add measurement | NOT_STARTED |
-| PAT-UAT-003 | Find Care | search/filter care options and open provider/service details | NOT_STARTED |
-| PAT-UAT-004 | Schedule | availability, modality, date/time selection, booking validation | NOT_STARTED |
-| PAT-UAT-005 | Appointment detail | status, provider, modality, cancellation/reschedule boundaries | NOT_STARTED |
-| PAT-UAT-006 | Telemedicine visit entry | launch only when allowed; synthetic provider behavior | NOT_STARTED |
-| PAT-UAT-007 | Health Record / Health Overview | ACTION_REQUIRED priority, EMPTY vs RESTRICTED, navigation callbacks | NOT_STARTED |
-| PAT-UAT-008 | Clinical Timeline | historical entries and detail navigation | NOT_STARTED |
-| PAT-UAT-009 | Measurements / vitals | add/view Temp, HR, RR, BP, SpO2, glucose, pain where supported | NOT_STARTED |
-| PAT-UAT-010 | Medications / refills | list, refill status/count, allowed actions | NOT_STARTED |
-| PAT-UAT-011 | Questionnaires | requested questionnaire, completion and status | NOT_STARTED |
-| PAT-UAT-012 | Care Plans | visibility and detail | NOT_STARTED |
-| PAT-UAT-013 | Clinical Alerts | ACTION_REQUIRED visibility and safe presentation | NOT_STARTED |
-| PAT-UAT-014 | Dependents / family context | switch SELF/DEPENDENT; backend-selected patient context | NOT_STARTED |
-| PAT-UAT-015 | Profile / Medical profile | personal/clinical data sections and safe edit boundaries | NOT_STARTED |
-| PAT-UAT-016 | Account & Security | reorganized actions, password/session/security flows | NOT_STARTED |
-| PAT-UAT-017 | Finance | top Account shortcut; finance removed from main menu if specified | NOT_STARTED |
-| PAT-UAT-018 | Scheduled Transport | request/details/status where feature enabled | NOT_STARTED |
-| PAT-UAT-019 | Emergency Ambulance | emergency flow remains separate from scheduled transport | NOT_STARTED |
+| PAT-UAT-002 | Home | earliest appointment reminder, medication reminder, vital graph, add measurement | PASS |
+| PAT-UAT-003 | Find Care | search/filter care options and open provider/service details | PASS |
+| PAT-UAT-004 | Schedule | availability, modality, date/time selection, booking validation | PASS |
+| PAT-UAT-005 | Appointment detail | status, provider, modality, cancellation/reschedule boundaries | PASS |
+| PAT-UAT-006 | Telemedicine visit entry | launch only when allowed; synthetic provider behavior | PASS |
+| PAT-UAT-007 | Health Record / Health Overview | ACTION_REQUIRED priority, EMPTY vs RESTRICTED, navigation callbacks | FAIL |
+| PAT-UAT-008 | Clinical Timeline | historical entries and detail navigation | PASS |
+| PAT-UAT-009 | Measurements / vitals | add/view Temp, HR, RR, BP, SpO2, glucose, pain where supported | PASS |
+| PAT-UAT-010 | Medications / refills | list, refill status/count, allowed actions | PASS |
+| PAT-UAT-011 | Questionnaires | requested questionnaire, completion and status | PASS |
+| PAT-UAT-012 | Care Plans | visibility and detail | PASS |
+| PAT-UAT-013 | Clinical Alerts | ACTION_REQUIRED visibility and safe presentation | PASS |
+| PAT-UAT-014 | Dependents / family context | switch SELF/DEPENDENT; backend-selected patient context | PASS |
+| PAT-UAT-015 | Profile / Medical profile | personal/clinical data sections and safe edit boundaries | PASS |
+| PAT-UAT-016 | Account & Security | reorganized actions, password/session/security flows | PASS |
+| PAT-UAT-017 | Finance | top Account shortcut; finance removed from main menu if specified | PASS |
+| PAT-UAT-018 | Scheduled Transport | request/details/status where feature enabled | PASS |
+| PAT-UAT-019 | Emergency Ambulance | emergency flow remains separate from scheduled transport | PASS |
 
 ## UAT-03 — Doctor Web
 
@@ -110,18 +110,18 @@ Base URL: `https://doctorv4.167.86.92.207.nip.io`
 
 | ID | Page / flow | Core checks | Status |
 | --- | --- | --- | --- |
-| DOC-UAT-001 | Login | valid/invalid login, session, logout | NOT_STARTED |
-| DOC-UAT-002 | Dashboard / queue | appointments load and navigation works | NOT_STARTED |
-| DOC-UAT-003 | Availability | create/edit/remove future availability | NOT_STARTED |
-| DOC-UAT-004 | Appointment detail | patient context, modality, status, allowed actions | NOT_STARTED |
-| DOC-UAT-005 | Patient Summary | snapshot loads only for authorized treatment relationship | NOT_STARTED |
-| DOC-UAT-006 | Clinical Chart | read/write/sign/finalize boundaries preserved | NOT_STARTED |
-| DOC-UAT-007 | Previous consultation / changes | previous visit and changes-since-last-visit | NOT_STARTED |
+| DOC-UAT-001 | Login | valid/invalid login, session, logout | PASS |
+| DOC-UAT-002 | Dashboard / queue | appointments load and navigation works | PASS |
+| DOC-UAT-003 | Availability | create/edit/remove future availability | FAIL |
+| DOC-UAT-004 | Appointment detail | patient context, modality, status, allowed actions | PASS |
+| DOC-UAT-005 | Patient Summary | snapshot loads only for authorized treatment relationship | PASS |
+| DOC-UAT-006 | Clinical Chart | read/write/sign/finalize boundaries preserved | PASS |
+| DOC-UAT-007 | Previous consultation / changes | previous visit and changes-since-last-visit | PASS |
 | DOC-UAT-008 | Telemedicine consultation | join/start/end synthetic session | NOT_STARTED |
-| DOC-UAT-009 | Prescription | create/send synthetic prescription | NOT_STARTED |
-| DOC-UAT-010 | Lab / diagnostic request | create order and patient visibility | NOT_STARTED |
-| DOC-UAT-011 | Follow-up | create/track follow-up when applicable | NOT_STARTED |
-| DOC-UAT-012 | Billing / compensation view | synthetic financial state only | NOT_STARTED |
+| DOC-UAT-009 | Prescription | create/send synthetic prescription | PASS |
+| DOC-UAT-010 | Lab / diagnostic request | create order and patient visibility | PASS |
+| DOC-UAT-011 | Follow-up | create/track follow-up when applicable | PASS |
+| DOC-UAT-012 | Billing / compensation view | synthetic financial state only | PASS |
 
 ## UAT-04 — Other Provider Web
 
@@ -129,18 +129,18 @@ Base URL: `https://providerv4.167.86.92.207.nip.io`
 
 | ID | Page / flow | Core checks | Status |
 | --- | --- | --- | --- |
-| PRV-UAT-001 | Login | valid/invalid login, session, logout | NOT_STARTED |
-| PRV-UAT-002 | Dashboard / appointments | assigned work loads correctly | NOT_STARTED |
-| PRV-UAT-003 | Availability | create/edit future availability where supported | NOT_STARTED |
-| PRV-UAT-004 | Patient Snapshot | aggregate-first workspace loads with appointment context | NOT_STARTED |
-| PRV-UAT-005 | Capability restriction | CAPABILITY_NOT_GRANTED shown without hidden counts | NOT_STARTED |
-| PRV-UAT-006 | Consent restriction | CONSENT_REQUIRED shown without leaking restricted data | NOT_STARTED |
-| PRV-UAT-007 | Observation trends | lazy-load only when opened | NOT_STARTED |
-| PRV-UAT-008 | Questionnaire summary | lazy-load and no raw-answer leakage | NOT_STARTED |
-| PRV-UAT-009 | Nursing workflow | capability-gated workflow where category supports it | NOT_STARTED |
-| PRV-UAT-010 | Nutrition workflow | capability-gated workflow where category supports it | NOT_STARTED |
-| PRV-UAT-011 | Therapy workflow | capability-gated workflow where category supports it | NOT_STARTED |
-| PRV-UAT-012 | Service completion | completion/signature boundaries | NOT_STARTED |
+| PRV-UAT-001 | Login | valid/invalid login, session, logout | PASS |
+| PRV-UAT-002 | Dashboard / appointments | assigned work loads correctly | PASS |
+| PRV-UAT-003 | Availability | create/edit future availability where supported | FAIL |
+| PRV-UAT-004 | Patient Snapshot | aggregate-first workspace loads with appointment context | PASS |
+| PRV-UAT-005 | Capability restriction | CAPABILITY_NOT_GRANTED shown without hidden counts | PASS |
+| PRV-UAT-006 | Consent restriction | CONSENT_REQUIRED shown without leaking restricted data | PASS |
+| PRV-UAT-007 | Observation trends | lazy-load only when opened | PASS |
+| PRV-UAT-008 | Questionnaire summary | lazy-load and no raw-answer leakage | PASS |
+| PRV-UAT-009 | Nursing workflow | capability-gated workflow where category supports it | FAIL |
+| PRV-UAT-010 | Nutrition workflow | capability-gated workflow where category supports it | FAIL |
+| PRV-UAT-011 | Therapy workflow | capability-gated workflow where category supports it | FAIL |
+| PRV-UAT-012 | Service completion | completion/signature boundaries | FAIL |
 
 ## UAT-05 — Transport Provider Web
 
@@ -148,25 +148,25 @@ Base URL: `https://transportproviderv4.167.86.92.207.nip.io`
 
 | ID | Page / flow | Core checks | Status |
 | --- | --- | --- | --- |
-| TRN-UAT-001 | Login | transport provider authentication and logout | NOT_STARTED |
-| TRN-UAT-002 | Job list / workspace | scheduled jobs only; emergency remains separate | NOT_STARTED |
-| TRN-UAT-003 | Job Operations | lifecycle/readiness loads; patient privacy boundary preserved | NOT_STARTED |
-| TRN-UAT-004 | Crew / Unit readiness | assigned resources and readiness | NOT_STARTED |
-| TRN-UAT-005 | Equipment Check | PASS/FAIL and missing equipment behavior | NOT_STARTED |
-| TRN-UAT-006 | ETA | current ETA and recalculation | NOT_STARTED |
-| TRN-UAT-007 | Route Revision | reason + ETA update and idempotency behavior | NOT_STARTED |
-| TRN-UAT-008 | Tracking | telemetry/tracking state without unauthorized exposure | NOT_STARTED |
-| TRN-UAT-009 | Destination Change | governed destination update | NOT_STARTED |
-| TRN-UAT-010 | Incident | create/view incident while job is active | NOT_STARTED |
-| TRN-UAT-011 | Handoff | allowed only at valid lifecycle states | NOT_STARTED |
-| TRN-UAT-012 | Lifecycle ASSIGNED → EN_ROUTE | exact next action only | NOT_STARTED |
-| TRN-UAT-013 | Lifecycle EN_ROUTE → ARRIVED | exact next action only | NOT_STARTED |
-| TRN-UAT-014 | Lifecycle ARRIVED → TRANSPORTING | exact next action only | NOT_STARTED |
-| TRN-UAT-015 | Lifecycle TRANSPORTING → COMPLETED | exact next action only | NOT_STARTED |
-| TRN-UAT-016 | Lifecycle skip attempt | server rejects illegal state skip | NOT_STARTED |
-| TRN-UAT-017 | Ground transport | unit/equipment constraints | NOT_STARTED |
-| TRN-UAT-018 | Air transport | air-specific provider/unit/equipment constraints | NOT_STARTED |
-| TRN-UAT-019 | Emergency Ambulance regression | remains a separate state machine/workflow | NOT_STARTED |
+| TRN-UAT-001 | Login | transport provider authentication and logout | IN_PROGRESS |
+| TRN-UAT-002 | Job list / workspace | scheduled jobs only; emergency remains separate | PASS |
+| TRN-UAT-003 | Job Operations | lifecycle/readiness loads; patient privacy boundary preserved | PASS |
+| TRN-UAT-004 | Crew / Unit readiness | assigned resources and readiness | PASS |
+| TRN-UAT-005 | Equipment Check | PASS/FAIL and missing equipment behavior | IN_PROGRESS |
+| TRN-UAT-006 | ETA | current ETA and recalculation | IN_PROGRESS |
+| TRN-UAT-007 | Route Revision | reason + ETA update and idempotency behavior | IN_PROGRESS |
+| TRN-UAT-008 | Tracking | telemetry/tracking state without unauthorized exposure | PASS |
+| TRN-UAT-009 | Destination Change | governed destination update | IN_PROGRESS |
+| TRN-UAT-010 | Incident | create/view incident while job is active | IN_PROGRESS |
+| TRN-UAT-011 | Handoff | allowed only at valid lifecycle states | IN_PROGRESS |
+| TRN-UAT-012 | Lifecycle ASSIGNED → EN_ROUTE | exact next action only | PASS |
+| TRN-UAT-013 | Lifecycle EN_ROUTE → ARRIVED | exact next action only | PASS |
+| TRN-UAT-014 | Lifecycle ARRIVED → TRANSPORTING | exact next action only | PASS |
+| TRN-UAT-015 | Lifecycle TRANSPORTING → COMPLETED | exact next action only | PASS |
+| TRN-UAT-016 | Lifecycle skip attempt | server rejects illegal state skip | PASS |
+| TRN-UAT-017 | Ground transport | unit/equipment constraints | PASS |
+| TRN-UAT-018 | Air transport | air-specific provider/unit/equipment constraints | PASS |
+| TRN-UAT-019 | Emergency Ambulance regression | remains a separate state machine/workflow | PASS |
 
 ## Defect evidence template
 
