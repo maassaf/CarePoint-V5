@@ -13,6 +13,7 @@ import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
 import { ClinicalEnvelopeService } from "../modules/clinical/clinical-envelope.service";
 import { ensurePatientUatFixtures } from "./patient-uat-fixtures";
+import { ensureDoctorUatFixtures } from "./doctor-uat-fixtures";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -1148,6 +1149,7 @@ async function main(){
   const appointments=await createAppointments(patients,allSchedulable,config);
   const clinical=await createClinicalData(patients,reference.metricVersions,doctors.length?doctors:allSchedulable,config);
   const patientUat=await ensurePatientUatFixtures({prisma,envelope,actorId:SYSTEM_ACTOR,timezone:config.timezone,patientLimit:60});
+  const doctorUat=await ensureDoctorUatFixtures({prisma,envelope,preferredUsername:"dr001.GEN"});
   const availabilityRequests=await createAvailabilityRequests(patients,allSchedulable,config);
   const transport=await createTransportData(patients,other.transportProviders,config);
 
@@ -1179,8 +1181,10 @@ async function main(){
     },
     clinical,
     patientUat,
+    doctorUat,
     loginExamples:{
       patient:"pac001",
+      generalMedicineDoctor:"dr001.GEN",
       cardiologyDoctor:"dr001.CAR",
       dermatologyDoctor:"dr001.DER",
       nutritionProvider:"pr001.NUT",
