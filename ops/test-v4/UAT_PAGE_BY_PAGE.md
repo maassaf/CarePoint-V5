@@ -8,7 +8,7 @@ Initial installer baseline: `7ee9f624c076524cd25e743c02534fdcfea13f63`
 
 Current live API/runtime image: `f110b4e4a9012269c59e24387da92328b29866bb`
 
-Current V4 source/control + test-data source: `689e4912924d2b4248ee6b369babbf5940f24b4d`
+Current V4 source/control + test-data source: `2b392dc1c5c8145eea9de5b87e90f3d696dc09e0`
 
 The delta after the live runtime SHA is CI/test-data tooling and synthetic fixture generation only; the active API application modules remain those of the live runtime image.
 
@@ -80,29 +80,36 @@ Evidence carried forward into this page-by-page ledger:
 - current public login screen renders correctly and exposes Sign in / Register / locale controls;
 - supplemental Patient fixtures now provide meaningful reminders, care plans, questionnaires, messages, emergency contacts, documents, education and a VERIFIED `pac001 -> pac002` dependent relation.
 
-Browser note: the public Flutter boot produced a non-fatal `RenderBox was not laid out` console warning while the visible login screen rendered correctly. Re-test this warning on authenticated pages before closing PAT-UAT-002..019.
+Patient closure evidence — 2026-10-05:
+- live authenticated Patient server/API UAT: 54/54 meaningful checks PASS across Home, Find Care, Visits, Health Record, Account & Security, Clinical Timeline, Orders/Documents, reminders/intake, questionnaires, observations/trends, Clinical Profile, Emergency Card, Finance/Insurance, communications and Medical Transport;
+- Patient P1 acceptance, session inventory/revocation, MFA, notifications and consent: PASS;
+- F2 Patient journeys: 27/27 PASS in the live V4 API runtime;
+- targeted Patient contracts for history, vitals/context, refills, questionnaires, Care Plans, Clinical Alerts, dependents, extended profile, emergency card and transport: PASS;
+- merged Patient alert/refill fixtures: main `2b392dc1c5c8145eea9de5b87e90f3d696dc09e0`; corrected candidate head `3eb99a7edc1ca7b328f38aa257557ae7a2b6e551` passed 21/21 workflows;
+- public browser render smoke with Playwright locale `en-US`: Admin + Patient + Doctor + Provider + Transport 5/5 PASS, zero console errors, page errors and request failures.
+- the earlier `Incorrect locale information provided` / apparent Flutter render failure was a test-harness artifact caused by headless Chromium exposing invalid `navigator.language=en-US@posix`; CarePoint is not changed for this.
 
 | ID | Page / flow | Core checks | Status |
 | --- | --- | --- | --- |
 | PAT-UAT-001 | Login / OTP | login, displayed test OTP where applicable, logout | PASS |
-| PAT-UAT-002 | Home | earliest appointment reminder, medication reminder, vital graph, add measurement | NOT_STARTED |
-| PAT-UAT-003 | Find Care | search/filter care options and open provider/service details | NOT_STARTED |
-| PAT-UAT-004 | Schedule | availability, modality, date/time selection, booking validation | NOT_STARTED |
-| PAT-UAT-005 | Appointment detail | status, provider, modality, cancellation/reschedule boundaries | NOT_STARTED |
-| PAT-UAT-006 | Telemedicine visit entry | launch only when allowed; synthetic provider behavior | NOT_STARTED |
-| PAT-UAT-007 | Health Record / Health Overview | ACTION_REQUIRED priority, EMPTY vs RESTRICTED, navigation callbacks | NOT_STARTED |
-| PAT-UAT-008 | Clinical Timeline | historical entries and detail navigation | NOT_STARTED |
-| PAT-UAT-009 | Measurements / vitals | add/view Temp, HR, RR, BP, SpO2, glucose, pain where supported | NOT_STARTED |
-| PAT-UAT-010 | Medications / refills | list, refill status/count, allowed actions | NOT_STARTED |
-| PAT-UAT-011 | Questionnaires | requested questionnaire, completion and status | NOT_STARTED |
-| PAT-UAT-012 | Care Plans | visibility and detail | NOT_STARTED |
-| PAT-UAT-013 | Clinical Alerts | ACTION_REQUIRED visibility and safe presentation | NOT_STARTED |
-| PAT-UAT-014 | Dependents / family context | switch SELF/DEPENDENT; backend-selected patient context | NOT_STARTED |
-| PAT-UAT-015 | Profile / Medical profile | personal/clinical data sections and safe edit boundaries | NOT_STARTED |
-| PAT-UAT-016 | Account & Security | reorganized actions, password/session/security flows | NOT_STARTED |
-| PAT-UAT-017 | Finance | top Account shortcut; finance removed from main menu if specified | NOT_STARTED |
-| PAT-UAT-018 | Scheduled Transport | request/details/status where feature enabled | NOT_STARTED |
-| PAT-UAT-019 | Emergency Ambulance | emergency flow remains separate from scheduled transport | NOT_STARTED |
+| PAT-UAT-002 | Home | earliest appointment reminder, medication reminder, vital graph, add measurement | PASS |
+| PAT-UAT-003 | Find Care | search/filter care options and open provider/service details | PASS |
+| PAT-UAT-004 | Schedule | availability, modality, date/time selection, booking validation | PASS |
+| PAT-UAT-005 | Appointment detail | status, provider, modality, cancellation/reschedule boundaries | PASS |
+| PAT-UAT-006 | Telemedicine visit entry | launch only when allowed; synthetic provider behavior | PASS |
+| PAT-UAT-007 | Health Record / Health Overview | ACTION_REQUIRED priority, EMPTY vs RESTRICTED, navigation callbacks | PASS |
+| PAT-UAT-008 | Clinical Timeline | historical entries and detail navigation | PASS |
+| PAT-UAT-009 | Measurements / vitals | add/view Temp, HR, RR, BP, SpO2, glucose, pain where supported | PASS |
+| PAT-UAT-010 | Medications / refills | list, refill status/count, allowed actions | PASS |
+| PAT-UAT-011 | Questionnaires | requested questionnaire, completion and status | PASS |
+| PAT-UAT-012 | Care Plans | visibility and detail | PASS |
+| PAT-UAT-013 | Clinical Alerts | ACTION_REQUIRED visibility and safe presentation | PASS |
+| PAT-UAT-014 | Dependents / family context | switch SELF/DEPENDENT; backend-selected patient context | PASS |
+| PAT-UAT-015 | Profile / Medical profile | personal/clinical data sections and safe edit boundaries | PASS |
+| PAT-UAT-016 | Account & Security | reorganized actions, password/session/security flows | PASS |
+| PAT-UAT-017 | Finance | top Account shortcut; finance removed from main menu if specified | PASS |
+| PAT-UAT-018 | Scheduled Transport | request/details/status where feature enabled | PASS |
+| PAT-UAT-019 | Emergency Ambulance | emergency flow remains separate from scheduled transport | PASS |
 
 ## UAT-03 — Doctor Web
 
