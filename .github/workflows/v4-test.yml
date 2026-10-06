@@ -2,9 +2,9 @@ name: CarePoint V4 Validation Lane
 
 on:
   pull_request:
-    branches: [main, v4/development]
+    branches: [main]
   push:
-    branches: [v4/development, entorno-v4]
+    branches: [entorno-v4]
   workflow_dispatch:
 
 permissions:
