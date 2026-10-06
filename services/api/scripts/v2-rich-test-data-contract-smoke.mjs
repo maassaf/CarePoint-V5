@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 const rich=readFileSync(new URL("../src/scripts/bootstrap-rich-test-environment.ts",import.meta.url),"utf8");
 const patientUat=readFileSync(new URL("../src/scripts/patient-uat-fixtures.ts",import.meta.url),"utf8");
 const patientSupplement=readFileSync(new URL("../src/scripts/supplement-v4-patient-uat-data.ts",import.meta.url),"utf8");
+const doctorUat=readFileSync(new URL("../src/scripts/doctor-uat-fixtures.ts",import.meta.url),"utf8");
+const doctorSupplement=readFileSync(new URL("../src/scripts/supplement-v4-doctor-uat-data.ts",import.meta.url),"utf8");
 const apiPackage=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));
 const healthUi=readFileSync(new URL("./v2-patient-clinical-history-ui-smoke.mjs",import.meta.url),"utf8");
 const v4Workflow=readFileSync(new URL("../../../.github/workflows/v4-test.yml",import.meta.url),"utf8");
@@ -67,6 +69,20 @@ assert.match(rich,/transportCompanies/);
 assert.match(rich,/transportCrewMembers/);
 
 assert.match(rich,/ensurePatientUatFixtures/);
+assert.match(rich,/ensureDoctorUatFixtures/);
+assert.match(rich,/generalMedicineDoctor:"dr001\.GEN"/);
+assert.match(doctorUat,/preferredUsername\?\.trim\(\) \|\| "dr001\.GEN"/);
+assert.match(doctorUat,/providerFollowUpRecommendation\.create/);
+assert.match(doctorUat,/recommendationType = "CARE_REVIEW"/);
+assert.match(doctorUat,/patientMustBookSeparately: true/);
+assert.match(doctorUat,/createHash\("sha256"\)\.update\(JSON\.stringify\(value\)\)/);
+assert.match(doctorUat,/type: "LABORATORY"/);
+assert.match(doctorUat,/status: "SIGNED"/);
+assert.match(doctorUat,/Complete blood count/);
+assert.match(doctorUat,/OrdersEnvelopeService/);
+assert.match(doctorUat,/OrdersAttestationService/);
+assert.match(doctorSupplement,/SUPPLEMENT_DOCTOR_UAT_DATA/);
+assert.match(doctorSupplement,/database name must contain test, pilot, staging, uat, demo or sandbox/);
 for(const delegate of [
   "clinicalProfileEntry","medicationReminder","carePlan","questionnaireRequest",
   "careConversation","careMessage","emergencyContact","clinicalDocument",
@@ -117,6 +133,10 @@ assert.match(patientSupplement,/database name must contain test, pilot, staging,
 assert.equal(
   apiPackage.scripts["db:v4-supplement-patient-uat"],
   "node dist/scripts/supplement-v4-patient-uat-data.js",
+);
+assert.equal(
+  apiPackage.scripts["db:v4-supplement-doctor-uat"],
+  "node dist/scripts/supplement-v4-doctor-uat-data.js",
 );
 
 assert.match(healthUi,/Directionality\\\(\\s\*textDirection:/);
