@@ -2,9 +2,9 @@ name: CarePoint V4 Validation Lane
 
 on:
   pull_request:
-    branches: [main, v4/development]
+    branches: [main]
   push:
-    branches: [v4/development]
+    branches: [entorno-v4]
   workflow_dispatch:
 
 permissions:
@@ -16,7 +16,7 @@ concurrency:
 
 env:
   CAREPOINT_V4_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-  CAREPOINT_V4_API_BASE: https://api-v3-validation.invalid/api/v1
+  CAREPOINT_V4_API_BASE: https://api-v4-validation.invalid/api/v1
 
 jobs:
   node-build:
@@ -83,39 +83,46 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for script in ops/test-v3/scripts/*.sh; do
+          for script in ops/test-v4/scripts/*.sh; do
             bash -n "$script"
           done
       - name: Enforce non-production boundaries
         shell: bash
         run: |
           set -euo pipefail
-          test -z "$(find ops/test-v3 -type f -name '.env*' -print)"
-          grep -q '^name: carepoint-v3-test$' ops/test-v3/compose.yaml
-          grep -q '127.0.0.1:4300:4200' ops/test-v3/compose.yaml
-          grep -q '127.0.0.1:3300:3200' ops/test-v3/compose.yaml
-          grep -q '127.0.0.1:8380:80' ops/test-v3/compose.yaml
-          grep -q '127.0.0.1:8381:80' ops/test-v3/compose.yaml
-          grep -q '127.0.0.1:8382:80' ops/test-v3/compose.yaml
-          grep -q '127.0.0.1:8383:80' ops/test-v3/compose.yaml
-          ! grep -Eq '0\.0\.0\.0:(5432|6379)' ops/test-v3/compose.yaml
-          grep -q 'PAYMENT_GATEWAY_PROVIDER: mock' ops/test-v3/compose.yaml
-          grep -q 'TELEHEALTH_PROVIDER: mock' ops/test-v3/compose.yaml
-          grep -q 'TEST_TRANSPORT_PROVIDER_DOMAIN' ops/test-v3/compose.yaml
-          grep -q 'APP_PATH: apps/transport-provider-mobile' ops/test-v3/compose.yaml
+          test -z "$(find ops/test-v4 -type f -name '.env*' -print)"
+          grep -q '^name: carepoint-v4-test$' ops/test-v4/compose.yaml
+          grep -q '127.0.0.1:4400:4200' ops/test-v4/compose.yaml
+          grep -q '127.0.0.1:3400:3200' ops/test-v4/compose.yaml
+          grep -q '127.0.0.1:8480:80' ops/test-v4/compose.yaml
+          grep -q '127.0.0.1:8481:80' ops/test-v4/compose.yaml
+          grep -q '127.0.0.1:8482:80' ops/test-v4/compose.yaml
+          grep -q '127.0.0.1:8483:80' ops/test-v4/compose.yaml
+          ! grep -Eq '0\.0\.0\.0:(5432|6379)' ops/test-v4/compose.yaml
+          grep -q 'PAYMENT_GATEWAY_PROVIDER: mock' ops/test-v4/compose.yaml
+          grep -q 'TELEHEALTH_PROVIDER: mock' ops/test-v4/compose.yaml
+          grep -q 'TEST_TRANSPORT_PROVIDER_DOMAIN' ops/test-v4/compose.yaml
+          grep -q 'APP_PATH: apps/transport-provider-mobile' ops/test-v4/compose.yaml
+          grep -q 'CAREPOINT_V4_SOURCE_DIR' ops/test-v4/compose.yaml
+          grep -q -- '--target-sha=' ops/test-v4/scripts/install-v4-on-vps.sh
+          grep -q 'git -C "$V4_REPO" fetch --prune origin' ops/test-v4/scripts/install-v4-on-vps.sh
+          grep -q 'https://github.com/netctc/CarePoint-V4.git' ops/test-v4/scripts/install-v4-on-vps.sh
+          grep -q 'carepoint-v4-test' ops/test-v4/scripts/install-v4-on-vps.sh
+          ! grep -q '7ee9f624c076524cd25e743c02534fdcfea13f63' ops/test-v4/scripts/install-v4-on-vps.sh
+          ! grep -Eq 'docker compose .*test-v3|compose.*carepoint-v3-test' ops/test-v4/scripts/install-v4-on-vps.sh
       - name: Validate Nginx six-domain contract
         shell: bash
         run: |
           set -euo pipefail
-          template=ops/test-v3/nginx/carepoint-v3-http.conf.template
+          template=ops/test-v4/nginx/carepoint-v4-http.conf.template
           for marker in API ADMIN PATIENT DOCTOR PROVIDER TRANSPORT_PROVIDER; do
             grep -q "__${marker}_DOMAIN__" "$template"
           done
-          for port in 4300 3300 8380 8381 8382 8383; do
+          for port in 4400 3400 8480 8481 8482 8483; do
             grep -q "127.0.0.1:${port}" "$template"
           done
       - name: Validate Compose syntax without secrets
-        run: docker compose -f ops/test-v3/compose.yaml config --no-interpolate >/dev/null
+        run: docker compose -f ops/test-v4/compose.yaml config --no-interpolate >/dev/null
 
   rich-data-runtime:
     runs-on: ubuntu-24.04
@@ -123,18 +130,18 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: carepoint_test
+          POSTGRES_USER: carepoint_v4_ci
           POSTGRES_PASSWORD: carepoint-v4-ci-postgres-password
-          POSTGRES_DB: carepoint_v3_ci_test
+          POSTGRES_DB: carepoint_v4_ci_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U carepoint_test -d carepoint_v3_ci_test"
+          --health-cmd "pg_isready -U carepoint_v4_ci -d carepoint_v4_ci_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
     env:
-      DATABASE_URL: postgresql://carepoint_test:carepoint-v4-ci-postgres-password@127.0.0.1:5432/carepoint_v3_ci_test?schema=public
+      DATABASE_URL: postgresql://carepoint_v4_ci:carepoint-v4-ci-postgres-password@127.0.0.1:5432/carepoint_v4_ci_test?schema=public
       CAREPOINT_RICH_TEST_DATA_CONFIRM: RESET_AND_CREATE_RICH_SYNTHETIC_DATA
       CAREPOINT_TEST_FIXTURE_PASSWORD: CarePointV4CiFixturePassword2026
       CAREPOINT_TEST_FIXTURE_EMAIL_DOMAIN: ci.carepoint.test
@@ -145,18 +152,6 @@ jobs:
       CLINICAL_KEY_PROVIDER: local
       CLINICAL_ENVELOPE_KEY_ID: ci-clinical-kek-v1
       CLINICAL_ENVELOPE_KEY_BASE64: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
-      MESSAGING_KEY_PROVIDER: local
-      MESSAGING_ENVELOPE_KEY_ID: ci-messaging-kek-v1
-      MESSAGING_ENVELOPE_KEY_BASE64: Y2FyZXBvaW50LWNpLW1lc3NhZ2luZy1rZXktMjAyNiE=
-      DOCUMENT_KEY_PROVIDER: local
-      DOCUMENT_ENVELOPE_KEY_ID: ci-document-kek-v1
-      DOCUMENT_ENVELOPE_KEY_BASE64: Y2FyZXBvaW50LWNpLWRvY3VtZW50cy1rZXktMjAyNiE=
-      ORDER_KEY_PROVIDER: local
-      ORDER_ENVELOPE_KEY_ID: ci-orders-kek-v1
-      ORDER_ENVELOPE_KEY_BASE64: AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=
-      ORDER_SIGNING_PROVIDER: local
-      ORDER_SIGNING_KEY_ID: ci-orders-signing-v1
-      ORDER_SIGNING_SECRET_BASE64: AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=
     steps:
       - name: Check out exact candidate
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -197,7 +192,7 @@ jobs:
               prisma.auditRetentionPolicy.findUnique({ where: { id: "default" } }),
             ]);
             if (!user || user.role !== "ADMIN" || user.status !== "ACTIVE") {
-              throw new Error("Requested V3 admin was not created as an active ADMIN.");
+              throw new Error("Requested V4 admin was not created as an active ADMIN.");
             }
             if (!head || head.lastAuditEventId !== null || head.lastEventHash !== null) {
               throw new Error("AuditIntegrityHead/default was not restored cleanly after rich reset.");
