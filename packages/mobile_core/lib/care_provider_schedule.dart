@@ -104,6 +104,10 @@ class _CareProviderScheduleState extends State<CareProviderSchedule> {
             Text('${t(row['modality'].toString())} · ${row['timezone']}'),
             Text('${t('weekday')}: ${row['weekday']} · ${row['startMinute']}–${row['endMinute']} min'),
             Text('${t('before')}: ${row['bufferBeforeMinutes']} · ${t('after')}: ${row['bufferAfterMinutes']}'),
+            Text(t(row['active'] == true ? 'active' : 'inactive')),
+            action('edit', () => editRule(row)),
+            action(row['active'] == true ? 'deactivate' : 'activate', () => change(t('rules'), serviceName(row), () => api.setBufferedCareRuleActive(row['id'].toString(), row['active'] != true))),
+            action('delete', () => change(t('rules'), '${serviceName(row)}\n${t('conflict')}', () => api.deleteBufferedCareRule(row['id'].toString()))),
           ]))),
         ]),
         panel([

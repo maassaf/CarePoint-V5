@@ -129,6 +129,75 @@ export class SchedulingService {
     return rule;
   }
 
+  async updateAvailabilityRule(principal: AuthPrincipal, ruleId: string, input: CreateAvailabilityRuleInput) {
+    const provider = await this.requireActiveProvider(principal);
+    const existing = await this.prisma.availabilityRule.findUnique({ where: { id: ruleId } });
+    if (!existing || existing.providerId !== provider.id) throw new NotFoundException("Availability rule not found.");
+    const service = await this.requireOwnedService(provider.id, input.serviceId);
+    if (!service.active) throw new ConflictException("Service must be active before availability can be configured.");
+    const modality = this.parseModality(input.modality);
+    const modalityConfig = await this.prisma.serviceModality.findUnique({ where: { serviceId_modality: { serviceId: service.id, modality } } });
+    if (!modalityConfig?.active) throw new BadRequestException("The selected modality is not active for this service.");
+    this.validateTimezone(input.timezone);
+    if (!Number.isInteger(input.weekday) || input.weekday < 0 || input.weekday > 6) throw new BadRequestException("weekday must be an integer from 0 (Sunday) to 6 (Saturday).");
+    if (!Number.isInteger(input.startMinute) || !Number.isInteger(input.endMinute) || input.startMinute < 0 || input.endMinute > 1440 || input.startMinute >= input.endMinute) throw new BadRequestException("Availability minutes must define a valid range within the day.");
+    if (!Number.isInteger(input.intervalMinutes) || input.intervalMinutes < modalityConfig.durationMinutes) throw new BadRequestException("intervalMinutes must be at least the service duration.");
+    const slotCapacity = input.slotCapacity ?? 1;
+    if (!Number.isInteger(slotCapacity) || slotCapacity < 1 || slotCapacity > 100) throw new BadRequestException("slotCapacity must be an integer between 1 and 100.");
+    const effectiveFrom = this.parseDateOnly(input.effectiveFrom, "effectiveFrom");
+    const effectiveUntil = input.effectiveUntil ? this.parseDateOnly(input.effectiveUntil, "effectiveUntil") : null;
+    if (effectiveUntil && effectiveUntil < effectiveFrom) throw new BadRequestException("effectiveUntil cannot be before effectiveFrom.");
+
+    const updated = await this.prisma.availabilityRule.update({
+      where: { id: existing.id },
+      data: {
+        serviceId: service.id,
+        modality,
+        timezone: input.timezone,
+        weekday: input.weekday,
+        startMinute: input.startMinute,
+        endMinute: input.endMinute,
+        intervalMinutes: input.intervalMinutes,
+        slotCapacity,
+        effectiveFrom,
+        effectiveUntil,
+      },
+    });
+    await this.audit.write({ actorId: principal.accountId, action: "AVAILABILITY_RULE_UPDATED", objectType: "AVAILABILITY_RULE", objectId: updated.id, result: "SUCCESS", metadata: { providerId: provider.id, serviceId: service.id, modality } });
+    return updated;
+  }
+
+  async setAvailabilityRuleActive(principal: AuthPrincipal, ruleId: string, active: boolean) {
+    const provider = await this.requireActiveProvider(principal);
+    const existing = await this.prisma.availabilityRule.findUnique({ where: { id: ruleId } });
+    if (!existing || existing.providerId !== provider.id) throw new NotFoundException("Availability rule not found.");
+    const updated = await this.prisma.availabilityRule.update({ where: { id: existing.id }, data: { active } });
+    await this.audit.write({ actorId: principal.accountId, action: active ? "AVAILABILITY_RULE_ACTIVATED" : "AVAILABILITY_RULE_DEACTIVATED", objectType: "AVAILABILITY_RULE", objectId: updated.id, result: "SUCCESS", metadata: { providerId: provider.id } });
+    return updated;
+  }
+
+  async deleteAvailabilityRule(principal: AuthPrincipal, ruleId: string) {
+    const provider = await this.requireActiveProvider(principal);
+    const existing = await this.prisma.availabilityRule.findUnique({ where: { id: ruleId } });
+    if (!existing || existing.providerId !== provider.id) throw new NotFoundException("Availability rule not found.");
+    const now = new Date();
+    const bookedFutureSlots = await this.prisma.availabilitySlot.count({
+      where: { sourceRuleId: existing.id, startsAt: { gte: now }, bookedCount: { gt: 0 } },
+    });
+    if (bookedFutureSlots > 0) throw new ConflictException("Availability rule cannot be deleted while future generated slots are booked.");
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      const removedSlots = await tx.availabilitySlot.deleteMany({
+        where: { sourceRuleId: existing.id, startsAt: { gte: now }, bookedCount: 0 },
+      });
+      await tx.availabilityRulePolicy.deleteMany({ where: { ruleId: existing.id } });
+      await tx.availabilityRule.delete({ where: { id: existing.id } });
+      return { id: existing.id, deleted: true, removedFutureSlots: removedSlots.count };
+    });
+    await this.audit.write({ actorId: principal.accountId, action: "AVAILABILITY_RULE_DELETED", objectType: "AVAILABILITY_RULE", objectId: existing.id, result: "SUCCESS", metadata: { providerId: provider.id, removedFutureSlots: result.removedFutureSlots } });
+    return result;
+  }
+
   async generateAvailability(principal: AuthPrincipal, input: { fromDate: string; toDate: string; ruleId?: string }) {
     const provider = await this.requireActiveProvider(principal);
     const from = this.parseDateOnly(input.fromDate, "fromDate");

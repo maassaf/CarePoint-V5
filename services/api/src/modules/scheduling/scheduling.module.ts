@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Module, Param, Patch, Post, Query } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, Get, Module, Param, Patch, Post, Query } from "@nestjs/common";
 import type { CreateProviderServiceInput } from "@carepoint/contracts";
 import type { AuthPrincipal } from "@carepoint/identity";
 import { CurrentPrincipal, Public, RequirePermissions } from "../../security/api-security.module";
@@ -70,6 +70,23 @@ class ProviderAvailabilityController {
     const rule = await this.scheduling.createAvailabilityRule(principal, body);
     const policy = await this.release1.saveAvailabilityRulePolicy(principal, rule.id, body);
     return { ...rule, ...policy };
+  }
+  @RequirePermissions("PROVIDER_MANAGE_AVAILABILITY") @Patch("rules/:ruleId")
+  async updateRule(@CurrentPrincipal() principal: AuthPrincipal, @Param("ruleId") ruleId: string, @Body() body: Release1AvailabilityRuleInput) {
+    await this.capabilities.assertAvailabilityModality(principal, body.modality);
+    await this.release1.validateAvailabilityRulePolicy(principal, body);
+    const rule = await this.scheduling.updateAvailabilityRule(principal, ruleId, body);
+    const policy = await this.release1.saveAvailabilityRulePolicy(principal, rule.id, body);
+    return { ...rule, ...policy };
+  }
+  @RequirePermissions("PROVIDER_MANAGE_AVAILABILITY") @Patch("rules/:ruleId/status")
+  ruleStatus(@CurrentPrincipal() principal: AuthPrincipal, @Param("ruleId") ruleId: string, @Body() body: { active?: boolean }) {
+    if (typeof body?.active !== "boolean") throw new BadRequestException("active must be a boolean.");
+    return this.scheduling.setAvailabilityRuleActive(principal, ruleId, body.active);
+  }
+  @RequirePermissions("PROVIDER_MANAGE_AVAILABILITY") @Delete("rules/:ruleId")
+  deleteRule(@CurrentPrincipal() principal: AuthPrincipal, @Param("ruleId") ruleId: string) {
+    return this.scheduling.deleteAvailabilityRule(principal, ruleId);
   }
   @RequirePermissions("PROVIDER_MANAGE_AVAILABILITY") @Post("generate")
   async generate(@CurrentPrincipal() principal: AuthPrincipal, @Body() body: { fromDate: string; toDate: string; ruleId?: string }) {

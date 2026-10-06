@@ -36,7 +36,10 @@ assert.match(professional,/AdminPagination/);
 assert.match(security,/const pageSize=10/);
 assert.match(security,/paginateItems\(workspace\.queues\.sessions,sessionPage,pageSize\)/);
 assert.match(security,/paginateItems\(workspace\.queues\.lockedAccounts,lockedPage,pageSize\)/);
-assert.match(security,/paginateItems\(workspace\.queues\.securityEvents,eventPage,pageSize\)/);
+assert.match(security,/paginateItems\(filteredEvents,eventPage,pageSize\)/);
+assert.match(security,/eventQuery/);
+assert.match(security,/eventSeverity/);
+assert.match(security,/eventResult/);
 
 for(const id of ["ADM-PAT-001","ADM-PAT-002","ADM-PAT-003","ADM-PAT-004","ADM-PAT-005","ADM-PAT-006","ADM-PAT-007","ADM-PAT-008","ADM-PAT-009","ADM-PAT-010"]){
   assert.ok(patientDetail.includes(id)||patientDirectory.includes(id),id+" missing from Admin patient UI");

@@ -20,7 +20,7 @@ const text = {
     metric:"Clinical metric", metrics:"Clinical metrics", code:"Code", category:"Category", createMetric:"Create metric",
     newVersion:"New version", canonical:"Canonical unit", allowed:"Allowed units", min:"Min canonical", max:"Max canonical", precision:"Precision",
     createVersion:"Create draft version", activate:"Activate", active:"ACTIVE", draft:"DRAFT", retired:"RETIRED",
-    noMetrics:"No clinical metrics configured.", noUnits:"No units configured.", error:"Request failed.", version:"Version", latest:"Latest versions",
+    noMetrics:"No clinical metrics configured.", noUnits:"No units configured.", error:"Request failed.", version:"Version", latest:"Latest versions", edit:"Edit", save:"Save", cancel:"Cancel", deactivate:"Deactivate", reactivate:"Reactivate", inactive:"INACTIVE",
   },
   ar: {
     notice:"المقاييس والتحويلات ذات إصدارات. تحتفظ الملاحظات التاريخية بالقيمة والوحدة الأصلية وإصدار المقياس المستخدم.",
@@ -29,7 +29,7 @@ const text = {
     metric:"مقياس سريري", metrics:"المقاييس السريرية", code:"الرمز", category:"الفئة", createMetric:"إنشاء مقياس",
     newVersion:"إصدار جديد", canonical:"الوحدة القياسية", allowed:"الوحدات المسموحة", min:"الحد الأدنى القياسي", max:"الحد الأعلى القياسي", precision:"الدقة",
     createVersion:"إنشاء إصدار مسودة", activate:"تفعيل", active:"نشط", draft:"مسودة", retired:"متقاعد",
-    noMetrics:"لا توجد مقاييس سريرية مهيأة.", noUnits:"لا توجد وحدات مهيأة.", error:"فشل الطلب.", version:"الإصدار", latest:"أحدث الإصدارات",
+    noMetrics:"لا توجد مقاييس سريرية مهيأة.", noUnits:"لا توجد وحدات مهيأة.", error:"فشل الطلب.", version:"الإصدار", latest:"أحدث الإصدارات", edit:"تعديل", save:"حفظ", cancel:"إلغاء", deactivate:"تعطيل", reactivate:"إعادة التفعيل", inactive:"غير نشط",
   },
   fr: {
     notice:"Les métriques et conversions sont versionnées. Les observations historiques conservent leur valeur/unité d’origine et la version utilisée.",
@@ -38,7 +38,7 @@ const text = {
     metric:"Métrique clinique", metrics:"Métriques cliniques", code:"Code", category:"Catégorie", createMetric:"Créer la métrique",
     newVersion:"Nouvelle version", canonical:"Unité canonique", allowed:"Unités autorisées", min:"Min canonique", max:"Max canonique", precision:"Précision",
     createVersion:"Créer une version brouillon", activate:"Activer", active:"ACTIVE", draft:"DRAFT", retired:"RETIRED",
-    noMetrics:"Aucune métrique clinique configurée.", noUnits:"Aucune unité configurée.", error:"Échec de la requête.", version:"Version", latest:"Dernières versions",
+    noMetrics:"Aucune métrique clinique configurée.", noUnits:"Aucune unité configurée.", error:"Échec de la requête.", version:"Version", latest:"Dernières versions", edit:"Modifier", save:"Enregistrer", cancel:"Annuler", deactivate:"Désactiver", reactivate:"Réactiver", inactive:"INACTIF",
   },
   es: {
     notice:"Las métricas y conversiones se versionan. Las observaciones históricas conservan su valor/unidad original y la versión usada al capturar.",
@@ -47,7 +47,7 @@ const text = {
     metric:"Métrica clínica", metrics:"Métricas clínicas", code:"Código", category:"Categoría", createMetric:"Crear métrica",
     newVersion:"Nueva versión", canonical:"Unidad canónica", allowed:"Unidades permitidas", min:"Mínimo canónico", max:"Máximo canónico", precision:"Precisión",
     createVersion:"Crear versión borrador", activate:"Activar", active:"ACTIVA", draft:"BORRADOR", retired:"RETIRADA",
-    noMetrics:"No hay métricas clínicas configuradas.", noUnits:"No hay unidades configuradas.", error:"La solicitud falló.", version:"Versión", latest:"Últimas versiones",
+    noMetrics:"No hay métricas clínicas configuradas.", noUnits:"No hay unidades configuradas.", error:"La solicitud falló.", version:"Versión", latest:"Últimas versiones", edit:"Editar", save:"Guardar", cancel:"Cancelar", deactivate:"Desactivar", reactivate:"Reactivar", inactive:"INACTIVA",
   },
 } as const;
 
@@ -72,9 +72,11 @@ export function ClinicalMetricsManager() {
 
   const [unitCode,setUnitCode]=useState(""); const [dimension,setDimension]=useState("");
   const [unitEn,setUnitEn]=useState(""); const [unitAr,setUnitAr]=useState(""); const [unitFr,setUnitFr]=useState(""); const [unitEs,setUnitEs]=useState("");
+  const [unitEditingCode,setUnitEditingCode]=useState("");
   const [fromUnit,setFromUnit]=useState(""); const [toUnit,setToUnit]=useState(""); const [multiplier,setMultiplier]=useState("1"); const [offset,setOffset]=useState("0");
   const [metricCode,setMetricCode]=useState(""); const [category,setCategory]=useState("");
   const [metricEn,setMetricEn]=useState(""); const [metricAr,setMetricAr]=useState(""); const [metricFr,setMetricFr]=useState(""); const [metricEs,setMetricEs]=useState("");
+  const [metricEditingId,setMetricEditingId]=useState("");
   const [metricId,setMetricId]=useState(""); const [canonical,setCanonical]=useState(""); const [allowed,setAllowed]=useState<Set<string>>(new Set());
   const [minCanonical,setMinCanonical]=useState(""); const [maxCanonical,setMaxCanonical]=useState(""); const [precision,setPrecision]=useState("2");
 
@@ -94,10 +96,10 @@ export function ClinicalMetricsManager() {
 
   useEffect(()=>{void load()},[load]);
 
-  async function mutate(path:string, body:unknown){
+  async function mutate(path:string, body:unknown, method:"POST"|"PATCH"="POST"){
     setBusy(true);setError("");
     try{
-      const response=await fetch(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+      const response=await fetch(path,{method,headers:{"content-type":"application/json"},body:JSON.stringify(body)});
       const payload=await response.json() as {message?:string};
       if(!response.ok) throw new Error(payload.message||t.error);
       await load();
@@ -106,18 +108,38 @@ export function ClinicalMetricsManager() {
     finally{setBusy(false)}
   }
 
+  function clearUnitEdit(){setUnitEditingCode("");setUnitCode("");setDimension("");setUnitEn("");setUnitAr("");setUnitFr("");setUnitEs("")}
+  function editUnit(item:Unit){
+    setUnitEditingCode(item.code);setUnitCode(item.code);setDimension(item.dimension);
+    setUnitEn(item.labels.en??"");setUnitAr(item.labels.ar??"");setUnitFr(item.labels.fr??"");setUnitEs(item.labels.es??"");
+  }
   async function createUnit(){
-    if(await mutate("/api/admin/clinical-metrics/units",{code:unitCode.trim().toUpperCase(),dimension:dimension.trim().toUpperCase(),labels:labelsPayload(unitEn,unitAr,unitFr,unitEs)})){
-      setUnitCode("");setDimension("");setUnitEn("");setUnitAr("");setUnitFr("");setUnitEs("");
-    }
+    const body={dimension:dimension.trim().toUpperCase(),labels:labelsPayload(unitEn,unitAr,unitFr,unitEs)};
+    const ok=unitEditingCode
+      ? await mutate("/api/admin/clinical-metrics/units/"+encodeURIComponent(unitEditingCode),body,"PATCH")
+      : await mutate("/api/admin/clinical-metrics/units",{code:unitCode.trim().toUpperCase(),...body});
+    if(ok) clearUnitEdit();
+  }
+  async function toggleUnit(item:Unit){
+    await mutate("/api/admin/clinical-metrics/units/"+encodeURIComponent(item.code)+"/status",{active:!item.active},"PATCH");
   }
   async function createConversion(){
     await mutate("/api/admin/clinical-metrics/unit-conversions",{fromUnitCode:fromUnit,toUnitCode:toUnit,multiplier:Number(multiplier),offset:Number(offset)});
   }
+  function clearMetricEdit(){setMetricEditingId("");setMetricCode("");setCategory("");setMetricEn("");setMetricAr("");setMetricFr("");setMetricEs("")}
+  function editMetric(item:Metric){
+    setMetricEditingId(item.id);setMetricCode(item.code);setCategory(item.category);
+    setMetricEn(item.labels.en??"");setMetricAr(item.labels.ar??"");setMetricFr(item.labels.fr??"");setMetricEs(item.labels.es??"");
+  }
   async function createMetric(){
-    if(await mutate("/api/admin/clinical-metrics",{code:metricCode.trim().toUpperCase(),category:category.trim().toUpperCase(),labels:labelsPayload(metricEn,metricAr,metricFr,metricEs)})){
-      setMetricCode("");setCategory("");setMetricEn("");setMetricAr("");setMetricFr("");setMetricEs("");
-    }
+    const body={code:metricCode.trim().toUpperCase(),category:category.trim().toUpperCase(),labels:labelsPayload(metricEn,metricAr,metricFr,metricEs)};
+    const ok=metricEditingId
+      ? await mutate("/api/admin/clinical-metrics/"+encodeURIComponent(metricEditingId),body,"PATCH")
+      : await mutate("/api/admin/clinical-metrics",body);
+    if(ok) clearMetricEdit();
+  }
+  async function toggleMetric(item:Metric){
+    await mutate("/api/admin/clinical-metrics/"+encodeURIComponent(item.id)+"/status",{active:!item.active},"PATCH");
   }
   async function createVersion(){
     if(!metricId)return;
@@ -146,16 +168,16 @@ export function ClinicalMetricsManager() {
       <section className={styles.card}>
         <h2>{t.units}</h2>
         <div className={styles.formGrid}>
-          <label><span>{t.code}</span><input value={unitCode} onChange={e=>setUnitCode(e.target.value)} placeholder={t.code}/></label>
+          <label><span>{t.code}</span><input disabled={Boolean(unitEditingCode)} value={unitCode} onChange={e=>setUnitCode(e.target.value)} placeholder={t.code}/></label>
           <label><span>{t.dimension}</span><input value={dimension} onChange={e=>setDimension(e.target.value)} placeholder={t.dimension}/></label>
           <label><span>{t.labels} · EN</span><input value={unitEn} onChange={e=>setUnitEn(e.target.value)} placeholder="Label EN"/></label>
           <label><span>{t.labels} · AR</span><input value={unitAr} onChange={e=>setUnitAr(e.target.value)} placeholder="Label AR"/></label>
           <label><span>{t.labels} · FR</span><input value={unitFr} onChange={e=>setUnitFr(e.target.value)} placeholder="Label FR"/></label>
           <label><span>{t.labels} · ES</span><input value={unitEs} onChange={e=>setUnitEs(e.target.value)} placeholder="Label ES"/></label>
         </div>
-        <button className={styles.primary} disabled={busy} onClick={()=>void createUnit()}>{t.createUnit}</button>
+        <div className={styles.toolbar}><button className={styles.primary} disabled={busy} onClick={()=>void createUnit()}>{unitEditingCode?t.save:t.createUnit}</button>{unitEditingCode?<button className={styles.ghost} disabled={busy} onClick={clearUnitEdit}>{t.cancel}</button>:null}</div>
         <div className={styles.list}>
-          {paginateItems(catalog.units,unitPage,unitPageSize).map(item=><div className={styles.row} key={item.code}><strong>{item.code}</strong><span>{local(item.labels,locale,item.code)}</span><small>{item.dimension}</small></div>)}
+          {paginateItems(catalog.units,unitPage,unitPageSize).map(item=><div className={styles.row} key={item.code}><strong>{item.code}</strong><span>{local(item.labels,locale,item.code)} · {item.active?t.active:t.inactive}</span><small>{item.dimension}</small><span><button className={styles.ghostSmall} disabled={busy} onClick={()=>editUnit(item)}>{t.edit}</button> <button className={styles.ghostSmall} disabled={busy} onClick={()=>void toggleUnit(item)}>{item.active?t.deactivate:t.reactivate}</button></span></div>)}
           {!catalog.units.length?<div className={styles.empty}>{t.noUnits}</div>:null}
         </div>
         <AdminPagination page={unitPage} pageSize={unitPageSize} total={catalog.units.length} onPageChange={setUnitPage} onPageSizeChange={(size)=>{setUnitPageSize(size);setUnitPage(1);}}/>
@@ -187,10 +209,10 @@ export function ClinicalMetricsManager() {
         <label><span>{t.labels} · FR</span><input value={metricFr} onChange={e=>setMetricFr(e.target.value)} placeholder="Label FR"/></label>
         <label><span>{t.labels} · ES</span><input value={metricEs} onChange={e=>setMetricEs(e.target.value)} placeholder="Label ES"/></label>
       </div>
-      <button className={styles.primary} disabled={busy} onClick={()=>void createMetric()}>{t.createMetric}</button>
+      <div className={styles.toolbar}><button className={styles.primary} disabled={busy} onClick={()=>void createMetric()}>{metricEditingId?t.save:t.createMetric}</button>{metricEditingId?<button className={styles.ghost} disabled={busy} onClick={clearMetricEdit}>{t.cancel}</button>:null}</div>
       <div className={styles.metricGrid}>
         {paginateItems(catalog.metrics,metricPage,metricPageSize).map(metric=><article className={styles.metric} key={metric.id}>
-          <div className={styles.metricHead}><div><strong>{local(metric.labels,locale,metric.code)}</strong><small>{metric.code} · {metric.category}</small></div><span>{metric.active?"ACTIVE":"INACTIVE"}</span></div>
+          <div className={styles.metricHead}><div><strong>{local(metric.labels,locale,metric.code)}</strong><small>{metric.code} · {metric.category}</small></div><span>{metric.active?t.active:t.inactive} · <button className={styles.ghostSmall} disabled={busy} onClick={()=>editMetric(metric)}>{t.edit}</button> <button className={styles.ghostSmall} disabled={busy} onClick={()=>void toggleMetric(metric)}>{metric.active?t.deactivate:t.reactivate}</button></span></div>
           <div className={styles.versions}>{metric.versions.slice(0,5).map(version=><div className={styles.version} key={version.id}>
             <div><strong>v{version.version}</strong> · {version.status}</div>
             <small>{version.canonicalUnitCode} · {version.allowedUnitCodes.join(", ")} · p{version.precision}</small>
