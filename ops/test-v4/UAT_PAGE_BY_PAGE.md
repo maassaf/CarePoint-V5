@@ -1,16 +1,16 @@
 # CarePoint V4 — Page-by-page Functional UAT Ledger
 
-Release under test: `7ee9f624c076524cd25e743c02534fdcfea13f63`
+Live application release validated by this UAT: `901d9355d40ab7467a6467c0fae515a1f6db473a`
 
 Environment: `entorno-v4`
 
 Initial installer baseline: `7ee9f624c076524cd25e743c02534fdcfea13f63`
 
-Current live API/runtime image: `f110b4e4a9012269c59e24387da92328b29866bb`
+Current integration branch: `entorno-v4` (PR #18 to `main`)
 
-Current V4 source/control + test-data source: `689e4912924d2b4248ee6b369babbf5940f24b4d`
+Protected V3 reference: `71017fd54d853e5c9176694f3d84c576f42d019b`
 
-The delta after the live runtime SHA is CI/test-data tooling and synthetic fixture generation only; the active API application modules remain those of the live runtime image.
+Traceability note: the live application modules were page-by-page validated at the runtime SHA above. Later source/control commits add the persisted UAT closure, Doctor/Provider test-data coverage, reproducible V4 operations contracts, regression smoke updates, and the Transport constraint migration. Future redeployments must name an explicit validated 40-character target SHA.
 
 Rule: **Do not execute UAT against V3.**
 
