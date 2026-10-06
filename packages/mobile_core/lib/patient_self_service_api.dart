@@ -225,6 +225,9 @@ extension CarePointJourneyApi on CarePointApi {
   Future<Map<String, dynamic>> addCareException(Map<String, dynamic> input) async => _asMap(await _send('POST', '/provider/availability/exceptions', body: input));
   Future<Map<String, dynamic>> setCareExceptionActive(String id, bool active) async => _asMap(await _send('PATCH', '/provider/availability/exceptions/${Uri.encodeComponent(id)}/status', body: {'active': active}));
   Future<Map<String, dynamic>> addBufferedCareRule(Map<String, dynamic> input) async => _asMap(await _send('POST', '/provider/availability/rules', body: input));
+  Future<Map<String, dynamic>> updateBufferedCareRule(String id, Map<String, dynamic> input) async => _asMap(await _send('PATCH', '/provider/availability/rules/${Uri.encodeComponent(id)}', body: input));
+  Future<Map<String, dynamic>> setBufferedCareRuleActive(String id, bool active) async => _asMap(await _send('PATCH', '/provider/availability/rules/${Uri.encodeComponent(id)}/status', body: {'active': active}));
+  Future<Map<String, dynamic>> deleteBufferedCareRule(String id) async => _asMap(await _send('DELETE', '/provider/availability/rules/${Uri.encodeComponent(id)}'));
   Future<Map<String, dynamic>> careSlotInventory({required DateTime from, required DateTime to, int page = 1}) async => _asMap(await _send('GET', '/provider/availability/inventory', query: {'from': from.toUtc().toIso8601String(), 'to': to.toUtc().toIso8601String(), 'page': '$page'}));
   Future<Map<String, dynamic>> setCareSlotBlocked(String slotId, bool blocked) async => _asMap(await _send('POST', '/provider/availability/slots/${Uri.encodeComponent(slotId)}/${blocked ? 'block' : 'unblock'}', body: const {}));
 }

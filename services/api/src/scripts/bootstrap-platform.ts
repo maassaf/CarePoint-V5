@@ -19,6 +19,7 @@ const categories = [
     family: "NON_DOCTOR_HEALTHCARE",
     requiredCredentialTypes: ["professional-license"],
     enabledModalities: ["CLINIC", "HOME_VISIT"],
+    capabilities: { observationCodes: ["HEART_RATE", "SYSTOLIC_BP", "DIASTOLIC_BP", "BODY_TEMPERATURE", "SPO2", "RESPIRATORY_RATE", "PAIN_SCORE", "BLOOD_GLUCOSE"], workflowCapabilities: ["CATEGORY_FORMS", "MED_ADMIN", "WOUND_CARE", "PROCEDURE_CHECKLIST", "SUPPLY_TRACKING", "SERVICE_COMPLETION_CHECKLIST"] },
   },
   {
     slug: "physiotherapy",
@@ -26,6 +27,7 @@ const categories = [
     family: "NON_DOCTOR_HEALTHCARE",
     requiredCredentialTypes: ["professional-license"],
     enabledModalities: ["CLINIC", "TELEMEDICINE", "HOME_VISIT"],
+    capabilities: { clinicalOrderCapabilities: ["PHYSIOTHERAPY"], observationCodes: ["PAIN_SCORE"], workflowCapabilities: ["CATEGORY_FORMS", "SERVICE_COMPLETION_CHECKLIST"] },
   },
   {
     slug: "nutrition",
@@ -33,6 +35,7 @@ const categories = [
     family: "NON_DOCTOR_HEALTHCARE",
     requiredCredentialTypes: ["professional-license"],
     enabledModalities: ["CLINIC", "TELEMEDICINE", "HOME_VISIT"],
+    capabilities: { clinicalOrderCapabilities: ["NUTRITION"], observationCodes: ["BODY_WEIGHT", "BMI", "BLOOD_GLUCOSE"], workflowCapabilities: ["CATEGORY_FORMS", "SERVICE_COMPLETION_CHECKLIST"] },
   },
   {
     slug: "emergency-ambulance",
@@ -66,6 +69,11 @@ async function seedReferenceData(): Promise<void> {
     });
   }
   for (const category of categories) {
+    const additionalCapabilities = "capabilities" in category ? category.capabilities : {};
+    const capabilities = {
+      enabledModalities: [...category.enabledModalities],
+      ...additionalCapabilities,
+    } as unknown as Prisma.InputJsonValue;
     await prisma.providerCategory.upsert({
       where: { slug: category.slug },
       create: {
@@ -73,13 +81,13 @@ async function seedReferenceData(): Promise<void> {
         labels: category.labels as unknown as Prisma.InputJsonValue,
         family: category.family,
         requiredCredentialTypes: [...category.requiredCredentialTypes] as unknown as Prisma.InputJsonValue,
-        capabilities: { enabledModalities: [...category.enabledModalities] },
+        capabilities,
       },
       update: {
         labels: category.labels as unknown as Prisma.InputJsonValue,
         family: category.family,
         requiredCredentialTypes: [...category.requiredCredentialTypes] as unknown as Prisma.InputJsonValue,
-        capabilities: { enabledModalities: [...category.enabledModalities] },
+        capabilities,
         active: true,
       },
     });

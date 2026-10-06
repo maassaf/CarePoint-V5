@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useI18n, type Locale } from "@/lib/i18n";
 import { AdminPagination, paginateItems, clampPage } from "@/components/AdminPagination";
 import styles from "./SecurityOperations.module.css";
@@ -109,6 +109,9 @@ type Copy = {
   mfaOn: string;
   mfaOff: string;
   privacy: string;
+  filter: string;
+  all: string;
+  result: string;
 };
 
 const copy: Record<Locale, Copy> = {
@@ -119,7 +122,7 @@ const copy: Record<Locale, Copy> = {
     lockedQueue: "Temporarily locked accounts", lockedText: "Accounts remain pseudonymized; the queue is for investigation, not identity lookup.", lockedUntil: "Locked until",
     events: "Security audit stream", eventsText: "Only whitelisted IAM/security event fields are exposed; raw audit metadata is never sent to the browser.", actor: "Actor", target: "Target",
     noSessions: "No active sessions.", noLocked: "No temporarily locked accounts.", noEvents: "No security events in the current window.", refreshed: "Updated", refresh: "Refresh", loading: "Loading security posture…", failed: "Security workspace could not be loaded.",
-    confirmSession: "Revoke this remote session?", confirmAll: "Revoke all sessions for this pseudonymous account?", info: "Info", medium: "Medium", high: "High", critical: "Critical", mfaOn: "MFA enabled", mfaOff: "MFA missing", privacy: "PHI-neutral · pseudonymized identities · masked network context"
+    confirmSession: "Revoke this remote session?", confirmAll: "Revoke all sessions for this pseudonymous account?", info: "Info", medium: "Medium", high: "High", critical: "Critical", mfaOn: "MFA enabled", mfaOff: "MFA missing", privacy: "PHI-neutral · pseudonymized identities · masked network context", filter: "Filter events", all: "All", result: "Result"
   },
   ar: {
     eyebrow: "عمليات الأمن", title: "أمن الهوية والاستجابة للتدقيق", intro: "تحقق من وضع IAM المباشر ورتب الجلسات حسب المخاطر وألغِ الوصول المخترق دون كشف رموز المصادقة أو هوية المريض.",
@@ -128,7 +131,7 @@ const copy: Record<Locale, Copy> = {
     lockedQueue: "الحسابات المقفلة مؤقتاً", lockedText: "تبقى الحسابات بأسماء مستعارة؛ القائمة للتحقيق وليست للبحث عن الهوية.", lockedUntil: "مقفل حتى",
     events: "سجل تدقيق الأمان", eventsText: "يتم عرض حقول IAM والأمان المسموح بها فقط؛ لا يتم إرسال metadata الخام للمتصفح.", actor: "الفاعل", target: "الهدف",
     noSessions: "لا توجد جلسات نشطة.", noLocked: "لا توجد حسابات مقفلة مؤقتاً.", noEvents: "لا توجد أحداث أمان في النافذة الحالية.", refreshed: "آخر تحديث", refresh: "تحديث", loading: "جارٍ تحميل وضع الأمان…", failed: "تعذر تحميل مساحة عمل الأمان.",
-    confirmSession: "إلغاء هذه الجلسة البعيدة؟", confirmAll: "إلغاء جميع جلسات هذا الحساب المستعار؟", info: "معلومات", medium: "متوسط", high: "مرتفع", critical: "حرج", mfaOn: "MFA مفعل", mfaOff: "MFA غير مفعل", privacy: "دون PHI · هويات مستعارة · سياق شبكة مخفي"
+    confirmSession: "إلغاء هذه الجلسة البعيدة؟", confirmAll: "إلغاء جميع جلسات هذا الحساب المستعار؟", info: "معلومات", medium: "متوسط", high: "مرتفع", critical: "حرج", mfaOn: "MFA مفعل", mfaOff: "MFA غير مفعل", privacy: "دون PHI · هويات مستعارة · سياق شبكة مخفي", filter: "تصفية الأحداث", all: "الكل", result: "النتيجة"
   },
   fr: {
     eyebrow: "OPÉRATIONS SÉCURITÉ", title: "Sécurité des identités & réponse d’audit", intro: "Analysez la posture IAM en direct, priorisez les sessions à risque et révoquez les accès compromis sans exposer de jetons ni l’identité patient.",
@@ -137,7 +140,7 @@ const copy: Record<Locale, Copy> = {
     lockedQueue: "Comptes temporairement verrouillés", lockedText: "Les comptes restent pseudonymisés ; cette file sert à l’investigation, pas à l’identification.", lockedUntil: "Verrouillé jusqu’à",
     events: "Flux d’audit sécurité", eventsText: "Seuls les champs IAM/sécurité autorisés sont exposés ; les métadonnées brutes ne sont jamais envoyées au navigateur.", actor: "Acteur", target: "Cible",
     noSessions: "Aucune session active.", noLocked: "Aucun compte temporairement verrouillé.", noEvents: "Aucun événement de sécurité dans la fenêtre actuelle.", refreshed: "Mis à jour", refresh: "Actualiser", loading: "Chargement de la posture de sécurité…", failed: "Impossible de charger l’espace sécurité.",
-    confirmSession: "Révoquer cette session distante ?", confirmAll: "Révoquer toutes les sessions de ce compte pseudonymisé ?", info: "Info", medium: "Moyen", high: "Élevé", critical: "Critique", mfaOn: "MFA activé", mfaOff: "MFA absent", privacy: "Sans PHI · identités pseudonymisées · contexte réseau masqué"
+    confirmSession: "Révoquer cette session distante ?", confirmAll: "Révoquer toutes les sessions de ce compte pseudonymisé ?", info: "Info", medium: "Moyen", high: "Élevé", critical: "Critique", mfaOn: "MFA activé", mfaOff: "MFA absent", privacy: "Sans PHI · identités pseudonymisées · contexte réseau masqué", filter: "Filtrer les événements", all: "Tous", result: "Résultat"
   },
   es: {
     eyebrow: "OPERACIONES DE SEGURIDAD", title: "Seguridad de identidad y respuesta de auditoría", intro: "Investiga la postura IAM en vivo, prioriza sesiones de riesgo y revoca accesos comprometidos sin exponer bearer tokens ni identidad del paciente.",
@@ -146,7 +149,7 @@ const copy: Record<Locale, Copy> = {
     lockedQueue: "Cuentas temporalmente bloqueadas", lockedText: "Las cuentas permanecen pseudonimizadas; esta cola sirve para investigar, no para identificar pacientes.", lockedUntil: "Bloqueada hasta",
     events: "Flujo de auditoría de seguridad", eventsText: "Sólo se exponen campos IAM/seguridad permitidos; el metadata bruto nunca llega al navegador.", actor: "Actor", target: "Objetivo",
     noSessions: "No hay sesiones activas.", noLocked: "No hay cuentas temporalmente bloqueadas.", noEvents: "No hay eventos de seguridad en la ventana actual.", refreshed: "Actualizado", refresh: "Actualizar", loading: "Cargando postura de seguridad…", failed: "No se pudo cargar el workspace de seguridad.",
-    confirmSession: "¿Revocar esta sesión remota?", confirmAll: "¿Revocar todas las sesiones de esta cuenta pseudonimizada?", info: "Info", medium: "Medio", high: "Alto", critical: "Crítico", mfaOn: "MFA activo", mfaOff: "MFA ausente", privacy: "PHI-neutral · identidades pseudonimizadas · contexto de red enmascarado"
+    confirmSession: "¿Revocar esta sesión remota?", confirmAll: "¿Revocar todas las sesiones de esta cuenta pseudonimizada?", info: "Info", medium: "Medio", high: "Alto", critical: "Crítico", mfaOn: "MFA activo", mfaOff: "MFA ausente", privacy: "PHI-neutral · identidades pseudonimizadas · contexto de red enmascarado", filter: "Filtrar eventos", all: "Todos", result: "Resultado"
   },
 };
 
@@ -160,6 +163,9 @@ export function SecurityOperations() {
   const [sessionPage,setSessionPage]=useState(1);
   const [lockedPage,setLockedPage]=useState(1);
   const [eventPage,setEventPage]=useState(1);
+  const [eventQuery,setEventQuery]=useState("");
+  const [eventSeverity,setEventSeverity]=useState<""|Severity>("");
+  const [eventResult,setEventResult]=useState("");
   const pageSize=10;
 
   const load = useCallback(async () => {
@@ -181,6 +187,20 @@ export function SecurityOperations() {
   }, [c.failed]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => { setEventPage(1); }, [eventQuery,eventSeverity,eventResult]);
+
+  const filteredEvents=useMemo(()=>{
+    const rows=workspace?.queues.securityEvents??[];
+    const query=eventQuery.trim().toLowerCase();
+    return rows.filter((event)=>{
+      if(eventSeverity&&event.severity!==eventSeverity)return false;
+      if(eventResult&&event.result!==eventResult)return false;
+      if(!query)return true;
+      return [event.action,event.eventRef,event.actorRef,event.actorRole,event.targetRef,event.objectType,event.result]
+        .some((value)=>String(value??"").toLowerCase().includes(query));
+    });
+  },[workspace,eventQuery,eventSeverity,eventResult]);
+  const eventResults=useMemo(()=>[...new Set((workspace?.queues.securityEvents??[]).map((event)=>event.result))].sort(),[workspace]);
 
   async function act(action: "REVOKE_SESSION" | "REVOKE_ACCOUNT_SESSIONS", session: SessionRow) {
     if (session.current) return;
@@ -272,14 +292,19 @@ export function SecurityOperations() {
 
       <div className={styles.panel}>
         <div className={styles.heading}><div><span>{c.eyebrow}</span><h3>{c.events}</h3><p>{c.eventsText}</p></div></div>
+        <div style={{display:"grid",gridTemplateColumns:"2fr 1fr 1fr",gap:8,marginBottom:12}}>
+          <input aria-label={c.filter} placeholder={c.filter} value={eventQuery} onChange={(e)=>setEventQuery(e.target.value)}/>
+          <select aria-label="Severity" value={eventSeverity} onChange={(e)=>setEventSeverity(e.target.value as ""|Severity)}><option value="">{c.all}</option><option value="INFO">{c.info}</option><option value="MEDIUM">{c.medium}</option><option value="HIGH">{c.high}</option><option value="CRITICAL">{c.critical}</option></select>
+          <select aria-label={c.result} value={eventResult} onChange={(e)=>setEventResult(e.target.value)}><option value="">{c.all}</option>{eventResults.map((value)=><option key={value} value={value}>{value}</option>)}</select>
+        </div>
         <div className={styles.eventList}>
-          {workspace.queues.securityEvents.length ? paginateItems(workspace.queues.securityEvents,eventPage,pageSize).map((event) => <div key={`${event.eventRef}-${event.occurredAt}`}>
+          {filteredEvents.length ? paginateItems(filteredEvents,eventPage,pageSize).map((event) => <div key={`${event.eventRef}-${event.occurredAt}`}>
             <SeverityBadge severity={event.severity} copy={c}/>
             <div><strong>{event.action}</strong><span>{event.eventRef} · {event.result}</span><small>{c.actor}: {event.actorRef ?? "SYSTEM"}{event.actorRole ? ` · ${event.actorRole}` : ""}</small><small>{c.target}: {event.targetRef ?? event.objectType}</small></div>
             <time>{formatDate(event.occurredAt, locale)}</time>
           </div>) : <p className={styles.empty}>{c.noEvents}</p>}
         </div>
-        <AdminPagination page={eventPage} pageSize={pageSize} total={workspace.queues.securityEvents.length} onPageChange={setEventPage}/>
+        <AdminPagination page={eventPage} pageSize={pageSize} total={filteredEvents.length} onPageChange={setEventPage}/>
       </div>
     </section>
   </div>;

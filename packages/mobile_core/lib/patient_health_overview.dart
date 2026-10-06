@@ -152,38 +152,56 @@ class _PatientHealthOverviewPageState extends State<PatientHealthOverviewPage> {
 
   Widget _alertsCard(Map<String, dynamic> section) {
     final items = _healthList(section['items']);
+    final restricted = section['state'] == 'RESTRICTED';
     final required = section['state'] == 'ACTION_REQUIRED';
     return _card(
       key: const ValueKey('patient-health-overview-alerts'),
       icon: required ? Icons.notification_important_outlined : Icons.notifications_none,
       title: t('alerts'),
-      subtitle: required
-          ? '${items.length} ${t(items.length == 1 ? 'activeAlert' : 'activeAlerts')}'
-          : t('noAlerts'),
+      subtitle: restricted
+          ? t('restricted')
+          : required
+              ? '${items.length} ${t(items.length == 1 ? 'activeAlert' : 'activeAlerts')}'
+              : t('noAlerts'),
       actionRequired: required,
+      restricted: restricted,
       onTap: widget.onOpenAlerts,
     );
   }
 
   Widget _questionnaireCard(Map<String, dynamic> section) {
     final item = _healthMap(section['item']);
+    final restricted = section['state'] == 'RESTRICTED';
     final required = section['state'] == 'ACTION_REQUIRED';
     final code = item['code']?.toString();
     return _card(
       key: const ValueKey('patient-health-overview-questionnaire'),
       icon: Icons.fact_check_outlined,
       title: t('questionnaire'),
-      subtitle: required
-          ? '${t('questionnaireDue')}${code?.isNotEmpty == true ? ': $code' : ''}'
-          : section['state'] == 'READY'
-              ? t('questionnaireCurrent')
-              : t('noQuestionnaire'),
+      subtitle: restricted
+          ? t('restricted')
+          : required
+              ? '${t('questionnaireDue')}${code?.isNotEmpty == true ? ': $code' : ''}'
+              : section['state'] == 'READY'
+                  ? t('questionnaireCurrent')
+                  : t('noQuestionnaire'),
       actionRequired: required,
+      restricted: restricted,
       onTap: widget.onOpenQuestionnaires,
     );
   }
 
   Widget _medicationCard(Map<String, dynamic> section) {
+    if (section['state'] == 'RESTRICTED') {
+      return _card(
+        key: const ValueKey('patient-health-overview-medications'),
+        icon: Icons.medication_outlined,
+        title: t('medications'),
+        subtitle: t('restricted'),
+        restricted: true,
+        onTap: widget.onOpenMedications,
+      );
+    }
     final items = _healthList(section['items']);
     final refillCount = (section['openRefillCount'] as num?)?.toInt() ?? 0;
     final lines = <String>[
@@ -206,17 +224,20 @@ class _PatientHealthOverviewPageState extends State<PatientHealthOverviewPage> {
   }
 
   Widget _observationCard(Map<String, dynamic> section) {
+    final restricted = section['state'] == 'RESTRICTED';
     final items = _healthList(section['items']);
     return _card(
       key: const ValueKey('patient-health-overview-observations'),
       icon: Icons.monitor_heart_outlined,
       title: t('measurements'),
-      subtitle: items.isEmpty ? t('noMeasurements') : '${items.length} ${t('latestMeasurements')}',
+      subtitle: restricted ? t('restricted') : items.isEmpty ? t('noMeasurements') : '${items.length} ${t('latestMeasurements')}',
+      restricted: restricted,
       onTap: widget.onOpenObservations,
     );
   }
 
   Widget _glucoseCard(Map<String, dynamic> section) {
+    final restricted = section['state'] == 'RESTRICTED';
     final item = _healthMap(section['item']);
     final hasValue = item.isNotEmpty;
     final value = item['value'];
@@ -225,12 +246,14 @@ class _PatientHealthOverviewPageState extends State<PatientHealthOverviewPage> {
       key: const ValueKey('patient-health-overview-glucose'),
       icon: Icons.water_drop_outlined,
       title: t('glucose'),
-      subtitle: hasValue ? '$value $unit' : t('noGlucose'),
+      subtitle: restricted ? t('restricted') : hasValue ? '$value $unit' : t('noGlucose'),
+      restricted: restricted,
       onTap: widget.onOpenObservations,
     );
   }
 
   Widget _carePlanCard(Map<String, dynamic> section) {
+    final restricted = section['state'] == 'RESTRICTED';
     final item = _healthMap(section['item']);
     final title = item['title']?.toString();
     final task = _healthMap(item['nextTask']);
@@ -238,24 +261,29 @@ class _PatientHealthOverviewPageState extends State<PatientHealthOverviewPage> {
       key: const ValueKey('patient-health-overview-care-plan'),
       icon: Icons.assignment_turned_in_outlined,
       title: t('carePlan'),
-      subtitle: item.isEmpty
-          ? t('noCarePlan')
-          : [
+      subtitle: restricted
+          ? t('restricted')
+          : item.isEmpty
+              ? t('noCarePlan')
+              : [
               if (title?.isNotEmpty == true) title!,
               if (task['label']?.toString().isNotEmpty == true) '${t('nextTask')}: ${task['label']}',
               if (task.isEmpty) t('noPendingTask'),
-            ].join('\\n'),
+                ].join('\\n'),
+      restricted: restricted,
       onTap: widget.onOpenCarePlans,
     );
   }
 
   Widget _deviceCard(Map<String, dynamic> section) {
+    final restricted = section['state'] == 'RESTRICTED';
     final items = _healthList(section['items']);
     return _card(
       key: const ValueKey('patient-health-overview-devices'),
       icon: Icons.memory_outlined,
       title: t('devices'),
-      subtitle: items.isEmpty ? t('noDevices') : '${items.length} ${t(items.length == 1 ? 'activeDevice' : 'activeDevices')}',
+      subtitle: restricted ? t('restricted') : items.isEmpty ? t('noDevices') : '${items.length} ${t(items.length == 1 ? 'activeDevice' : 'activeDevices')}',
+      restricted: restricted,
       onTap: widget.onOpenDevices,
     );
   }
@@ -267,15 +295,16 @@ class _PatientHealthOverviewPageState extends State<PatientHealthOverviewPage> {
     required String subtitle,
     required VoidCallback onTap,
     bool actionRequired = false,
+    bool restricted = false,
   }) =>
       Card(
         child: ListTile(
           key: key,
-          leading: Icon(icon, color: actionRequired ? Colors.deepOrange : null),
+          leading: Icon(restricted ? Icons.lock_outline : icon, color: actionRequired ? Colors.deepOrange : null),
           title: Text(title, style: TextStyle(fontWeight: actionRequired ? FontWeight.w900 : FontWeight.w700)),
           subtitle: Text(subtitle),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: onTap,
+          trailing: restricted ? const Icon(Icons.lock_outline) : const Icon(Icons.chevron_right),
+          onTap: restricted ? null : onTap,
         ),
       );
 }
@@ -298,7 +327,7 @@ String patientHealthOverviewText(CarePointLocale locale, String key) {
       'carePlan': 'Care plan', 'noCarePlan': 'No active care plan.', 'nextTask': 'Next task', 'noPendingTask': 'No pending patient task.',
       'devices': 'Implanted devices', 'noDevices': 'No active implanted devices recorded.', 'activeDevice': 'active device', 'activeDevices': 'active devices',
       'clinicalTimeline': 'Clinical timeline', 'clinicalTimelineBody': 'Open the full longitudinal health record.',
-      'moreHealthTools': 'More health tools',
+      'moreHealthTools': 'More health tools', 'restricted': 'Restricted in this patient context.',
     },
     CarePointLocale.ar: {
       'retry': 'إعادة المحاولة', 'selfContext': 'سجلك الصحي', 'dependentContext': 'سياق مريض تابع',
@@ -313,7 +342,7 @@ String patientHealthOverviewText(CarePointLocale locale, String key) {
       'noGlucose': 'لا يوجد قياس لسكر الدم.', 'carePlan': 'خطة الرعاية', 'noCarePlan': 'لا توجد خطة رعاية نشطة.',
       'nextTask': 'المهمة التالية', 'noPendingTask': 'لا توجد مهمة معلقة للمريض.', 'devices': 'الأجهزة المزروعة',
       'noDevices': 'لا توجد أجهزة مزروعة نشطة.', 'activeDevice': 'جهاز نشط', 'activeDevices': 'أجهزة نشطة',
-      'clinicalTimeline': 'السجل السريري الزمني', 'clinicalTimelineBody': 'فتح السجل الصحي الطولي الكامل.', 'moreHealthTools': 'أدوات صحية إضافية',
+      'clinicalTimeline': 'السجل السريري الزمني', 'clinicalTimelineBody': 'فتح السجل الصحي الطولي الكامل.', 'moreHealthTools': 'أدوات صحية إضافية', 'restricted': 'هذا القسم مقيّد في سياق المريض الحالي.',
     },
     CarePointLocale.fr: {
       'retry': 'Réessayer', 'selfContext': 'Votre dossier de santé', 'dependentContext': 'Contexte patient dépendant',
@@ -330,7 +359,7 @@ String patientHealthOverviewText(CarePointLocale locale, String key) {
       'nextTask': 'Prochaine tâche', 'noPendingTask': 'Aucune tâche patient en attente.', 'devices': 'Dispositifs implantés',
       'noDevices': 'Aucun dispositif implanté actif.', 'activeDevice': 'dispositif actif', 'activeDevices': 'dispositifs actifs',
       'clinicalTimeline': 'Chronologie clinique', 'clinicalTimelineBody': 'Ouvrir le dossier de santé longitudinal complet.',
-      'moreHealthTools': 'Autres outils de santé',
+      'moreHealthTools': 'Autres outils de santé', 'restricted': 'Restreint dans le contexte patient actuel.',
     },
     CarePointLocale.es: {
       'retry': 'Reintentar', 'selfContext': 'Tu historia clínica', 'dependentContext': 'Contexto de paciente dependiente',
@@ -347,7 +376,7 @@ String patientHealthOverviewText(CarePointLocale locale, String key) {
       'noPendingTask': 'No hay tareas pendientes para el paciente.', 'devices': 'Dispositivos implantados',
       'noDevices': 'No hay dispositivos implantados activos.', 'activeDevice': 'dispositivo activo', 'activeDevices': 'dispositivos activos',
       'clinicalTimeline': 'Cronología clínica', 'clinicalTimelineBody': 'Abrir la historia clínica longitudinal completa.',
-      'moreHealthTools': 'Más herramientas de salud',
+      'moreHealthTools': 'Más herramientas de salud', 'restricted': 'Restringido en el contexto actual del paciente.',
     },
   };
   return copy[locale]?[key] ?? copy[CarePointLocale.en]![key] ?? key;

@@ -67,6 +67,46 @@ extension _ProviderForms on _CareProviderScheduleState {
     }..remove('startTime')..remove('endTime');
     await change(t('newRule'), '${service['name']}\n${details(value)}', () => api.addBufferedCareRule(body));
   }
+  Future<void> editRule(JourneyMap row) async {
+    final service = services.where((item) => item['id'] == row['serviceId']).firstOrNull;
+    if (service == null || !mounted) return;
+    final mode = journeyList(service['modalities']).where((item) => item['modality'] == row['modality']).firstOrNull;
+    if (mode == null) return;
+    final duration = int.tryParse(mode['durationMinutes'].toString()) ?? 30;
+    final days = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+    String hhmm(dynamic minuteValue) {
+      final minute = int.tryParse(minuteValue.toString()) ?? 0;
+      final h = (minute ~/ 60).toString().padLeft(2, '0');
+      final m = (minute % 60).toString().padLeft(2, '0');
+      return h + ':' + m;
+    }
+    String dateOnly(dynamic value) => value?.toString().split('T').first ?? journeyDate(DateTime.now());
+    final value = await askJourneyForm(context, widget.locale, t('edit'), [
+      JourneyField('timezone', 'timezone', maxLength: 100, initial: row['timezone']?.toString() ?? 'UTC'),
+      JourneyField('weekday', 'weekday', initial: row['weekday']?.toString() ?? '1', options: {for (var i = 0; i < days.length; i++) '$i': t(days[i])}),
+      JourneyField('startTime', 'startTime', kind: JourneyInput.time, initial: hhmm(row['startMinute'])),
+      JourneyField('endTime', 'endTime', kind: JourneyInput.time, initial: hhmm(row['endMinute'])),
+      JourneyField('effectiveFrom', 'startDate', kind: JourneyInput.date, initial: dateOnly(row['effectiveFrom'])),
+      JourneyField('effectiveUntil', 'endDate', kind: JourneyInput.date, required: false, initial: row['effectiveUntil'] == null ? '' : dateOnly(row['effectiveUntil'])),
+      JourneyField('intervalMinutes', 'interval', kind: JourneyInput.integer, min: 1, max: 1440, initial: row['intervalMinutes']?.toString() ?? duration.toString()),
+      JourneyField('bufferBeforeMinutes', 'before', kind: JourneyInput.integer, min: 0, max: 240, initial: row['bufferBeforeMinutes']?.toString() ?? '0'),
+      JourneyField('bufferAfterMinutes', 'after', kind: JourneyInput.integer, min: 0, max: 240, initial: row['bufferAfterMinutes']?.toString() ?? '0'),
+      JourneyField('slotCapacity', 'capacity', kind: JourneyInput.integer, min: 1, max: 100, initial: row['slotCapacity']?.toString() ?? '1'),
+    ], hint: service['name'].toString() + ' · ' + t(row['modality'].toString()) + '\n' + t('bufferHint'), validate: (v) {
+      if (parseJourneyMinute(v['endTime'])! <= parseJourneyMinute(v['startTime'])!) return t('invalid');
+      if (v['intervalMinutes'] < duration + v['bufferBeforeMinutes'] + v['bufferAfterMinutes']) return t('bufferHint');
+      if (v['effectiveUntil'] != null && parseJourneyDate(v['effectiveUntil'])!.isBefore(parseJourneyDate(v['effectiveFrom'])!)) return t('invalid');
+      return null;
+    });
+    if (value == null || !mounted) return;
+    final body = <String, dynamic>{...value, 'serviceId': row['serviceId'], 'modality': row['modality'], 'weekday': int.parse(value['weekday']),
+      'startMinute': parseJourneyMinute(value['startTime']), 'endMinute': parseJourneyMinute(value['endTime']),
+      'effectiveFrom': journeyIsoDate(parseJourneyDate(value['effectiveFrom'])!),
+      if (value['effectiveUntil'] != null) 'effectiveUntil': journeyIsoDate(parseJourneyDate(value['effectiveUntil'])!),
+    }..remove('startTime')..remove('endTime');
+    await change(t('edit'), service['name'].toString() + '\n' + details(value), () => api.updateBufferedCareRule(row['id'].toString(), body));
+  }
+
   Future<void> generate() async {
     final value = await askJourneyForm(context, widget.locale, t('generate'), [
       JourneyField('from', 'startDate', kind: JourneyInput.date, initial: journeyDate(DateTime.now())),

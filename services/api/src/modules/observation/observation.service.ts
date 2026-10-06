@@ -55,6 +55,12 @@ export interface CreateUnitInput {
   labels: Labels;
 }
 
+export interface UpdateUnitInput {
+  dimension?: string;
+  labels?: Labels;
+  active?: boolean;
+}
+
 export interface CreateConversionInput {
   fromUnitCode: string;
   toUnitCode: string;
@@ -66,6 +72,13 @@ export interface CreateMetricInput {
   code: string;
   category: string;
   labels: Labels;
+}
+
+export interface UpdateMetricInput {
+  code?: string;
+  category?: string;
+  labels?: Labels;
+  active?: boolean;
 }
 
 export interface CreateMetricVersionInput {
@@ -119,6 +132,45 @@ export class ObservationService {
     });
   }
 
+  async updateUnit(_principal: AuthPrincipal, code: string, input: UpdateUnitInput) {
+    const unitCode = normalizeUnitCode(code);
+    const current = await this.prisma.measurementUnit.findUnique({ where: { code: unitCode } });
+    if (!current) throw new NotFoundException("Measurement unit not found.");
+    const nextDimension = input.dimension === undefined ? current.dimension : this.dimension(input.dimension);
+    if (nextDimension !== current.dimension) {
+      const conversionCount = await this.prisma.unitConversion.count({
+        where: { OR: [{ fromUnitCode: unitCode }, { toUnitCode: unitCode }] },
+      });
+      if (conversionCount > 0) throw new ConflictException("Measurement unit dimension cannot change after conversions exist.");
+    }
+    return this.prisma.measurementUnit.update({
+      where: { code: unitCode },
+      data: {
+        ...(input.dimension !== undefined ? { dimension: nextDimension } : {}),
+        ...(input.labels !== undefined ? { labels: this.labels(input.labels, "labels") as unknown as Prisma.InputJsonValue } : {}),
+        ...(input.active !== undefined ? { active: Boolean(input.active) } : {}),
+      },
+    });
+  }
+
+  async setUnitActive(_principal: AuthPrincipal, code: string, active: boolean) {
+    const unitCode = normalizeUnitCode(code);
+    const current = await this.prisma.measurementUnit.findUnique({ where: { code: unitCode } });
+    if (!current) throw new NotFoundException("Measurement unit not found.");
+    if (!active) {
+      const activeVersions = await this.prisma.observationTypeVersion.findMany({
+        where: { status: "ACTIVE" },
+        select: { canonicalUnitCode: true, allowedUnitCodes: true },
+      });
+      const inUse = activeVersions.some((version) =>
+        version.canonicalUnitCode === unitCode ||
+        (Array.isArray(version.allowedUnitCodes) && version.allowedUnitCodes.includes(unitCode))
+      );
+      if (inUse) throw new ConflictException("Measurement unit is used by an active observation type version.");
+    }
+    return this.prisma.measurementUnit.update({ where: { code: unitCode }, data: { active } });
+  }
+
   async createConversion(_principal: AuthPrincipal, input: CreateConversionInput) {
     const fromUnitCode = normalizeUnitCode(input?.fromUnitCode);
     const toUnitCode = normalizeUnitCode(input?.toUnitCode);
@@ -161,6 +213,38 @@ export class ObservationService {
         category,
         labels: labels as unknown as Prisma.InputJsonValue,
       },
+    });
+  }
+
+  async updateMetric(_principal: AuthPrincipal, metricId: string, input: UpdateMetricInput) {
+    const current = await this.prisma.observationType.findUnique({
+      where: { id: metricId },
+      include: { _count: { select: { versions: true, observations: true } } },
+    });
+    if (!current) throw new NotFoundException("Observation type not found.");
+    const nextCode = input.code === undefined ? current.code : normalizeMetricCode(input.code);
+    if (nextCode !== current.code && (current._count.versions > 0 || current._count.observations > 0)) {
+      throw new ConflictException("Observation type code cannot change after versions or observations exist.");
+    }
+    return this.prisma.observationType.update({
+      where: { id: metricId },
+      data: {
+        ...(input.code !== undefined ? { code: nextCode } : {}),
+        ...(input.category !== undefined ? { category: this.dimension(input.category) } : {}),
+        ...(input.labels !== undefined ? { labels: this.labels(input.labels, "labels") as unknown as Prisma.InputJsonValue } : {}),
+        ...(input.active !== undefined ? { active: Boolean(input.active) } : {}),
+      },
+      include: { versions: { orderBy: { version: "desc" } } },
+    });
+  }
+
+  async setMetricActive(_principal: AuthPrincipal, metricId: string, active: boolean) {
+    const current = await this.prisma.observationType.findUnique({ where: { id: metricId } });
+    if (!current) throw new NotFoundException("Observation type not found.");
+    return this.prisma.observationType.update({
+      where: { id: metricId },
+      data: { active },
+      include: { versions: { orderBy: { version: "desc" } } },
     });
   }
 
