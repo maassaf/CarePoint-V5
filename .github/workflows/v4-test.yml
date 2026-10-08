@@ -2,9 +2,9 @@ name: CarePoint V4 Validation Lane
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, v4/development]
   push:
-    branches: [entorno-v4]
+    branches: [v4/development, entorno-v4]
   workflow_dispatch:
 
 permissions:
@@ -51,7 +51,7 @@ jobs:
         with:
           ref: ${{ env.CAREPOINT_V4_SOURCE_SHA }}
       - name: Set up Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        uses: https://github.com/subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: "3.47.2"
           channel: stable
@@ -106,7 +106,8 @@ jobs:
           grep -q 'CAREPOINT_V4_SOURCE_DIR' ops/test-v4/compose.yaml
           grep -q -- '--target-sha=' ops/test-v4/scripts/install-v4-on-vps.sh
           grep -q 'git -C "$V4_REPO" fetch --prune origin' ops/test-v4/scripts/install-v4-on-vps.sh
-          grep -q 'https://github.com/netctc/CarePoint-V4.git' ops/test-v4/scripts/install-v4-on-vps.sh
+          grep -q 'ssh://git@127.0.0.1:2222/netctc/CarePoint-V4.git' ops/test-v4/scripts/install-v4-on-vps.sh
+          grep -q 'forgejo-local-ed25519' ops/test-v4/scripts/install-v4-on-vps.sh
           grep -q 'carepoint-v4-test' ops/test-v4/scripts/install-v4-on-vps.sh
           ! grep -q '7ee9f624c076524cd25e743c02534fdcfea13f63' ops/test-v4/scripts/install-v4-on-vps.sh
           ! grep -Eq 'docker compose .*test-v3|compose.*carepoint-v3-test' ops/test-v4/scripts/install-v4-on-vps.sh
@@ -141,7 +142,7 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     env:
-      DATABASE_URL: postgresql://carepoint_v4_ci:carepoint-v4-ci-postgres-password@127.0.0.1:5432/carepoint_v4_ci_test?schema=public
+      DATABASE_URL: ${{ github.server_url == 'https://github.com' && 'postgresql://carepoint_v4_ci:carepoint-v4-ci-postgres-password@127.0.0.1:5432/carepoint_v4_ci_test?schema=public' || 'postgresql://carepoint_v4_ci:carepoint-v4-ci-postgres-password@postgres:5432/carepoint_v4_ci_test?schema=public' }}
       CAREPOINT_RICH_TEST_DATA_CONFIRM: RESET_AND_CREATE_RICH_SYNTHETIC_DATA
       CAREPOINT_TEST_FIXTURE_PASSWORD: CarePointV4CiFixturePassword2026
       CAREPOINT_TEST_FIXTURE_EMAIL_DOMAIN: ci.carepoint.test
