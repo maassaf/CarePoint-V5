@@ -24,7 +24,7 @@ The original installer baseline remains `7ee9f624c076524cd25e743c02534fdcfea13f6
 
 Entorno V4 does not reuse the V3 Docker project, ports, database, Redis, volumes, network, Nginx site, secrets directory, runtime checkout or synthetic fixture email domain.
 
-The installer treats V3 as read-only evidence. It records the V3 Git HEAD and running V3 container identities before deploying V4 and compares them afterwards.
+The installer treats V3 as read-only evidence. It records the V3 Git HEAD plus running V3 container identities, start timestamps and restart counters before deploying V4 and compares them afterwards, so an OOM-driven restart is detected even when the Docker container ID is unchanged.
 
 ## Coexistence port map
 
@@ -87,9 +87,10 @@ The installer asks for four V4-only secrets on first run:
 3. `admin@carepoint.test` password
 4. shared synthetic fixture password
 
-It then generates the cryptographic test keys, persists everything outside Git, clones `CarePoint-V4` independently, checks out the exact release SHA, builds V4, migrates only the V4 database, loads rich synthetic data, creates the V4 admin after the reset, starts V4, configures TLS, runs local/public smoke tests and verifies V3 did not change.
+It then generates the cryptographic test keys, persists everything outside Git, clones `CarePoint-V4` independently, checks out the exact release SHA, builds V4, migrates only the V4 database, loads rich synthetic data, creates the V4 admin after the reset, starts V4, configures TLS, runs local/public smoke tests and verifies V3 did not change. V4 image builds are serialized service-by-service by default, and a deployment is refused while Forgejo Actions job containers are active to avoid host-wide memory pressure.
 
 Use `--skip-rich-data` for a subsequent deployment when the current V4 database must be preserved.
+Use `--skip-tls` to avoid requesting/reconfiguring TLS; when HTTPS is already configured for the V4 site, the installer preserves the existing TLS routing unchanged.
 
 ## Synthetic V4 dataset
 
