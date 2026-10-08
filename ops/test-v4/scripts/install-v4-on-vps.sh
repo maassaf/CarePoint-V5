@@ -7,7 +7,8 @@ umask 077
 #
 # The control scripts may evolve, but every deployment must name an exact application SHA.
 V4_TARGET_SHA="${V4_TARGET_SHA:-}"
-V4_REMOTE_URL="${V4_REMOTE_URL:-https://github.com/netctc/CarePoint-V4.git}"
+V4_REMOTE_URL="${V4_REMOTE_URL:-ssh://git@127.0.0.1:2222/netctc/CarePoint-V4.git}"
+V4_GIT_SSH_COMMAND="${V4_GIT_SSH_COMMAND:-ssh -i /root/.ssh/forgejo-local-ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p 2222}"
 
 CONTROL_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 V4_PARENT="/opt/carepoint-v4/app"
@@ -207,7 +208,7 @@ prepare_exact_runtime(){
 
   if [[ ! -d "$V4_REPO/.git" ]]; then
     log "Cloning independent CarePoint-V4 runtime checkout into $V4_REPO"
-    git clone "$V4_REMOTE_URL" "$V4_REPO"
+    GIT_SSH_COMMAND="$V4_GIT_SSH_COMMAND" git clone "$V4_REMOTE_URL" "$V4_REPO"
   fi
 
   [[ -z "$(git -C "$V4_REPO" status --porcelain)" ]] ||
@@ -218,7 +219,7 @@ prepare_exact_runtime(){
     die "V4 runtime origin mismatch: expected $V4_REMOTE_URL, found $current_origin"
 
   log "Fetching V4 refs needed to resolve the requested application SHA."
-  git -C "$V4_REPO" fetch --prune origin
+  GIT_SSH_COMMAND="$V4_GIT_SSH_COMMAND" git -C "$V4_REPO" fetch --prune origin
   git -C "$V4_REPO" cat-file -e "${V4_TARGET_SHA}^{commit}" 2>/dev/null ||
     die "Pinned V4 commit $V4_TARGET_SHA is not present after fetch."
 
