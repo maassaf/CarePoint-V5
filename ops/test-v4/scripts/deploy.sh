@@ -71,13 +71,18 @@ if [[ -n "${V4_EXPECTED_SOURCE_SHA:-}" && "$source_sha" != "$V4_EXPECTED_SOURCE_
   exit 2
 fi
 
+export COMPOSE_PARALLEL_LIMIT="${V4_COMPOSE_PARALLEL_LIMIT:-1}"
 compose(){ docker compose -f "$COMPOSE_FILE" "$@"; }
 
 echo "==> Validating V4 Compose configuration"
 compose config >/dev/null
 
-echo "==> Building exact V4 source SHA $source_sha"
-compose --profile rich-test-data build --pull api migrate rich-test-data admin patient-web doctor-web provider-web transport-provider-web
+echo "==> Building exact V4 source SHA $source_sha with serialized service builds"
+v4_build_services=(api migrate rich-test-data admin patient-web doctor-web provider-web transport-provider-web)
+for service in "${v4_build_services[@]}"; do
+  echo "==> Building V4 service: $service"
+  compose --profile rich-test-data build --pull "$service"
+done
 
 echo "==> Starting isolated V4 PostgreSQL and Redis"
 compose up -d postgres redis
