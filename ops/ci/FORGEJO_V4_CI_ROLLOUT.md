@@ -1,0 +1,49 @@
+# CarePoint-V4 — Forgejo CI rollout / UAT regression (2026-10-09)
+
+## Verified gates
+
+- Dedicated V4 runner ID 10 online; CarePoint-New runner ID 1 online; shared capacity **1**.
+- Forgejo runs #115 (checkout/provenance) and #116 (security/lockfile/UAT contracts): **PASS**, branch commit `7f538273`.
+- Historical ledger hash: PASS. **84/84 functional UAT** plus **6/6 environment checks**, all historical.
+- Current release: `d312f4daadabc20edd412410f4df5ff874801b65`. Historical UAT release: `901d9355d40ab7467a6467c0fae515a1f6db473a`.
+- Local evidence for current release (nonauthenticated): `/opt/carepoint-v4/uat-ledger/evidence/V4-READONLY-REGRESSION-20261009-143741.json`: 14/14 endpoints, V4 transport migration + two constraints, ledger integrity. **Current-release authenticated UAT remains PENDING**.
+
+## Workflow activation audit
+
+| Scope | Baseline count |
+| --- | ---: |
+| Total workflows | 42 |
+| Pull request trigger | 34 |
+| Push to main trigger | 23 |
+| Manual dispatch | 17 |
+| Potentially heavy jobs | 15 |
+| Unrestricted push triggers | 0 |
+| `actions/*` shorthand references | 88 |
+| Explicit GitHub action URLs | 2 |
+
+**Do not open PR or merge** until broad PR/main triggers are gated or isolated runner capacity is available. The two new canary workflows run only on their narrow CI branch (or manual dispatch). Never deploy from this lane or execute untrusted contributions with access to the runner's Docker socket.
+
+## Release delta and targeted revalidation
+
+Old UAT source SHA survives in `/opt/carepoint-v4/app/CarePoint-V4.pre-forgejo-20261008-044743`: retain this checkout until source history is archived safely to Forgejo.
+
+Exact Git tree delta (historic UAT to current deployed release): **13 added, 6 changed, 0 removed**. Added: V4 infrastructure scripts, doctor fixture tooling, transport route/destination migration. Modified: V4 CI, UAT document, API package, admin queue and rich dataset smoke scripts.
+
+| Lane | Current-release acceptance to execute |
+| --- | --- |
+| Identity | UAT-0001..0006; ADM-UAT-001, PAT-UAT-001, DOC-UAT-001 |
+| Transport | TRN-UAT-006,007,009,012..019; ADM-UAT-017..021 |
+| Doctor | DOC-UAT-002..005,008..011 |
+| Admin queues | ADM-UAT-003..008,013..014 |
+| Patient/Provider | PAT-UAT-002..019, PRV-UAT-002..012 |
+| CI escalation | Node build, Postgres E2E, 4 Flutter applications, deployment contract |
+
+No authenticated current-release UAT was performed during this Forgejo CI bootstrap. Store new UAT evidence separately; never overwrite historical records or mark pending pages PASS.
+
+## Safe order
+
+1. Preserve lightweight canaries and current deploy.
+2. Gate heavy PR/main fan-out before opening a PR.
+3. Capture authenticated regression evidence per affected domain with exact release SHA.
+4. Only after green review promote PR and schedule explicit V4-only deployment.
+5. Audit and later retire disconnected V4 runner ID 9 after confirming unused.
