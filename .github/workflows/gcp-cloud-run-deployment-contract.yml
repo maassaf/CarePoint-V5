@@ -32,7 +32,7 @@ env:
 
 jobs:
   contract:
-    if: ${{ (github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'ci-full') && github.event.pull_request.head.repo.full_name == github.repository)) }}
+    if: ${{ (github.event_name != 'push' || github.ref != 'refs/heads/main' || contains(github.event.head_commit.message, '[ci-full]')) && ((github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'ci-full') && github.event.pull_request.head.repo.full_name == github.repository))) }}
     name: G5c Cloud Run deployment evidence contract
     runs-on: ubuntu-24.04
     steps:

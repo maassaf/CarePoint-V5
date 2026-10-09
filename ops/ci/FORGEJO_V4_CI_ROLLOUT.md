@@ -61,3 +61,13 @@ All **34 existing pull-request workflows / 41 jobs** have received a PR-only fai
 - The `ci-full` label should only be applied to **reviewed and trusted in-repository PRs**. The current runner has access to the Docker socket; don't run code from untrusted forks.
 
 **Remaining important block before merge:** 23 legacy workflows still trigger on pushes to `main`. A merge can therefore create heavy work despite the PR opt-in. Establish separate controlled main-push promotion gating (or isolated runner capacity) before merging. Do not interpret green lightweight CI as completed authenticated UAT or full E2E.
+
+## 2026-10-09 — controlled main-push fanout
+
+The **23 legacy workflows that execute on pushes to `main` (26 jobs)** also now have a fail-closed opt-in guard. They run when a trusted merge/push commit message explicitly contains `[ci-full]`; without this marker, their legacy jobs skip. Existing PR opt-in, scheduled and manual workflows, original job steps, matrix definitions and non-main push behavior remain intact.
+
+The read-only `Forgejo CarePoint V4 Lightweight Gates` is configured to run on every `main` push as the default required baseline (plus trusted same-repository PRs and the CI bootstrap branch). A marker-free main push therefore still receives repository-security, npm lockfile and UAT evidence-contract checks. Full builds and end-to-end suites remain available by explicit trusted marker or labelled PR.
+
+The policy manifest and `.ci/forgejo-pr-gate-contract.mjs` now check **34 PR / 41 jobs plus 23 main-push / 26 jobs**, preserving all original workflow content by SHA-256 reconstruction. Positive and deliberate-tamper tests pass. Forgejo schema validation: **44/44**.
+
+The push-to-main conditions are validated structurally but will not be exercised against actual `main` before a reviewed promotion; until then do not claim main branch activation is production-proven. Keep `main` and V3/V4 deployed releases unchanged in this bootstrap phase.

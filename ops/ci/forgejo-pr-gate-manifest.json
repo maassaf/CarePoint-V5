@@ -290,5 +290,82 @@
       "originalIfJobs": [],
       "originalIfLines": {}
     }
+  },
+  "mainPushOptIn": {
+    "marker": "[ci-full]",
+    "workflows": {
+      "ci.yml": [
+        "node",
+        "flutter"
+      ],
+      "external-evidence-intake-preflight.yml": [
+        "intake-preflight"
+      ],
+      "external-integration-contract.yml": [
+        "contract"
+      ],
+      "gcp-admin-cloud-run-deployment-contract.yml": [
+        "contract"
+      ],
+      "gcp-artifact-registry-promotion-contract.yml": [
+        "contract"
+      ],
+      "gcp-cloud-run-deployment-contract.yml": [
+        "contract"
+      ],
+      "gcp-cloud-sql-pitr-rehearsal-contract.yml": [
+        "contract"
+      ],
+      "gcp-cloud-storage-recovery-contract.yml": [
+        "contract"
+      ],
+      "gcp-continuity-bundle-contract.yml": [
+        "contract"
+      ],
+      "gcp-final-acceptance-contract.yml": [
+        "contract"
+      ],
+      "gcp-immutable-deployment-bundle-contract.yml": [
+        "contract"
+      ],
+      "gcp-immutable-rc-freeze-contract.yml": [
+        "contract"
+      ],
+      "gcp-memorystore-failover-rehearsal-contract.yml": [
+        "validate"
+      ],
+      "market-readiness-evidence-contract.yml": [
+        "contract"
+      ],
+      "mobile-native-compatibility.yml": [
+        "android",
+        "ios"
+      ],
+      "mobile-release-evidence-contract.yml": [
+        "contract"
+      ],
+      "performance-harness-contract.yml": [
+        "contract"
+      ],
+      "postgres-recovery.yml": [
+        "recovery-drill"
+      ],
+      "production-infrastructure-contract.yml": [
+        "contract"
+      ],
+      "promotion-policy-evidence-contract.yml": [
+        "contract"
+      ],
+      "resilience-rehearsal-contract.yml": [
+        "contract"
+      ],
+      "security-analysis.yml": [
+        "repository-security-gate",
+        "codeql"
+      ],
+      "uat-evidence-contract.yml": [
+        "contract"
+      ]
+    }
   }
 }

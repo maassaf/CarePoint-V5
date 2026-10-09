@@ -59,3 +59,29 @@ for (const name of names) {
 }
 if (jobs !== 41) throw new Error('Expected 41 guarded jobs');
 console.log('Forgejo V4 opt-in PR fanout policy passed: 34 workflows and 41 jobs; all original jobs retained');
+const mainPush = manifest.mainPushOptIn;
+if (!mainPush || mainPush.marker !== '[ci-full]') throw new Error('Missing main-push authorization marker');
+const mainNames = Object.keys(mainPush.workflows).sort();
+if (mainNames.length !== 23) throw new Error('Expected 23 main-push workflows');
+let mainJobs = 0;
+for (const name of mainNames) {
+  const text = readFileSync(resolve('.github/workflows', name), 'utf8');
+  const jobsStart = text.indexOf('\njobs:\n');
+  if (jobsStart < 0) throw new Error(name + ': missing jobs');
+  const body = text.slice(jobsStart);
+  const headers = [...body.matchAll(/^  ([a-zA-Z0-9_-]+):\s*$/gm)];
+  if (JSON.stringify(headers.map(x => x[1]).sort()) !== JSON.stringify([...mainPush.workflows[name]].sort())) {
+    throw new Error(name + ': main-push job inventory changed');
+  }
+  for (let i=0; i<headers.length; i++) {
+    const chunk = body.slice(headers[i].index, i+1<headers.length?headers[i+1].index:undefined);
+    const cond = chunk.match(/^    if:\s*(.+)$/m)?.[1] || '';
+    if (!cond.includes("github.ref != 'refs/heads/main'") ||
+        !cond.includes("contains(github.event.head_commit.message, '[ci-full]')")) {
+      throw new Error(name + '/' + headers[i][1] + ': full main-push opt-in missing');
+    }
+    mainJobs++;
+  }
+}
+if (mainJobs !== 26) throw new Error('Expected 26 gated main-push jobs');
+console.log('Forgejo V4 opt-in main-push policy passed: 23 workflows and 26 jobs');

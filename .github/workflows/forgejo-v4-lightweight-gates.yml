@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [ci/forgejo-v4-bootstrap-20261009]
+    branches: [main, ci/forgejo-v4-bootstrap-20261009]
 
 permissions:
   contents: read
