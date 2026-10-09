@@ -1,0 +1,23 @@
+name: CarePoint V4 Forgejo Runner Routing Probe
+
+on:
+  push:
+    branches: [ci/forgejo-v4-bootstrap-20261009]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  route-probe:
+    name: Evaluate Forgejo dynamic runs-on (Linux only)
+    runs-on: ${{ github.event_name == 'push' && 'ubuntu-24.04' || 'macos-15' }}
+    timeout-minutes: 2
+    steps:
+      - name: Assert selection and environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${RUNNER_OS:-}" = "Linux"
+          test "${FORGEJO_REPOSITORY:-}" = "netctc/CarePoint-V4"
+          printf 'Dynamic runner route selected Linux as expected\n'
