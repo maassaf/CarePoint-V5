@@ -21,8 +21,8 @@ jobs:
           test "${FORGEJO_REPOSITORY:-}" = "netctc/CarePoint-V4"
           test -n "${FORGEJO_SHA:-}"
           case "${FORGEJO_SERVER_URL:-}" in
-            *forgejo.167.86.92.207.nip.io*) ;;
-            *) echo "Unexpected repository server" >&2; exit 1 ;;
+            http://forgejo-primary-server:3000|http://forgejo-primary-server:3000/|https://forgejo.167.86.92.207.nip.io|https://forgejo.167.86.92.207.nip.io/) ;;
+            *) echo "Unexpected Forgejo server endpoint" >&2; exit 1 ;;
           esac
           echo "Forgejo repository provenance OK"
       - name: Checkout from Forgejo Actions registry
