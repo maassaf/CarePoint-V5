@@ -1,0 +1,44 @@
+name: Forgejo CarePoint V4 Runner Bootstrap
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci/forgejo-v4-bootstrap-20261009]
+
+permissions:
+  contents: read
+
+jobs:
+  forgejo-bootstrap:
+    name: Forgejo provenance and read-only checkout
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Assert expected Forgejo repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${FORGEJO_REPOSITORY:-}" = "netctc/CarePoint-V4"
+          test -n "${FORGEJO_SHA:-}"
+          case "${FORGEJO_SERVER_URL:-}" in
+            *forgejo.167.86.92.207.nip.io*) ;;
+            *) echo "Unexpected repository server" >&2; exit 1 ;;
+          esac
+          echo "Forgejo repository provenance OK"
+      - name: Checkout from Forgejo Actions registry
+        uses: https://data.forgejo.org/actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Confirm checked-out commit and V4 layout
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$FORGEJO_SHA"
+          test -f ops/test-v4/compose.yaml
+          test -f ops/test-v4/UAT_PAGE_BY_PAGE.md
+          test -f services/api/package.json
+          if git remote -v | grep -qi 'github.com'; then
+            echo "GitHub remote detected in Forgejo checkout" >&2
+            exit 1
+          fi
+          echo "Forgejo checkout and V4 structure OK"
