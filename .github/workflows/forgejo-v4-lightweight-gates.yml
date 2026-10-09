@@ -53,7 +53,20 @@ jobs:
             v2-transport-phase5 \
             v2-transport-phase17 \
             v2-transport-phase29 \
-            v2-transport-phase30; do
+            v2-transport-phase30 \
+            v2-admin-provider-administration \
+            v2-admin-b6-operations \
+            v2-break-glass-surfaces \
+            v2-transport-phase6 \
+            v2-transport-phase8 \
+            v2-transport-phase9 \
+            v2-transport-phase10 \
+            v2-transport-phase14 \
+            v2-transport-phase16 \
+            v2-transport-phase20 \
+            v2-transport-phase21 \
+            v2-transport-phase25 \
+            v2-transport-phase28; do
             echo "::group::${contract}"
             node "services/api/scripts/${contract}-smoke.mjs"
             echo "::endgroup::"
