@@ -1,0 +1,42 @@
+name: CarePoint V4 Forgejo Lightweight Gates
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci/forgejo-v4-bootstrap-20261009]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v4-lightweight-${{ forgejo.sha || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  v4-lightweight:
+    name: Security, lockfile and UAT evidence contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact Forgejo commit
+        uses: https://data.forgejo.org/actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify provenance and runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${FORGEJO_REPOSITORY:-}" = "netctc/CarePoint-V4"
+          test -n "${FORGEJO_SHA:-}"
+          test "$(git rev-parse HEAD)" = "$FORGEJO_SHA"
+          node --version
+      - name: Repository security scanner self-test
+        run: node .ci/repository-security-scan.mjs --self-test
+      - name: Tracked repository security scan
+        run: node .ci/repository-security-scan.mjs
+      - name: Lockfile dependency integrity
+        run: node .ci/verify-npm-lock.mjs
+      - name: UAT contract fail-closed self-test
+        run: node .ci/release-uat-evidence-contract.mjs --self-test
+      - name: UAT evidence template validation only (not a live signoff)
+        run: node .ci/release-uat-evidence-contract.mjs --validate-template ops/release-1/uat-evidence.example.json

@@ -30,3 +30,12 @@ Acceptance:
 6. All existing V3/V4 HTTP health checks remain 200.
 
 The smoke workflow is intentionally in `.github/workflows`: creating `.forgejo/workflows` would take precedence and could mask the repository's existing workflows in Forgejo.
+
+## 2026-10-09 — lightweight Forgejo CI and UAT lineage
+
+- New manual + narrow-branch workflow: `.github/workflows/forgejo-v4-lightweight-gates.yml`. This uses the Forgejo runner's existing Node.js runtime, a Forgejo-native checkout action and read-only local contract scripts. No npm installation, database, external provider, remote deployment or change to container ports.
+- Offline preflight on the VPS passed the tracked repository security scan (1,766 tracked text files), canonical npm dependency graph verification (489 packages) and the fail-closed UAT contract self-test.
+- The immutable V4 UAT ledger lives outside the Git checkout at `/opt/carepoint-v4/uat-ledger`, verified by `sha256sum -c UAT_PAGE_BY_PAGE.sha256`. It contains **90 PASS rows**: 6 environment/identity checks plus **84 functional page/flow checks**, matching the summary of 84/84 functional UAT.
+- Important release distinction: that historical UAT named runtime SHA `901d9355d40ab7467a6467c0fae515a1f6db473a`; the runtime symlink currently points to `d312f4daadabc20edd412410f4df5ff874801b65`. The earlier UAT must **not** be interpreted as fresh page-by-page acceptance of the current release. Perform targeted regression (at minimum authentication and affected functional areas) before closing current-release acceptance.
+- Avoid copying the live ledger's sensitive fixture/identity evidence into CI logs or version control. The lightweight workflow validates evidence contracts using synthetic/non-approved templates only.
+- Existing 42 workflows are not broadly enabled for every bootstrap branch; keep heavyweight build/integration/deployment workflows gated until validated with isolated execution resources and explicit deployment approvals.
