@@ -1,0 +1,61 @@
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { resolve } from 'node:path';
+
+const manifest = JSON.parse(readFileSync('ops/ci/forgejo-pr-gate-manifest.json', 'utf8'));
+if (manifest.schema !== 'carepoint-v4.pr-gate/v1') throw new Error('Unknown PR gate manifest');
+const names = Object.keys(manifest.workflows).sort();
+if (names.length !== 34) throw new Error('Expected 34 legacy workflows');
+const gate = "(contains(github.event.pull_request.labels.*.name, 'ci-full') && github.event.pull_request.head.repo.full_name == github.repository)";
+let jobs = 0;
+for (const name of names) {
+  const text = readFileSync(resolve('.github/workflows', name), 'utf8');
+  const onStart = text.indexOf('\non:\n');
+  const jobsStart = text.indexOf('\njobs:\n');
+  if (onStart < 0 || jobsStart < onStart) throw new Error(name + ': missing sections');
+  const on = text.slice(onStart, jobsStart);
+  if (!/^\s{2}pull_request:\s*$/m.test(on)) throw new Error(name + ': PR event missing');
+  if (!/^\s{4}types: \[opened, synchronize, reopened, labeled\]$/m.test(on)) throw new Error(name + ': label trigger missing');
+  const body = text.slice(jobsStart + '\njobs:\n'.length);
+  const headers = [...body.matchAll(/^  ([a-zA-Z0-9_-]+):\s*$/gm)];
+  const seen = headers.map(x => x[1]).sort();
+  const expected = [...manifest.workflows[name].jobIds].sort();
+  if (JSON.stringify(seen) !== JSON.stringify(expected)) throw new Error(name + ': original job inventory changed');
+  for (let i=0;i<headers.length;i++) {
+    const chunk = body.slice(headers[i].index, i+1<headers.length?headers[i+1].index:undefined);
+    const line = chunk.match(/^    if:\s*(.+)$/m)?.[1];
+    if (!line || !line.includes(gate) || !line.includes("github.event_name != 'pull_request'")) {
+      throw new Error(name + '/' + headers[i][1] + ': opt-in and same-repo guard missing');
+    }
+    if (manifest.workflows[name].originalIfJobs.includes(headers[i][1]) && !line.includes(' && (')) {
+      throw new Error(name + '/' + headers[i][1] + ': original condition not retained');
+    }
+    jobs++;
+  }
+
+  // Reconstruct the exact pre-migration workflow; even a removed step must fail CI.
+  const restored = [];
+  let insideJobs = false;
+  let jobId = '';
+  const originalIfLines = manifest.workflows[name].originalIfLines;
+  for (const line of text.match(/[^\n]*\n|[^\n]+$/g) || []) {
+    if (line === '    types: [opened, synchronize, reopened, labeled]\n') continue;
+    if (line === 'jobs:\n') insideJobs = true;
+    if (insideJobs) {
+      const header = line.match(/^  ([a-zA-Z0-9_-]+):\s*\n$/);
+      if (header) jobId = header[1];
+      if (jobId && line.startsWith('    if: ') &&
+          line.includes("contains(github.event.pull_request.labels.*.name, 'ci-full')")) {
+        if (Object.hasOwn(originalIfLines, jobId)) restored.push(originalIfLines[jobId] + '\n');
+        continue;
+      }
+    }
+    restored.push(line);
+  }
+  const sha256 = createHash('sha256').update(restored.join('')).digest('hex');
+  if (sha256 !== manifest.workflows[name].sha256) {
+    throw new Error(name + ': unguarded baseline content changed (steps or functionality missing)');
+  }
+}
+if (jobs !== 41) throw new Error('Expected 41 guarded jobs');
+console.log('Forgejo V4 opt-in PR fanout policy passed: 34 workflows and 41 jobs; all original jobs retained');

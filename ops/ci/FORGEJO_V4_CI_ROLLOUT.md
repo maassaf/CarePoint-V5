@@ -47,3 +47,17 @@ No authenticated current-release UAT was performed during this Forgejo CI bootst
 3. Capture authenticated regression evidence per affected domain with exact release SHA.
 4. Only after green review promote PR and schedule explicit V4-only deployment.
 5. Audit and later retire disconnected V4 runner ID 9 after confirming unused.
+
+## 2026-10-09 — staged legacy PR fanout guard
+
+All **34 existing pull-request workflows / 41 jobs** have received a PR-only fail-closed job condition:
+
+- `push`, `workflow_dispatch`, `schedule` and other pre-existing event behavior remain unchanged.
+- On a PR, jobs run only if an authorized maintainer applies the exact **`ci-full`** label **and** the PR head belongs to the same repository (`netctc/CarePoint-V4`).
+- Existing PR branch filters are preserved, and the `labeled` event was added alongside `opened`, `synchronize`, `reopened` so applying `ci-full` can start the explicit full suite.
+- PRs without that label still create workflow events, but their **legacy jobs skip**. A separate lightweight policy/security/lock/UAT-contract workflow can run for trusted in-repository PRs.
+- The new `.ci/forgejo-pr-gate-contract.mjs` protects the entire original workflow content with a SHA-256 inventory stored in `ops/ci/forgejo-pr-gate-manifest.json`. Its positive test and a deliberate mutation negative test both passed.
+- All **44 workflows** passed Forgejo Runner schema validation after gating (42 baseline + 2 canaries).
+- The `ci-full` label should only be applied to **reviewed and trusted in-repository PRs**. The current runner has access to the Docker socket; don't run code from untrusted forks.
+
+**Remaining important block before merge:** 23 legacy workflows still trigger on pushes to `main`. A merge can therefore create heavy work despite the PR opt-in. Establish separate controlled main-push promotion gating (or isolated runner capacity) before merging. Do not interpret green lightweight CI as completed authenticated UAT or full E2E.

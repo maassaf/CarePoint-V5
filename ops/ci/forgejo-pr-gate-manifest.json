@@ -1,0 +1,294 @@
+{
+  "schema": "carepoint-v4.pr-gate/v1",
+  "baselineSha": "c0cbd542882038e17be2cd075f92df1b515450a2",
+  "optInLabel": "ci-full",
+  "workflows": {
+    "availability-journeys-postgres.yml": {
+      "sha256": "dc25c964eb500268f0c7e85761100263461da00075bd3b2217e4daf024b25204",
+      "jobIds": [
+        "postgres-acceptance"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "ci.yml": {
+      "sha256": "1b1f29fd8bef10d7f3cbb3f9168f3eda9fae573fc304da8dd86b2839babdb12b",
+      "jobIds": [
+        "node",
+        "flutter"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "deployment-rehearsal-contract.yml": {
+      "sha256": "de5d76e29074751f66e12e4489549b645ee102525bc16a0005b6f93a9225e5dd",
+      "jobIds": [
+        "contract"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "external-evidence-intake-preflight.yml": {
+      "sha256": "d6b7cdb57e0ab3af69b0ffbd3c65e161e2990d241fc83ae751eaded03ff7cc24",
+      "jobIds": [
+        "intake-preflight"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "external-integration-contract.yml": {
+      "sha256": "373f11ab85a06ad79c6beaaffb324c4e3aa5a4bf9b248569611145937bf941e5",
+      "jobIds": [
+        "contract"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "gcp-admin-cloud-run-deployment-contract.yml": {
+      "sha256": "b53a0687c32a541430eb9ebe55d94d2879a862c52c9ff2a7ad7aad255f9f72e3",
+      "jobIds": [
+        "contract"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "gcp-artifact-registry-promotion-contract.yml": {
+      "sha256": "b7e0e6a4b153259133ce4b91784d9f79e600170eef2ebbda91511063bc3992b3",
+      "jobIds": [
+        "contract"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "gcp-cloud-run-deployment-contract.yml": {
+      "sha256": "85636295c439fa4d0c93461cc7cb59bcc743c115a05b6b29830cb77a16a0b0a0",
+      "jobIds": [
+        "contract"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "gcp-cloud-sql-pitr-rehearsal-contract.yml": {
+      "sha256": "3b47292391ab7af82e2091691aa333ac6cc0dafc2c2f7e38ae90d36f33aacccd",
+      "jobIds": [
+        "contract"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "gcp-cloud-storage-recovery-contract.yml": {
+      "sha256": "8c66319c04693aca0f55028cc642dc172a7280bf3f94e6ce1aff23da3cc74b6a",
+      "jobIds": [
+        "contract"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "gcp-continuity-bundle-contract.yml": {
+      "sha256": "363b83f9931fc289b69d8dee76299ce62f8270157c5a541edbbfe834f71ccffe",
+      "jobIds": [
+        "contract"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "gcp-final-acceptance-contract.yml": {
+      "sha256": "60d24eb8ceb20d1770c762f69da936882cb3310ba9b48ec76c928262be2fe538",
+      "jobIds": [
+        "contract"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "gcp-immutable-deployment-bundle-contract.yml": {
+      "sha256": "4d9639dfdf8b99f919fbb6e597ef08b9304d6180ec3484938574a596099f6c61",
+      "jobIds": [
+        "contract"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "gcp-immutable-rc-freeze-contract.yml": {
+      "sha256": "6f5938221bc51d030b54425d0ae6c58e4921ddd29742811915244a67d75c845e",
+      "jobIds": [
+        "contract"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "gcp-memorystore-failover-rehearsal-contract.yml": {
+      "sha256": "a4b288e3faa6d0a9a9caf0f9b43907548ec142e69da7419a7cab790d4ff8f79e",
+      "jobIds": [
+        "validate"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "integrated-test-version.yml": {
+      "sha256": "7f61834012a70edb3a63145b61164fd0c28f60295e63bbd1160f7b092513cd40",
+      "jobIds": [
+        "contract",
+        "bundle"
+      ],
+      "originalIfJobs": [
+        "bundle"
+      ],
+      "originalIfLines": {
+        "bundle": "    if: github.event_name == 'workflow_dispatch'"
+      }
+    },
+    "market-readiness-evidence-contract.yml": {
+      "sha256": "27e5500161796d4a5acb48933eb2dadba1871fc5e91f48b820096634ce43a42b",
+      "jobIds": [
+        "contract"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "mobile-native-compatibility.yml": {
+      "sha256": "cf947810d48201097d3d6840a87efdfbd9a48b8106fe92934e789e8fcc7e7828",
+      "jobIds": [
+        "android",
+        "ios"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "mobile-release-evidence-contract.yml": {
+      "sha256": "dc4525cff4f7d90b50798f3cf625b615800e1c253c93abcafe0be3cfe25b80e2",
+      "jobIds": [
+        "contract"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "patient-profile-postgres.yml": {
+      "sha256": "8dc918c94adc9876d8b6346454077aefa9560f11d185d0b241728b17ced55c38",
+      "jobIds": [
+        "postgres-profile-acceptance"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "performance-harness-contract.yml": {
+      "sha256": "b43755f64775d5d5732bccae288dbd5116f536a1cde36275d5362a2e2ede49e5",
+      "jobIds": [
+        "contract"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "postgres-recovery.yml": {
+      "sha256": "6546d4f5799c955025c0240fbf0742d298dae34715444a4bae6024326c186f2c",
+      "jobIds": [
+        "recovery-drill"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "production-infrastructure-contract.yml": {
+      "sha256": "da0f23d0d3b4a67dd0796693bc117cb7fb3c39eb7858cfabf977a7b879fe8b23",
+      "jobIds": [
+        "contract"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "promotion-policy-evidence-contract.yml": {
+      "sha256": "de3642cd257ec845d3aaff40ab0a4f932b42b3cdaa9c21cb77c226436fa8c9f2",
+      "jobIds": [
+        "contract"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "release-candidate-evidence.yml": {
+      "sha256": "77d088e204b6b3665cadf444736053842365a1eadefc0df17c040ce55569ceb0",
+      "jobIds": [
+        "evidence"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "release1-container-compatibility.yml": {
+      "sha256": "71a3719d6a13ebea93374b6e79252dc1ee1fb2fc29b2b97727d7769023daa3e8",
+      "jobIds": [
+        "build-containers"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "release1-immutable-containers.yml": {
+      "sha256": "40c0d1fe16b272756c958af8168825bcbf0a021ffa0ae392f1ca48d80232edaf",
+      "jobIds": [
+        "build-and-publish"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "resilience-rehearsal-contract.yml": {
+      "sha256": "d5810c06f38d9b443fa634c6e6c2bd4d54db601c979d09a1aee8c49f58096d29",
+      "jobIds": [
+        "contract"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "security-analysis.yml": {
+      "sha256": "a1894f696d97387b2b234745c6b8a03af8f07b5ceb0aaf7d66be349f1a28dc4f",
+      "jobIds": [
+        "repository-security-gate",
+        "codeql"
+      ],
+      "originalIfJobs": [
+        "codeql"
+      ],
+      "originalIfLines": {
+        "codeql": "    if: ${{ github.server_url == 'https://github.com' }}"
+      }
+    },
+    "slice10-fhir.yml": {
+      "sha256": "50e7199132669a7507721bcd99acb5cc70733a56e867f45a686fa1968c715ac8",
+      "jobIds": [
+        "fhir"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "test-version-web.yml": {
+      "sha256": "e32e06b8a2f09139ad6d1dd3b16ac81f6877230d86b0445fa1f6af44bd098da1",
+      "jobIds": [
+        "web"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "uat-evidence-contract.yml": {
+      "sha256": "b2f367cc0558a1ec8b08282efa5716afe73180e92cdec1686670802c989a03b5",
+      "jobIds": [
+        "contract"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "v2-functional-id-authority.yml": {
+      "sha256": "a9fe300904fe1c0cd6fcd367482cee623566d099c67dd46ac94db1dd0efd14b2",
+      "jobIds": [
+        "authority"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    },
+    "v4-test.yml": {
+      "sha256": "c1b9ee567762251c71708349c9657cff1617ac8af0db582dfa2e75c229b251ad",
+      "jobIds": [
+        "node-build",
+        "flutter-web",
+        "staging-contract",
+        "rich-data-runtime"
+      ],
+      "originalIfJobs": [],
+      "originalIfLines": {}
+    }
+  }
+}

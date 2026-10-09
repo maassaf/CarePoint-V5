@@ -2,6 +2,7 @@ name: Resilience Rehearsal Contract
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     branches:
       - main
       - v2/development
@@ -19,6 +20,7 @@ concurrency:
 
 jobs:
   contract:
+    if: ${{ (github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'ci-full') && github.event.pull_request.head.repo.full_name == github.repository)) }}
     name: R8 resilience rehearsal contract
     runs-on: ubuntu-24.04
     env:

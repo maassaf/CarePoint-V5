@@ -2,6 +2,7 @@ name: PostgreSQL Recovery
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     branches:
       - main
       - v2/development
@@ -21,6 +22,7 @@ concurrency:
 
 jobs:
   recovery-drill:
+    if: ${{ (github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'ci-full') && github.event.pull_request.head.repo.full_name == github.repository)) }}
     name: PostgreSQL 16 Backup Restore Drill
     runs-on: ubuntu-24.04
     services:

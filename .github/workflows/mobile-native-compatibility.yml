@@ -2,6 +2,7 @@ name: Mobile Native Compatibility
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     branches:
       - main
       - v2/development
@@ -22,6 +23,7 @@ concurrency:
 
 jobs:
   android:
+    if: ${{ (github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'ci-full') && github.event.pull_request.head.repo.full_name == github.repository)) }}
     name: Android unsigned compatibility (${{ matrix.app }})
     runs-on: ubuntu-24.04
     strategy:
@@ -120,6 +122,7 @@ jobs:
           if-no-files-found: error
 
   ios:
+    if: ${{ (github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'ci-full') && github.event.pull_request.head.repo.full_name == github.repository)) }}
     name: iOS simulator compatibility (${{ matrix.app }})
     runs-on: macos-15
     strategy:

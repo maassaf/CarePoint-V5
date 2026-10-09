@@ -2,6 +2,8 @@ name: CarePoint V4 Forgejo Lightweight Gates
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
   push:
     branches: [ci/forgejo-v4-bootstrap-20261009]
 
@@ -15,6 +17,7 @@ concurrency:
 jobs:
   v4-lightweight:
     name: Security, lockfile and UAT evidence contracts
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -30,6 +33,8 @@ jobs:
           test -n "${FORGEJO_SHA:-}"
           test "$(git rev-parse HEAD)" = "$FORGEJO_SHA"
           node --version
+      - name: Enforce explicit opt-in on legacy PR workflows
+        run: node .ci/forgejo-pr-gate-contract.mjs
       - name: Repository security scanner self-test
         run: node .ci/repository-security-scan.mjs --self-test
       - name: Tracked repository security scan

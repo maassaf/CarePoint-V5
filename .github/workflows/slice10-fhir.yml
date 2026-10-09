@@ -2,6 +2,7 @@ name: Slice 10 FHIR
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     branches:
       - main
       - v2/development
@@ -14,6 +15,7 @@ concurrency:
 
 jobs:
   fhir:
+    if: ${{ (github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'ci-full') && github.event.pull_request.head.repo.full_name == github.repository)) }}
     runs-on: ubuntu-latest
     services:
       postgres:
