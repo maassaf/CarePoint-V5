@@ -106,3 +106,18 @@ Runtime suite **9/9 PASS**:
 Together with the existing lightweight 21/21 source contracts, the branch now has **30/30 locally validated source/runtime contracts**. This is NOT a claim that the current deployed V4 runtime has been recompiled, redeployed or authenticated-UAT tested.
 
 To retain the additional coverage without heavy PR fanout, `.github/workflows/forgejo-v4-compiled-runtime-manual.yml` provides a **manual-only** reviewed-`main` CI lane. It installs locked dependencies, compiles all four workspaces in dependency order, and executes all nine runtime tests. Its static/schema validation passed; it has **not yet executed in Forgejo Actions**, pending merge and branch governance. No V3/V4 ports, data, or production deployment are affected.
+
+## 2026-10-10 — compiled pipeline verified live in Forgejo (run #357)
+
+The previously unexecuted manual compiled-runtime workflow was exercised **once in actual Forgejo Actions** on an isolated CI proof branch, without changing `main` or deploying V4:
+
+- Forgejo Actions run **#357**: **SUCCESS** (run status 1, job 631 status 1, task 494 status 1), runner ID 10, `ubuntu-24.04`.
+- Exact proof commit SHA: `b1d2914557f2cab6288d66efb68d892d7df439f6`.
+- Immutable recovery tag: `ci-proof/v4-compiled-runtime-20261010` (annotated tag resolving to that SHA, verified on Forgejo).
+- Permanent workflow in this PR remains `workflow_dispatch` **only on reviewed `main`**. The proof branch had a one-time narrow `push` trigger and narrow branch guard; YAML comparison verified that all locked dependency installation, workspace build, and nine runtime-contract commands were **byte-for-byte equivalent** across the two job definitions.
+- Compiled runtime contracts were already independently validated 9/9 PASS in a bounded isolated local build on source `e617880a`; the Forgejo proof job for the same compiled suite now has real successful scheduler/build/test status. Do not confuse this with a live deployment or full authenticated UAT.
+- A second GET-only authorization-boundary check returned **14/14 HTTP 401** across seven private clinical/admin/transport endpoints on V3 and V4, confirming anonymous requests are rejected without retrieving patient content.
+- Machine-readable evidence: `/opt/carepoint-v4/uat-ledger/evidence/V4-FORGEJO-COMPILED-CI-20261009-222221.json`.
+- After preserving the proof commit via its tag, the scratch branch can be removed. Keep the annotated tag and evidence in the ledger.
+
+**Remaining activation gate:** Forgejo repository `netctc/CarePoint-V4` still needs a `ci-full` label and a `main` protection rule with the precise lightweight status context. Do not merge PR #24 before these administrative controls are verified. The iOS suite still requires a real macOS runner, and current-release authenticated UAT is still pending.
