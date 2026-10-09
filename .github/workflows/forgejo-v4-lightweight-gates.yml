@@ -35,6 +35,8 @@ jobs:
           node --version
       - name: Enforce explicit opt-in on legacy PR workflows
         run: node .ci/forgejo-pr-gate-contract.mjs
+      - name: Validate V3/V4 read-only environment regression plan (no external requests)
+        run: node .ci/carepoint-v4-readonly-surface-smoke.mjs --self-test
       - name: Repository security scanner self-test
         run: node .ci/repository-security-scan.mjs --self-test
       - name: Tracked repository security scan

@@ -121,3 +121,15 @@ The previously unexecuted manual compiled-runtime workflow was exercised **once 
 - After preserving the proof commit via its tag, the scratch branch can be removed. Keep the annotated tag and evidence in the ledger.
 
 **Remaining activation gate:** Forgejo repository `netctc/CarePoint-V4` still needs a `ci-full` label and a `main` protection rule with the precise lightweight status context. Do not merge PR #24 before these administrative controls are verified. The iOS suite still requires a real macOS runner, and current-release authenticated UAT is still pending.
+
+## 2026-10-10 — 35/35 anonymous runtime and TLS live regression
+
+A reproducible, **GET-only** and PHI-free smoke script is now provided at `.ci/carepoint-v4-readonly-surface-smoke.mjs`. It verifies a strictly allowlisted **35-check matrix**: four API health/ready probes (V3/V4), ten portal-entry probes (including three explicit HTTP 307 redirects to the Admin login route), fourteen HTTP 401 anonymous-denial checks covering seven private clinical/transport/admin API routes per environment, and seven HTTPS V4 public surfaces with TLS verification.
+
+Live VPS execution: **35/35 PASS** with audit evidence `/opt/carepoint-v4/uat-ledger/evidence/V4-35-READONLY-LIVE-CHECKS-20261010-VERIFIED.json`.
+
+The initial provisional result exposed a legitimate `307 Location: /login?next=%2F` redirect on the three Admin entry probes; the contract now requires exactly that safe destination rather than treating an unauthenticated Admin redirect as HTTP 200. A further provisional attempt caught an optional-field assertion bug in the new smoke harness; the final 35/35 success is stored separately without overwriting either provisional report. These harness corrections do not alter the V3/V4 deployments.
+
+The lightweight Forgejo CI checks **only the 35-case static probe manifest** via `--self-test`; it does not reach the VPS from a CI worker or substitute for current-release authenticated UAT. The live probe must run explicitly from the VPS with a new evidence file path. No clinical information is queried beyond status codes on anonymous requests.
+
+**Administrative gate still pending:** The repo has one owner and zero collaborators. Imposing one required third-party review approval before a second reviewer is available could lock out merges. The `ci-full` label and protected-`main` rule must be set using the supported Forgejo UI/API with suitable authorization; avoid direct DB edits. A failed privileged setup attempt was verified to leave no label, rule, or temporary Forgejo token.
