@@ -41,6 +41,23 @@ jobs:
         run: node .ci/repository-security-scan.mjs
       - name: Lockfile dependency integrity
         run: node .ci/verify-npm-lock.mjs
+      - name: Run admin, synthetic-data, clinical-history and transport regression contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for contract in \
+            v2-admin-queue-patient-admin \
+            v2-rich-test-data-contract \
+            v2-patient-clinical-history-ui \
+            v2-transport-provider-split \
+            v2-transport-phase5 \
+            v2-transport-phase17 \
+            v2-transport-phase29 \
+            v2-transport-phase30; do
+            echo "::group::${contract}"
+            node "services/api/scripts/${contract}-smoke.mjs"
+            echo "::endgroup::"
+          done
       - name: UAT contract fail-closed self-test
         run: node .ci/release-uat-evidence-contract.mjs --self-test
       - name: UAT evidence template validation only (not a live signoff)

@@ -79,3 +79,9 @@ PR #24 revealed four pending iOS matrix jobs requiring an unavailable **macos-15
 **Resolution staged:** the exact original `ios` job (all four apps, Xcode version, build steps and artifact evidence) has been relocated unchanged into `.github/workflows/mobile-ios-compatibility.yml`, which uses **manual dispatch only** and retains `macos-15`. The original `mobile-native-compatibility.yml` retains the Android build lane with its existing PR/main opt-in controls. The migration is verified by a SHA-256 check of the original iOS job body in `.ci/forgejo-pr-gate-contract.mjs`. Nothing has been omitted, and no iOS build is claimed until a real Mac runner is connected and the separate manual workflow is dispatched.
 
 After isolation, **34 PR workflows contain 40 guarded jobs; 23 main-push workflows contain 25 guarded jobs.** PR validation must confirm no hanging macOS job remains. A real iOS release validation still needs an authorized macOS runner.
+
+## 2026-10-09 — functional contract coverage in lightweight CI
+
+The same required lightweight status context now also executes eight **read-only source contracts**, using the existing runner Node runtime without npm install, external service access, SQL writes or Docker builds: `v2-admin-queue-patient-admin`, `v2-rich-test-data-contract`, `v2-patient-clinical-history-ui`, `v2-transport-provider-split`, `v2-transport-phase5`, `v2-transport-phase17`, `v2-transport-phase29` and `v2-transport-phase30`.
+
+All 8 passed in an isolated local Node.js 22 container (`--network none`, 1 GiB RAM, 1 CPU, read-only repository mount). Their Forgejo CI status is separate and must be checked after publishing. These tests validate implementation contracts rather than exercising a real authenticated user flow or transport database transactions, and do not replace E2E/UAT.
