@@ -1,0 +1,60 @@
+name: CarePoint V4 Compiled Runtime Contracts (Manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v4-compiled-runtime-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  compiled-runtime:
+    name: Nine compiled clinical and provider contracts
+    if: ${{ github.ref == 'refs/heads/main' && github.repository == 'netctc/CarePoint-V4' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout reviewed Forgejo main commit
+        uses: https://data.forgejo.org/actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Assert repository, branch and exact SHA
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${FORGEJO_REPOSITORY:-}" = "netctc/CarePoint-V4"
+          test "${FORGEJO_REF:-}" = "refs/heads/main"
+          test -n "${FORGEJO_SHA:-}"
+          test "$(git rev-parse HEAD)" = "$FORGEJO_SHA"
+          node -e 'const n=Number(process.versions.node.split(".")[0]); if(n<22||n>=25) process.exit(1)'
+      - name: Resolve locked dependencies without package lifecycle scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund --progress=false
+      - name: Compile workspace dependencies in dependency order
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm --workspace @carepoint/contracts run build
+          npm --workspace @carepoint/identity run build
+          npm --workspace @carepoint/security run build
+          npm --workspace @carepoint/api run build
+      - name: Execute all nine compiled runtime contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for contract in \
+            v2-clinical-profile \
+            v2-clinical-facts \
+            v2-observation-engine \
+            v2-questionnaire-engine \
+            v2-health-profile \
+            v2-doctor-snapshot \
+            v2-provider-capabilities \
+            v2-provider-category-forms \
+            v2-provider-workflow; do
+            echo "::group::${contract}"
+            node "services/api/scripts/${contract}-smoke.mjs"
+            echo "::endgroup::"
+          done

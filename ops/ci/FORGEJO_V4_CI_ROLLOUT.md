@@ -95,3 +95,14 @@ The phase 8 transport contract now checks Android permission instructions in `mo
 An additional **9 runtime contract tests** were attempted but cannot execute from an unbuilt source-only worktree because the required `services/api/dist/` modules are absent: `v2-clinical-profile`, `v2-clinical-facts`, `v2-observation-engine`, `v2-questionnaire-engine`, `v2-health-profile`, `v2-doctor-snapshot`, `v2-provider-capabilities`, `v2-provider-category-forms` and `v2-provider-workflow`. They are **BLOCKED_ON_BUILD**, not PASS, and must be executed after a pinned, resource-isolated API build; do not downgrade them to static source checks or omit the runtime validation.
 
 A repeat execution of the exact YAML functional test step from the new lightweight workflow in `node:22-bookworm-slim` returned **21/21 PASS**, YAML parse PASS and Bash syntax PASS. The running Forgejo Actions result must be observed separately after the branch update. This lane does not mutate V3/V4 clinical data or deploy source.
+
+## 2026-10-10 — compiled clinical/provider contracts unblocked in isolated workspace
+
+The nine runtime contracts previously blocked by missing `dist/` modules have now been executed against a **fresh compiled copy of branch SHA `e617880a`** in `/opt/carepoint-v4/validation/v4-dist-contracts-20261010/repo`. Package lock was used with `npm ci --ignore-scripts`, installing 456 packages; registry access was permitted **only for dependency retrieval**. The compilation and runtime tests then ran **without network** in CPU/memory-bounded containers. Builds completed in dependency order: `@carepoint/contracts` → `@carepoint/identity` → `@carepoint/security` → `@carepoint/api`. All four returned PASS.
+
+Runtime suite **9/9 PASS**:
+`v2-clinical-profile`, `v2-clinical-facts`, `v2-observation-engine`, `v2-questionnaire-engine`, `v2-health-profile`, `v2-doctor-snapshot`, `v2-provider-capabilities`, `v2-provider-category-forms`, `v2-provider-workflow`.
+
+Together with the existing lightweight 21/21 source contracts, the branch now has **30/30 locally validated source/runtime contracts**. This is NOT a claim that the current deployed V4 runtime has been recompiled, redeployed or authenticated-UAT tested.
+
+To retain the additional coverage without heavy PR fanout, `.github/workflows/forgejo-v4-compiled-runtime-manual.yml` provides a **manual-only** reviewed-`main` CI lane. It installs locked dependencies, compiles all four workspaces in dependency order, and executes all nine runtime tests. Its static/schema validation passed; it has **not yet executed in Forgejo Actions**, pending merge and branch governance. No V3/V4 ports, data, or production deployment are affected.
