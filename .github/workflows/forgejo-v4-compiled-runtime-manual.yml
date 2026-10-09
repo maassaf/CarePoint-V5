@@ -2,6 +2,8 @@ name: CarePoint V4 Compiled Runtime Contracts (Manual)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ci/v4-compiled-proof-20261010]
 
 permissions:
   contents: read
@@ -13,11 +15,11 @@ concurrency:
 jobs:
   compiled-runtime:
     name: Nine compiled clinical and provider contracts
-    if: ${{ github.ref == 'refs/heads/main' && github.repository == 'netctc/CarePoint-V4' }}
+    if: ${{ github.ref == 'refs/heads/ci/v4-compiled-proof-20261010' && github.repository == 'netctc/CarePoint-V4' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
-      - name: Checkout reviewed Forgejo main commit
+      - name: Checkout isolated Forgejo CI proof branch commit
         uses: https://data.forgejo.org/actions/checkout@v6
         with:
           persist-credentials: false
@@ -26,7 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           test "${FORGEJO_REPOSITORY:-}" = "netctc/CarePoint-V4"
-          test "${FORGEJO_REF:-}" = "refs/heads/main"
+          test "${FORGEJO_REF:-}" = "refs/heads/ci/v4-compiled-proof-20261010"
           test -n "${FORGEJO_SHA:-}"
           test "$(git rev-parse HEAD)" = "$FORGEJO_SHA"
           node -e 'const n=Number(process.versions.node.split(".")[0]); if(n<22||n>=25) process.exit(1)'
