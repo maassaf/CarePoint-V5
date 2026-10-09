@@ -71,3 +71,11 @@ The read-only `Forgejo CarePoint V4 Lightweight Gates` is configured to run on e
 The policy manifest and `.ci/forgejo-pr-gate-contract.mjs` now check **34 PR / 41 jobs plus 23 main-push / 26 jobs**, preserving all original workflow content by SHA-256 reconstruction. Positive and deliberate-tamper tests pass. Forgejo schema validation: **44/44**.
 
 The push-to-main conditions are validated structurally but will not be exercised against actual `main` before a reviewed promotion; until then do not claim main branch activation is production-proven. Keep `main` and V3/V4 deployed releases unchanged in this bootstrap phase.
+
+## 2026-10-09 — Native iOS runner isolation
+
+PR #24 revealed four pending iOS matrix jobs requiring an unavailable **macos-15** runner. Forgejo 15 accepted constant `runs-on` expressions but did not resolve `github.event_name` or `forgejo.event_name` as expected in the runner routing expression; attempting dynamic Ubuntu/macOS selection would therefore be unsafe.
+
+**Resolution staged:** the exact original `ios` job (all four apps, Xcode version, build steps and artifact evidence) has been relocated unchanged into `.github/workflows/mobile-ios-compatibility.yml`, which uses **manual dispatch only** and retains `macos-15`. The original `mobile-native-compatibility.yml` retains the Android build lane with its existing PR/main opt-in controls. The migration is verified by a SHA-256 check of the original iOS job body in `.ci/forgejo-pr-gate-contract.mjs`. Nothing has been omitted, and no iOS build is claimed until a real Mac runner is connected and the separate manual workflow is dispatched.
+
+After isolation, **34 PR workflows contain 40 guarded jobs; 23 main-push workflows contain 25 guarded jobs.** PR validation must confirm no hanging macOS job remains. A real iOS release validation still needs an authorized macOS runner.

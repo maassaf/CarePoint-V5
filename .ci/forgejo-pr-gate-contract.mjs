@@ -57,8 +57,8 @@ for (const name of names) {
     throw new Error(name + ': unguarded baseline content changed (steps or functionality missing)');
   }
 }
-if (jobs !== 41) throw new Error('Expected 41 guarded jobs');
-console.log('Forgejo V4 opt-in PR fanout policy passed: 34 workflows and 41 jobs; all original jobs retained');
+if (jobs !== 40) throw new Error('Expected 40 guarded jobs');
+console.log('Forgejo V4 opt-in PR fanout policy passed: 34 workflows and 40 jobs; Android retained, iOS preserved in manual-only Mac lane');
 const mainPush = manifest.mainPushOptIn;
 if (!mainPush || mainPush.marker !== '[ci-full]') throw new Error('Missing main-push authorization marker');
 const mainNames = Object.keys(mainPush.workflows).sort();
@@ -83,5 +83,22 @@ for (const name of mainNames) {
     mainJobs++;
   }
 }
-if (mainJobs !== 26) throw new Error('Expected 26 gated main-push jobs');
-console.log('Forgejo V4 opt-in main-push policy passed: 23 workflows and 26 jobs');
+if (mainJobs !== 25) throw new Error('Expected 25 gated main-push jobs');
+console.log('Forgejo V4 opt-in main-push policy passed: 23 workflows and 25 jobs');
+// Preserve the original iOS job byte-for-byte as a separate manual-only macOS lane.
+const migrated = manifest.workflows['mobile-native-compatibility.yml'].iosMigration;
+if (!migrated || migrated.manualWorkflow !== 'mobile-ios-compatibility.yml' ||
+    migrated.originalRunsOn !== 'macos-15') throw new Error('Missing iOS migration proof');
+const iosWorkflow = readFileSync(resolve('.github/workflows', migrated.manualWorkflow), 'utf8');
+const marker = '\n  ios:\n';
+const iosIndex = iosWorkflow.indexOf(marker);
+if (iosIndex < 0 || iosWorkflow.indexOf(marker, iosIndex + 1) !== -1) throw new Error('Missing/multiple iOS jobs');
+const iosJob = iosWorkflow.slice(iosIndex + 1);
+if (createHash('sha256').update(iosJob).digest('hex') !== migrated.movedJobSha256) {
+  throw new Error('Original iOS steps or macOS runner changed');
+}
+const preJobs = iosWorkflow.slice(0, iosIndex);
+if (!/on:\s*\n  workflow_dispatch:/m.test(preJobs) ||
+    /\n  (?:pull_request|push|schedule):/m.test(preJobs) ||
+    !iosJob.includes('    runs-on: macos-15')) throw new Error('iOS workflow is not macOS/manual-only');
+console.log('Forgejo V4 native iOS migration passed: exact original iOS job preserved, macOS-only and explicit dispatch');

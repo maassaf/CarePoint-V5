@@ -146,13 +146,18 @@
       "originalIfLines": {}
     },
     "mobile-native-compatibility.yml": {
-      "sha256": "cf947810d48201097d3d6840a87efdfbd9a48b8106fe92934e789e8fcc7e7828",
+      "sha256": "4a71baff9f3c7bfd54129ba827e51a898d9a1f04c317ec1915a9e03553438132",
       "jobIds": [
-        "android",
-        "ios"
+        "android"
       ],
       "originalIfJobs": [],
-      "originalIfLines": {}
+      "originalIfLines": {},
+      "iosMigration": {
+        "originalCompleteSha256": "cf947810d48201097d3d6840a87efdfbd9a48b8106fe92934e789e8fcc7e7828",
+        "manualWorkflow": "mobile-ios-compatibility.yml",
+        "movedJobSha256": "1b58d874a28588768cf04c29d4994e1b8f45529c410e53945b8d588ec2b391f5",
+        "originalRunsOn": "macos-15"
+      }
     },
     "mobile-release-evidence-contract.yml": {
       "sha256": "dc4525cff4f7d90b50798f3cf625b615800e1c253c93abcafe0be3cfe25b80e2",
@@ -338,8 +343,7 @@
         "contract"
       ],
       "mobile-native-compatibility.yml": [
-        "android",
-        "ios"
+        "android"
       ],
       "mobile-release-evidence-contract.yml": [
         "contract"
