@@ -35,6 +35,8 @@ jobs:
           node --version
       - name: Enforce explicit opt-in on legacy PR workflows
         run: node .ci/forgejo-pr-gate-contract.mjs
+      - name: Verify V4 deployments reject dirty, unpinned or mismatched source trees
+        run: node .ci/v4-deploy-source-preflight-contract.mjs --self-test
       - name: Verify all V4 container images receive immutable Git revision labels
         run: node .ci/v4-oci-image-revision-contract.mjs --self-test
       - name: Validate release identity guard logic (no live API calls)
