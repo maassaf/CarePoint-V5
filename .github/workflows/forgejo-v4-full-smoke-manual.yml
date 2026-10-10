@@ -2,6 +2,8 @@ name: CarePoint V4 Full Smoke Matrix (Manual)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ci/v4-full-smoke-proof-20261010]
 
 permissions:
   contents: read
@@ -13,11 +15,11 @@ concurrency:
 jobs:
   full-smoke:
     name: Complete 229-case source and compiled contract sweep
-    if: ${{ github.ref == 'refs/heads/main' && github.repository == 'netctc/CarePoint-V4' }}
+    if: ${{ github.ref == 'refs/heads/ci/v4-full-smoke-proof-20261010' && github.repository == 'netctc/CarePoint-V4' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - name: Checkout reviewed Forgejo main
+      - name: Checkout isolated one-time Forgejo CI proof
         uses: https://data.forgejo.org/actions/checkout@v6
         with:
           persist-credentials: false
@@ -26,7 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           test "${FORGEJO_REPOSITORY:-}" = "netctc/CarePoint-V4"
-          test "${FORGEJO_REF:-}" = "refs/heads/main"
+          test "${FORGEJO_REF:-}" = "refs/heads/ci/v4-full-smoke-proof-20261010"
           test -n "${FORGEJO_SHA:-}"
           test "$(git rev-parse HEAD)" = "$FORGEJO_SHA"
           node -e 'const major=Number(process.versions.node.split(".")[0]); if(major<22||major>=25) process.exit(1)'
