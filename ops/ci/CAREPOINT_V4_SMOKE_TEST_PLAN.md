@@ -70,3 +70,18 @@ Static prerequisite hints are not confirmed root causes. Each of these 44 has be
 ## Release and CI separation
 
 Run the extended source and compiled sweeps manually only after the source is reviewed in Forgejo main. The mandatory lightweight PR gate remains small, and checks the full inventory for completeness. Current release authenticated UAT is still pending; 84 historical UAT PASS refers to a different SHA. A real macOS runner is required for the original iOS suite.
+
+## 2026-10-10 — Real Forgejo 229-case CI proof and current-release UAT ledger
+
+The complete manual smoke workflow was exercised in real Forgejo Actions using a temporary branch-only trigger, without changing the permanent reviewed-main workflow.
+
+- Run #475, job #803, task #665, runner #10: ALL SUCCESS.
+- Exact proof commit: 3b3ac474c7d05545b76dc6b073d36cf188e8cb0e.
+- Annotated recovery tag: ci-proof/v4-full-smoke-229-20261010. The one-time CI branch and worktree were removed after the result and immutable tag were verified.
+- The permanent .github/workflows/forgejo-v4-full-smoke-manual.yml stays manual-only and reviewed-main-only. The proof version changed only its one-time branch trigger, provenance guard and checkout label; source tests, compiled build commands and runtime test steps were unchanged.
+- That successful job executed 115 source tests, 113 compiled tests and one Git-dependent security test: 229 PASS. The remaining 44 integration scripts are PENDING and have NOT been waived or counted as PASS.
+- Machine-readable CI evidence: /opt/carepoint-v4/uat-ledger/evidence/V4-FORGEJO-FULL-SMOKE-RUN475-20261010.json.
+
+UAT reconciliation: /opt/carepoint-v4/uat-ledger/UAT_PAGE_BY_PAGE.md contains 90 PASS rows in its historical ledger (6 environment, 22 Admin, 19 Patient, 12 Doctor, 12 Provider, 19 Transport), although an earlier report used 84/84. Neither figure certifies the deployed V4 release. A separate 90-case current-release NOT_STARTED ledger tied to release d312f4daadabc20edd412410f4df5ff874801b65 is now in /opt/carepoint-v4/uat-ledger/V4-CURRENT-RELEASE-UAT-BASELINE-20261010.json and .md. Authenticated UAT of the deployed release remains 0/90 until independently rerun. The previous 35/35 anonymous health, portal and TLS probes form separate technical evidence.
+
+No V3 or V4 deploy, clinical database, shared CI runner configuration, service ports or active containers were changed. The PR remains unmerged pending explicit authorization.
