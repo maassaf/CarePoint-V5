@@ -33,7 +33,8 @@ RUN test -n "${CAREPOINT_RELEASE_SHA}" \
       --dart-define=CAREPOINT_RELEASE_SHA=${CAREPOINT_RELEASE_SHA} \
       --dart-define=TRANSPORT_MODULE_ENABLED=${TRANSPORT_MODULE_ENABLED} \
  && mkdir -p /out \
- && cp -a build/web/. /out/
+ && cp -a build/web/. /out/ \
+ && cp /workspace/packages/mobile_core/web/browser_locale_guard.js /out/browser_locale_guard.js
 
 FROM nginx:1.27-alpine
 ARG CAREPOINT_RELEASE_SHA

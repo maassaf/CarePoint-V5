@@ -41,6 +41,8 @@ jobs:
         run: node .ci/v4-oci-image-revision-contract.mjs --self-test
       - name: Validate release identity guard logic (no live API calls)
         run: node .ci/v4-release-identity-guard.mjs --self-test
+      - name: Validate malformed browser locale fallback for four Flutter web apps
+        run: node .ci/v4-flutter-browser-locale-contract.mjs --self-test
       - name: Reject duplicate YAML keys in lightweight CI steps
         run: node .ci/v4-workflow-step-integrity.mjs --self-test
       - name: Syntax-check all 44 pending integration scripts without running them
