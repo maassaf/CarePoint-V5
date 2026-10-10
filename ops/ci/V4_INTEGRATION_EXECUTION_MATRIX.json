@@ -1,0 +1,653 @@
+{
+  "schema": "carepoint-v4.integration-44-execution-plan/v1",
+  "sourceRevision": "7cb417e8ccf8",
+  "allScriptsIncluded": true,
+  "pendingTotal": 44,
+  "status": "BLOCKED_ON_ISOLATED_API_SECRETS",
+  "tiers": {
+    "T2_ADMIN_WORKFLOWS": 8,
+    "T4_SECURITY_RATE_LIMIT": 4,
+    "T1_IDENTITY_CORE": 7,
+    "T2_CLINICAL_PROVIDER": 14,
+    "T5_RETENTION_RESET": 1,
+    "T3_EXTERNAL_MOCKS": 9,
+    "T5_COMPOSITE_RESET": 1
+  },
+  "rules": [
+    "Never run against V3 or deployed V4 database",
+    "Provision independently authorized test-only credentials",
+    "Recheck both network and database names with fail-closed fence",
+    "Use isolated DB snapshot before each side-effecting tier",
+    "Never promote results without command exit code, source SHA and redacted evidence"
+  ],
+  "cases": [
+    {
+      "file": "admin-b1-smoke.mjs",
+      "sha256": "a6fd8c2edc6e15cb4890de1843a5477ed6d75e46db4432460d52008b50cf189c",
+      "tier": "T2_ADMIN_WORKFLOWS",
+      "requiresEnvironmentVariables": [
+        "BOOTSTRAP_ADMIN_EMAIL",
+        "BOOTSTRAP_ADMIN_PASSWORD",
+        "CAREPOINT_ADMIN_URL",
+        "CAREPOINT_API_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "admin-b2-smoke.mjs",
+      "sha256": "d74ea3f0300313141c080801a5a0665aab98993042943e9a29edce85e55767fd",
+      "tier": "T2_ADMIN_WORKFLOWS",
+      "requiresEnvironmentVariables": [
+        "BOOTSTRAP_ADMIN_EMAIL",
+        "BOOTSTRAP_ADMIN_PASSWORD",
+        "CAREPOINT_ADMIN_URL",
+        "CAREPOINT_API_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "admin-b3-smoke.mjs",
+      "sha256": "3335d551197dae5d49fb01c5bc84531d8c742499ce7dc93f4ebd462c6382f297",
+      "tier": "T2_ADMIN_WORKFLOWS",
+      "requiresEnvironmentVariables": [
+        "BOOTSTRAP_ADMIN_EMAIL",
+        "BOOTSTRAP_ADMIN_PASSWORD",
+        "CAREPOINT_ADMIN_URL",
+        "CAREPOINT_API_URL",
+        "SLICE6_PATIENT_PASSWORD"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "admin-b4-smoke.mjs",
+      "sha256": "1008e89fef6bbd9f7fc48f55d62b08625d26553b07409b2b547492c2e04750a2",
+      "tier": "T2_ADMIN_WORKFLOWS",
+      "requiresEnvironmentVariables": [
+        "BOOTSTRAP_ADMIN_EMAIL",
+        "BOOTSTRAP_ADMIN_PASSWORD",
+        "CAREPOINT_ADMIN_URL",
+        "CAREPOINT_API_URL",
+        "SLICE6_PATIENT_PASSWORD"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "admin-b5-smoke.mjs",
+      "sha256": "ce40ba234fc0500e62f43e4cca395cb7b5767e1184fc11ff136f61ad57c4efb6",
+      "tier": "T2_ADMIN_WORKFLOWS",
+      "requiresEnvironmentVariables": [
+        "BOOTSTRAP_ADMIN_EMAIL",
+        "BOOTSTRAP_ADMIN_PASSWORD",
+        "CAREPOINT_ADMIN_URL",
+        "CAREPOINT_API_URL",
+        "SLICE6_PATIENT_PASSWORD"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "admin-b6-smoke.mjs",
+      "sha256": "be37a8a72c2d06e8f5d8c11031600a4624580bd6ea0a05ef8825af858b9cf2f5",
+      "tier": "T2_ADMIN_WORKFLOWS",
+      "requiresEnvironmentVariables": [
+        "BOOTSTRAP_ADMIN_EMAIL",
+        "BOOTSTRAP_ADMIN_PASSWORD",
+        "CAREPOINT_ADMIN_URL",
+        "CAREPOINT_API_URL",
+        "SLICE6_PATIENT_PASSWORD"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "admin-b7-smoke.mjs",
+      "sha256": "9711482a5ec0e0ebc2fac6a5fc4fd8c5df6bd7599442ce3bc2cbcf042fc115a8",
+      "tier": "T2_ADMIN_WORKFLOWS",
+      "requiresEnvironmentVariables": [
+        "BOOTSTRAP_ADMIN_EMAIL",
+        "BOOTSTRAP_ADMIN_PASSWORD",
+        "CAREPOINT_ADMIN_URL",
+        "CAREPOINT_API_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "admin-b8-smoke.mjs",
+      "sha256": "6d90f44077e5d4e43ada3bccdf89ed8980bf897968a33ec96dae6df08184ae8d",
+      "tier": "T2_ADMIN_WORKFLOWS",
+      "requiresEnvironmentVariables": [
+        "B8_PATIENT_PASSWORD",
+        "BOOTSTRAP_ADMIN_EMAIL",
+        "BOOTSTRAP_ADMIN_PASSWORD",
+        "CAREPOINT_ADMIN_URL",
+        "CAREPOINT_API_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "admin-b9-smoke.mjs",
+      "sha256": "4fff4d2c8851a185805eb48fca820238958b5465319f519eed636b5cf4f5da88",
+      "tier": "T4_SECURITY_RATE_LIMIT",
+      "requiresEnvironmentVariables": [
+        "BOOTSTRAP_ADMIN_EMAIL",
+        "NODE_ENV",
+        "REDIS_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": false,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "doctor-d1-smoke.mjs",
+      "sha256": "e45ce5d78e7b8239f324ff6c1efe0c0d403599074d05dd2064f673557d48d1c2",
+      "tier": "T1_IDENTITY_CORE",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_URL",
+        "SLICE6_PATIENT_PASSWORD"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "doctor-d2-smoke.mjs",
+      "sha256": "95d64c36f1f2cd4ee568eec1468d94a391b095d2092b5602a0bf4b26e0a3e379",
+      "tier": "T1_IDENTITY_CORE",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_URL",
+        "SLICE6_PATIENT_PASSWORD"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "other-provider-o1-smoke.mjs",
+      "sha256": "fdd1242248a8c734a4814c5934ae6a8a44384bb309c7f766790a55166df4c049",
+      "tier": "T1_IDENTITY_CORE",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_URL",
+        "SLICE6_PATIENT_PASSWORD"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "other-provider-o2-smoke.mjs",
+      "sha256": "29292f37365afea25ac928c798017ae836706908fd75d1feaab024e9c47a1f92",
+      "tier": "T1_IDENTITY_CORE",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_URL",
+        "SLICE6_PATIENT_PASSWORD"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "patient-p1-smoke.mjs",
+      "sha256": "071c5a7158cd4b1e3bb7a065802bdafebf03511ac0cc927b9039bfd6c5218fcb",
+      "tier": "T1_IDENTITY_CORE",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_URL",
+        "SLICE6_PATIENT_PASSWORD"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "r6-adversarial-authorization-smoke.mjs",
+      "sha256": "a6332666ba4b9d6af94afdcf0495434ecc9357a39044c726265cb958529f5343",
+      "tier": "T4_SECURITY_RATE_LIMIT",
+      "requiresEnvironmentVariables": [
+        "BOOTSTRAP_ADMIN_PASSWORD",
+        "CAREPOINT_API_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "r6-privileged-mfa-policy-smoke.mjs",
+      "sha256": "abe4e8bb55ec69b102efa08f9683fb5d396c65bb5c6ae6b7b569563eec0e45aa",
+      "tier": "T4_SECURITY_RATE_LIMIT",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_URL",
+        "CAREPOINT_MFA_POLICY_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "r9-provider-credential-validity-live-smoke.mjs",
+      "sha256": "341b79e9a530548627c19607b7dd7d27697f97603f8b5088c0ea21af34fc752d",
+      "tier": "T2_CLINICAL_PROVIDER",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "release1-appointment-reminders-smoke.mjs",
+      "sha256": "46bfab1223a2c17bc7d928340820fb16e02248cb729bbc65cbcb4ccdbad7d6b3",
+      "tier": "T2_CLINICAL_PROVIDER",
+      "requiresEnvironmentVariables": [
+        "BOOTSTRAP_ADMIN_EMAIL",
+        "BOOTSTRAP_ADMIN_PASSWORD",
+        "CAREPOINT_API_URL",
+        "SLICE6_DOCTOR_PASSWORD",
+        "SLICE6_PATIENT_PASSWORD"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "release1-data-governance-lifecycle-smoke.mjs",
+      "sha256": "dfbd8a465a6a8c5e26679e2da284edb1f306336fb2fba141253f043da252038c",
+      "tier": "T5_RETENTION_RESET",
+      "requiresEnvironmentVariables": [
+        "DATABASE_DEPLOYMENT_REGION",
+        "DATA_RESIDENCY_EVIDENCE_REFERENCE",
+        "DATA_RESIDENCY_JURISDICTION",
+        "DATA_RESIDENCY_POLICY_VERSION",
+        "DATA_RESIDENCY_REGION",
+        "DATA_RETENTION_APPROVAL_REFERENCE",
+        "DATA_RETENTION_BATCH_SIZE",
+        "DATA_RETENTION_EXECUTION_ENABLED",
+        "DATA_RETENTION_EXECUTION_MODE",
+        "DATA_RETENTION_POLICY_JSON",
+        "DOCUMENT_STORAGE_LOCAL_ROOT",
+        "DOCUMENT_STORAGE_PROVIDER",
+        "NODE_ENV",
+        "REDIS_DEPLOYMENT_REGION"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "release1-scheduling-context-smoke.mjs",
+      "sha256": "9b8105eec5b05b14b6206d885202699adf8d47fe1e51d283c08ad3c77602cf56",
+      "tier": "T2_CLINICAL_PROVIDER",
+      "requiresEnvironmentVariables": [
+        "BOOTSTRAP_ADMIN_EMAIL",
+        "BOOTSTRAP_ADMIN_PASSWORD",
+        "CAREPOINT_API_URL",
+        "SLICE6_DOCTOR_PASSWORD",
+        "SLICE6_PATIENT_PASSWORD"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "release1-web05-clinical-workspace-smoke.mjs",
+      "sha256": "2c1b7126b895c1a7f459ff0d4c2fefd6bb900c2deca0a3a9761506ae52ea1c51",
+      "tier": "T2_CLINICAL_PROVIDER",
+      "requiresEnvironmentVariables": [
+        "BOOTSTRAP_ADMIN_PASSWORD",
+        "CAREPOINT_ADMIN_URL",
+        "CAREPOINT_API_URL",
+        "SLICE6_DOCTOR_PASSWORD",
+        "SLICE6_PATIENT_PASSWORD"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice10-smoke.mjs",
+      "sha256": "d1b0d331897dd5c9b6599ea41c1855dcc6add5ef8b05fa3857c151b5e5c6b09d",
+      "tier": "T2_CLINICAL_PROVIDER",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice1010-smoke.mjs",
+      "sha256": "9f9797c56a768b03b178ca47db2d480aeef697dcde189d93ed1939774bfd75b8",
+      "tier": "T3_EXTERNAL_MOCKS",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_URL",
+        "SMART_BACKEND_PRIVATE_KEY_B64",
+        "SMART_FHIR_BASE_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice1011-smoke.mjs",
+      "sha256": "8e727e58652e77d9477e363ddc8a46f671aecc8ee40ebb592e4f98c2f0d24b35",
+      "tier": "T3_EXTERNAL_MOCKS",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_URL",
+        "SMART_BACKEND_PRIVATE_KEY_B64",
+        "SMART_FHIR_BASE_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice1012-smoke.mjs",
+      "sha256": "dcbd397862a8d99a9f6a4a0c980af7c20ac2d7f6368383e00ec75ca27b8103f7",
+      "tier": "T3_EXTERNAL_MOCKS",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_URL",
+        "SMART_BACKEND_PRIVATE_KEY_B64",
+        "SMART_FHIR_BASE_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice1013-smoke.mjs",
+      "sha256": "ded45ace7a2a613224052a92783e33919cc59cfc7de9e94888be825a51ae8f28",
+      "tier": "T3_EXTERNAL_MOCKS",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_URL",
+        "REDIS_URL",
+        "SMART_BACKEND_PRIVATE_KEY_B64",
+        "SMART_FHIR_BASE_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice103-smoke.mjs",
+      "sha256": "02b13aecd668c3966ab380d7a466a6f488f822bec2b10076c5526507b51adbc6",
+      "tier": "T2_CLINICAL_PROVIDER",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice104-smoke.mjs",
+      "sha256": "ac67d509c609f4dee6599f98a2f00a865f199418db68178af2dbb2e0c56b24a7",
+      "tier": "T2_CLINICAL_PROVIDER",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice105-smoke.mjs",
+      "sha256": "2b1f2234672c146db6316c267320a2a24b31a84f66c3f749099ed9f22962da72",
+      "tier": "T2_CLINICAL_PROVIDER",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice106-smoke.mjs",
+      "sha256": "2054e819a3fc9f1f9fec0bc63078e46ea3cb1ebd4b9d0d026c88b800659b9885",
+      "tier": "T3_EXTERNAL_MOCKS",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_URL",
+        "SMART_FHIR_BASE_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice107-smoke.mjs",
+      "sha256": "f49eee9d326b8f0f9797a41fc47fe31441e635a7f072d79b8088db3cdbbcf7b0",
+      "tier": "T3_EXTERNAL_MOCKS",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_URL",
+        "SMART_FHIR_BASE_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice108-smoke.mjs",
+      "sha256": "a482c926e9a385fb1c6e6b534696e5594256094a2f97ce1fdfae203787654be1",
+      "tier": "T3_EXTERNAL_MOCKS",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_URL",
+        "SMART_FHIR_BASE_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice109-smoke.mjs",
+      "sha256": "78429becc063de099a32ce11717433e566c3bf4f70d457ff3716e1192d7bd675",
+      "tier": "T3_EXTERNAL_MOCKS",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_URL",
+        "SMART_BACKEND_PRIVATE_KEY_B64",
+        "SMART_FHIR_BASE_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice2-smoke.mjs",
+      "sha256": "67b1bad4e6220d3307ebbe5e574db0f84d46cad50f88fe8efe30ea435423e410",
+      "tier": "T1_IDENTITY_CORE",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice3-smoke.mjs",
+      "sha256": "bddede99c36594e875fbdaa2cc3a3bdb93bbc5edc58a323662237b36fe9c7fcb",
+      "tier": "T1_IDENTITY_CORE",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_URL"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice31-smoke.mjs",
+      "sha256": "4293f3a5dc00518f4921b8fe72998082413607c7afc6bd758c6071a4b1da955c",
+      "tier": "T2_CLINICAL_PROVIDER",
+      "requiresEnvironmentVariables": [
+        "BOOTSTRAP_ADMIN_PASSWORD",
+        "CAREPOINT_API_URL",
+        "SLICE6_DOCTOR_PASSWORD",
+        "SLICE6_PATIENT_PASSWORD"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice4-smoke.mjs",
+      "sha256": "0cc555f6cf12d5daad5a0186ccf2423fc9e48f71b40b1a14e830397ebc8190d4",
+      "tier": "T2_CLINICAL_PROVIDER",
+      "requiresEnvironmentVariables": [
+        "BOOTSTRAP_ADMIN_PASSWORD",
+        "CAREPOINT_API_URL",
+        "SLICE6_DOCTOR_PASSWORD",
+        "SLICE6_PATIENT_PASSWORD"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice5-smoke.mjs",
+      "sha256": "622d6b3fe82a625f4974dc410104d33bcc7c48bb3083c29f73fffc3ab5a308dd",
+      "tier": "T5_COMPOSITE_RESET",
+      "requiresEnvironmentVariables": [],
+      "potentialDatabaseMutation": false,
+      "requiresApiOrPrisma": false,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice51-smoke.mjs",
+      "sha256": "8cc2f0f68ee6d086608a47c9e4a9518a50566cc1a082d8b2664c02bd66e36b55",
+      "tier": "T3_EXTERNAL_MOCKS",
+      "requiresEnvironmentVariables": [
+        "BOOTSTRAP_ADMIN_PASSWORD",
+        "CAREPOINT_API_URL",
+        "DICOMWEB_BASE_URL",
+        "DICOMWEB_PROVIDER",
+        "DOCUMENT_STORAGE_LOCAL_ROOT",
+        "NODE_ENV",
+        "SLICE6_DOCTOR_PASSWORD",
+        "SLICE6_PATIENT_PASSWORD"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice6-smoke.mjs",
+      "sha256": "c6deecd59afde168a7353ad954e5fd8f05c7498d44b771e668ea3ca4549dde22",
+      "tier": "T2_CLINICAL_PROVIDER",
+      "requiresEnvironmentVariables": [
+        "BOOTSTRAP_ADMIN_PASSWORD",
+        "CAREPOINT_API_URL",
+        "SLICE6_DOCTOR_PASSWORD",
+        "SLICE6_PATIENT_PASSWORD"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice62-smoke.mjs",
+      "sha256": "d9e09eae5d483f11a5a6793e77772f6ac9e472dc447037f2725681f4b6ec800f",
+      "tier": "T2_CLINICAL_PROVIDER",
+      "requiresEnvironmentVariables": [
+        "BOOTSTRAP_ADMIN_PASSWORD",
+        "CAREPOINT_API_URL",
+        "SLICE6_DOCTOR_PASSWORD",
+        "SLICE6_PATIENT_PASSWORD"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice7-smoke.mjs",
+      "sha256": "daa97f0ae679b6a69070d17ea1b5df557de298f7fcdbfe44cf5934c8459a203c",
+      "tier": "T2_CLINICAL_PROVIDER",
+      "requiresEnvironmentVariables": [
+        "BOOTSTRAP_ADMIN_PASSWORD",
+        "CAREPOINT_API_URL",
+        "SLICE6_DOCTOR_PASSWORD",
+        "SLICE6_PATIENT_PASSWORD"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice8-smoke.mjs",
+      "sha256": "91923d4109384520b0a809ae4cee335411f14cde447bb7de2832c6d96b29971a",
+      "tier": "T2_CLINICAL_PROVIDER",
+      "requiresEnvironmentVariables": [
+        "BOOTSTRAP_ADMIN_PASSWORD",
+        "CAREPOINT_API_URL",
+        "SLICE6_DOCTOR_PASSWORD",
+        "SLICE6_PATIENT_PASSWORD"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    },
+    {
+      "file": "slice9-smoke.mjs",
+      "sha256": "cf373e3ef10edbedbd26293d62124a9c4ba8c12900f4ba11f32c9bb30ffc877a",
+      "tier": "T4_SECURITY_RATE_LIMIT",
+      "requiresEnvironmentVariables": [
+        "CAREPOINT_API_BASE"
+      ],
+      "potentialDatabaseMutation": true,
+      "requiresApiOrPrisma": true,
+      "status": "BLOCKED_ISOLATED_API_NOT_READY",
+      "evidence": null
+    }
+  ]
+}

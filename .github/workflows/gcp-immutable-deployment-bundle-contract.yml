@@ -2,6 +2,7 @@ name: GCP Immutable Deployment Bundle Contract
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - ".ci/release-gcp-immutable-deployment-bundle-contract.mjs"
       - "ops/release-1/gcp-immutable-deployment-bundle.example.json"
@@ -33,6 +34,7 @@ env:
 
 jobs:
   contract:
+    if: ${{ (github.event_name != 'push' || github.ref != 'refs/heads/main' || contains(github.event.head_commit.message, '[ci-full]')) && ((github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'ci-full') && github.event.pull_request.head.repo.full_name == github.repository))) }}
     name: Validate G5 immutable deployment bundle contract
     runs-on: ubuntu-24.04
     steps:

@@ -1,0 +1,92 @@
+name: CarePoint V4 Forgejo Lightweight Gates
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, ci/forgejo-v4-bootstrap-20261009]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v4-lightweight-${{ forgejo.sha || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  v4-lightweight:
+    name: Security, lockfile and UAT evidence contracts
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact Forgejo commit
+        uses: https://data.forgejo.org/actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify provenance and runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${FORGEJO_REPOSITORY:-}" = "netctc/CarePoint-V4"
+          test -n "${FORGEJO_SHA:-}"
+          test "$(git rev-parse HEAD)" = "$FORGEJO_SHA"
+          node --version
+      - name: Enforce explicit opt-in on legacy PR workflows
+        run: node .ci/forgejo-pr-gate-contract.mjs
+      - name: Verify V4 deployments reject dirty, unpinned or mismatched source trees
+        run: node .ci/v4-deploy-source-preflight-contract.mjs --self-test
+      - name: Verify all V4 container images receive immutable Git revision labels
+        run: node .ci/v4-oci-image-revision-contract.mjs --self-test
+      - name: Validate release identity guard logic (no live API calls)
+        run: node .ci/v4-release-identity-guard.mjs --self-test
+      - name: Syntax-check all 44 pending integration scripts without running them
+        run: node .ci/v4-integration-syntax-contract.mjs --self-test
+        run: node .ci/v4-integration-matrix-contract.mjs
+      - name: Ensure integration tests cannot target active V3/V4 environments
+        run: node .ci/v4-integration-isolation-fence.mjs --self-test
+      - name: Verify all 273 smoke scripts are classified with source provenance
+        run: node .ci/v4-smoke-inventory-contract.mjs --self-test
+      - name: Validate V3/V4 read-only environment regression plan (no external requests)
+        run: node .ci/carepoint-v4-readonly-surface-smoke.mjs --self-test
+      - name: Repository security scanner self-test
+        run: node .ci/repository-security-scan.mjs --self-test
+      - name: Tracked repository security scan
+        run: node .ci/repository-security-scan.mjs
+      - name: Lockfile dependency integrity
+        run: node .ci/verify-npm-lock.mjs
+      - name: Run admin, synthetic-data, clinical-history and transport regression contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for contract in \
+            v2-admin-queue-patient-admin \
+            v2-rich-test-data-contract \
+            v2-patient-clinical-history-ui \
+            v2-transport-provider-split \
+            v2-transport-phase5 \
+            v2-transport-phase17 \
+            v2-transport-phase29 \
+            v2-transport-phase30 \
+            v2-admin-provider-administration \
+            v2-admin-b6-operations \
+            v2-break-glass-surfaces \
+            v2-transport-phase6 \
+            v2-transport-phase8 \
+            v2-transport-phase9 \
+            v2-transport-phase10 \
+            v2-transport-phase14 \
+            v2-transport-phase16 \
+            v2-transport-phase20 \
+            v2-transport-phase21 \
+            v2-transport-phase25 \
+            v2-transport-phase28; do
+            echo "::group::${contract}"
+            node "services/api/scripts/${contract}-smoke.mjs"
+            echo "::endgroup::"
+          done
+      - name: UAT contract fail-closed self-test
+        run: node .ci/release-uat-evidence-contract.mjs --self-test
+      - name: UAT evidence template validation only (not a live signoff)
+        run: node .ci/release-uat-evidence-contract.mjs --validate-template ops/release-1/uat-evidence.example.json

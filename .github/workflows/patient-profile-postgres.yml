@@ -1,6 +1,7 @@
 name: Patient Profile PostgreSQL
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     branches:
       - main
       - v2/development
@@ -14,6 +15,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   postgres-profile-acceptance:
+    if: ${{ (github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'ci-full') && github.event.pull_request.head.repo.full_name == github.repository)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:

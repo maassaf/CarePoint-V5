@@ -2,6 +2,7 @@ name: Integrated Test Version Bundle
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     branches:
       - main
       - v2/development
@@ -45,6 +46,7 @@ concurrency:
 
 jobs:
   contract:
+    if: ${{ (github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'ci-full') && github.event.pull_request.head.repo.full_name == github.repository)) }}
     name: Integrated test bundle contract
     runs-on: ubuntu-24.04
     steps:
@@ -64,7 +66,7 @@ jobs:
 
   bundle:
     name: Build integrated test version
-    if: github.event_name == 'workflow_dispatch'
+    if: ${{ (github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'ci-full') && github.event.pull_request.head.repo.full_name == github.repository)) && (github.event_name == 'workflow_dispatch') }}
     needs: contract
     runs-on: ubuntu-24.04
     permissions:

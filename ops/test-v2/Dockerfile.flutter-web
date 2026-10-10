@@ -36,6 +36,9 @@ RUN test -n "${CAREPOINT_RELEASE_SHA}" \
  && cp -a build/web/. /out/
 
 FROM nginx:1.27-alpine
+ARG CAREPOINT_RELEASE_SHA
+LABEL org.opencontainers.image.revision="${CAREPOINT_RELEASE_SHA}" \
+      org.opencontainers.image.title="CarePoint Flutter Web"
 COPY ops/test-v2/nginx/flutter-spa.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /out /usr/share/nginx/html
 EXPOSE 80

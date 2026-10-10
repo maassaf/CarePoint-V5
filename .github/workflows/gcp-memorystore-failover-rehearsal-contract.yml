@@ -2,6 +2,7 @@ name: GCP Memorystore Failover Rehearsal Contract
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - ".ci/release-gcp-memorystore-failover-rehearsal-contract.mjs"
       - ".github/workflows/gcp-memorystore-failover-rehearsal.yml"
@@ -25,6 +26,7 @@ env:
 
 jobs:
   validate:
+    if: ${{ (github.event_name != 'push' || github.ref != 'refs/heads/main' || contains(github.event.head_commit.message, '[ci-full]')) && ((github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'ci-full') && github.event.pull_request.head.repo.full_name == github.repository))) }}
     name: Validate G6b Memorystore failover recovery contract
     runs-on: ubuntu-24.04
     steps:

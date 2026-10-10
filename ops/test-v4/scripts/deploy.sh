@@ -52,12 +52,13 @@ command -v docker >/dev/null 2>&1 || { echo "ERROR: Docker is required." >&2; ex
 docker compose version >/dev/null
 
 export CAREPOINT_V4_SOURCE_DIR="${CAREPOINT_V4_SOURCE_DIR:-$ROOT_DIR}"
-[[ -d "$CAREPOINT_V4_SOURCE_DIR/.git" ]] || {
-  echo "ERROR: CAREPOINT_V4_SOURCE_DIR must point to a CarePoint-V4 Git checkout." >&2
+source_sha="$(git -C "$CAREPOINT_V4_SOURCE_DIR" rev-parse --verify HEAD 2>/dev/null)" || {
+  echo "ERROR: CAREPOINT_V4_SOURCE_DIR must point to a healthy CarePoint-V4 Git checkout." >&2
   exit 2
 }
 
-source_sha="$(git -C "$CAREPOINT_V4_SOURCE_DIR" rev-parse HEAD)"
+# Fail closed before any Docker build or migration; the installer already exports the pin.
+"$ROOT_DIR/ops/test-v4/scripts/verify-source-tree.sh" "$CAREPOINT_V4_SOURCE_DIR" "${V4_EXPECTED_SOURCE_SHA:-}"
 export V4_RELEASE_SHA="${V4_RELEASE_SHA:-$source_sha}"
 export V4_RELEASE_VERSION="${V4_RELEASE_VERSION:-entorno-v4}"
 

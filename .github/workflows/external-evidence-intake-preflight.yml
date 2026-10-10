@@ -2,6 +2,7 @@ name: External Evidence Intake Preflight
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - "ops/release-1/evidence/**"
       - "ops/release-1/final-go-live-gate-readiness-phase31.json"
@@ -31,6 +32,7 @@ concurrency:
 
 jobs:
   intake-preflight:
+    if: ${{ (github.event_name != 'push' || github.ref != 'refs/heads/main' || contains(github.event.head_commit.message, '[ci-full]')) && ((github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'ci-full') && github.event.pull_request.head.repo.full_name == github.repository))) }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out exact candidate SHA

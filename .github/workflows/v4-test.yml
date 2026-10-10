@@ -2,6 +2,7 @@ name: CarePoint V4 Validation Lane
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     branches: [main, v4/development]
   push:
     branches: [v4/development, entorno-v4]
@@ -20,6 +21,7 @@ env:
 
 jobs:
   node-build:
+    if: ${{ (github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'ci-full') && github.event.pull_request.head.repo.full_name == github.repository)) }}
     runs-on: ubuntu-24.04
     steps:
       - name: Check out exact candidate
@@ -36,6 +38,7 @@ jobs:
       - run: npm run build
 
   flutter-web:
+    if: ${{ (github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'ci-full') && github.event.pull_request.head.repo.full_name == github.repository)) }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -73,6 +76,7 @@ jobs:
           --dart-define=CAREPOINT_RELEASE_SHA=${{ env.CAREPOINT_V4_SOURCE_SHA }}
 
   staging-contract:
+    if: ${{ (github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'ci-full') && github.event.pull_request.head.repo.full_name == github.repository)) }}
     runs-on: ubuntu-24.04
     steps:
       - name: Check out exact candidate
@@ -126,6 +130,7 @@ jobs:
         run: docker compose -f ops/test-v4/compose.yaml config --no-interpolate >/dev/null
 
   rich-data-runtime:
+    if: ${{ (github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'ci-full') && github.event.pull_request.head.repo.full_name == github.repository)) }}
     runs-on: ubuntu-24.04
     services:
       postgres:

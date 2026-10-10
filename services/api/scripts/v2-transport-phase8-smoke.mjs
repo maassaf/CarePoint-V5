@@ -49,6 +49,10 @@ const nativeWorkflow = readFileSync(
   new URL("../../../.github/workflows/mobile-native-compatibility.yml", import.meta.url),
   "utf8",
 );
+const iosWorkflow = readFileSync(
+  new URL("../../../.github/workflows/mobile-ios-compatibility.yml", import.meta.url),
+  "utf8",
+);
 const adminPanel = readFileSync(
   new URL("../../../apps/admin/components/TransportFleetTelemetryPanel.tsx", import.meta.url),
   "utf8",
@@ -137,9 +141,13 @@ assert.match(providerMain, /TransportTelemetryPosition/);
 // Native validation is explicitly foreground-only and includes transport-provider on iOS.
 assert.match(nativeWorkflow, /ACCESS_FINE_LOCATION/);
 assert.match(nativeWorkflow, /ACCESS_BACKGROUND_LOCATION/);
-assert.match(nativeWorkflow, /NSLocationWhenInUseUsageDescription/);
-assert.match(nativeWorkflow, /NSLocationAlways/);
-const iosSection = nativeWorkflow.split("  ios:")[1] ?? "";
+assert.match(iosWorkflow, /NSLocationWhenInUseUsageDescription/);
+assert.match(iosWorkflow, /NSLocationAlways/);
+assert.match(iosWorkflow, /runs-on: macos-15/);
+assert.match(iosWorkflow, /workflow_dispatch:/);
+assert.doesNotMatch(iosWorkflow, /^  pull_request:/m);
+assert.doesNotMatch(iosWorkflow, /^  push:/m);
+const iosSection = iosWorkflow.split("  ios:")[1] ?? "";
 assert.match(iosSection, /app: transport-provider-mobile/);
 
 // Admin telemetry view is wired and keeps ETA distinct.
