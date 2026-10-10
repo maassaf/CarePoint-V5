@@ -41,7 +41,8 @@ jobs:
         run: node .ci/v4-oci-image-revision-contract.mjs --self-test
       - name: Validate release identity guard logic (no live API calls)
         run: node .ci/v4-release-identity-guard.mjs --self-test
-      - name: Validate 44 integration test matrix and per-script SHA-256
+      - name: Syntax-check all 44 pending integration scripts without running them
+        run: node .ci/v4-integration-syntax-contract.mjs --self-test
         run: node .ci/v4-integration-matrix-contract.mjs
       - name: Ensure integration tests cannot target active V3/V4 environments
         run: node .ci/v4-integration-isolation-fence.mjs --self-test

@@ -44,3 +44,16 @@ The mandatory lightweight gate checks both the plan's SHA integrity and the exis
 A **fresh isolated Redis** container `cpv4-uat-int-redis-20261010` was provisioned on `cpv4-uat-int-net-20261010`, with independent randomly generated test password, no published ports and restart disabled. PING/SET/GET/DEL passed. The independently configured API is still BLOCKED: Gateway's safety checks rejected test-key provisioning, so **no production V4 secrets were reused or copied**, no API container was launched and all 44 cases remain BLOCKED. The cloned PostgreSQL integrity evidence remains preserved and its container was stopped when not needed.
 
 Additional public-only browser regression: 20/20 PASS for Admin/Patient/Doctor/Provider/Transport Provider on EN/ES/FR/AR browser locale settings, with HTTP 200, no JavaScript page errors and no HTTP 5xx observed. Evidence: `/opt/carepoint-v4/uat-ledger/evidence/V4-PUBLIC-BROWSER-20-LOCALES-20261010.json`. This verifies public browser rendering only, not translations or authenticated workflows.
+
+"## 2026-10-10 — offline diagnostic triage for all 44 pending integrations
+
+Four independent Node 22 containers, network disabled, source mounted read-only, no live credentials, retried all 44 pending scripts using isolated compiled dependencies. **44/44 syntax PASS**, but **0/44 functional integration PASS**.
+
+Offline failure categories: **19 NETWORK_UNAVAILABLE**, **20 CONFIG_REQUIRED**, **5 SMART_PRIVATE_KEY_REQUIRED**. The five SMART/FHIR smoke scripts explicitly require test-only SMART_BACKEND_PRIVATE_KEY_B64; no production key was read or reused.
+
+These are diagnostic categories for disconnected offline execution, not verified root causes or proof of clinical behavior. Each script remains PENDING until approved isolated API, database, mock integrations and independent test credentials are available.
+
+Per-script evidence, source SHA-256 and four Gateway job IDs: /opt/carepoint-v4/uat-ledger/evidence/V4-INTEGRATION-44-OFFLINE-DIAGNOSTICS-20261010.json.
+
+Mandatory PR CI now performs a syntax-only integrity check of all 44 scripts via .ci/v4-integration-syntax-contract.mjs --self-test, without running integration workflows or making external requests.
+"
