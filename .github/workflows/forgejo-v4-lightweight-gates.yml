@@ -35,6 +35,8 @@ jobs:
           node --version
       - name: Enforce explicit opt-in on legacy PR workflows
         run: node .ci/forgejo-pr-gate-contract.mjs
+      - name: Verify all V4 container images receive immutable Git revision labels
+        run: node .ci/v4-oci-image-revision-contract.mjs --self-test
       - name: Validate release identity guard logic (no live API calls)
         run: node .ci/v4-release-identity-guard.mjs --self-test
       - name: Validate 44 integration test matrix and per-script SHA-256

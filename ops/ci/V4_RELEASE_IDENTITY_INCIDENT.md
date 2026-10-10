@@ -35,3 +35,21 @@ Evidence: `/opt/carepoint-v4/uat-ledger/evidence/V4-CURRENT-RELEASE-UAT-ENV-CHEC
 5. Repeat both API checks, `--check` and authenticated UAT. Only change UAT-0002 to PASS when the running image, source commit and API-reported SHA are genuinely consistent.
 
 **Do not merge PR #24 or redeploy automatically as a reaction to this discrepancy.** The CI changes can be reviewed independently. Product-level release acceptance remains incomplete.
+
+
+## 2026-10-10 — OCI image audit and Flutter provenance hardening
+
+A fresh read-only image inspection establishes the operating source distinction:
+
+- Running API OCI revision label and container CAREPOINT_RELEASE_SHA: c0cbd542882038e17be2cd075f92df1b515450a2; API health/ready report the same exact SHA.
+- Running Admin OCI revision label: c0cbd542882038e17be2cd075f92df1b515450a2.
+- Four running Flutter web images have NO OCI revision label. Their source SHA is not independently attestable from the current image metadata; creation dates are not proof of origin.
+- Active symlink /opt/carepoint-v4/current resolves to d312f4daadabc20edd412410f4df5ff874801b65, whose 1,764/1,764 tracked source blobs matched that older Git commit. It is NOT the provenance of the live API/Admin image. This is an operational release-pointer mismatch, not proof of a false API runtime SHA.
+
+Compose already passes mandatory CAREPOINT_RELEASE_SHA build arguments to all Flutter builds. We added the build argument plus OCI revision/title labels to the final nginx stage in ops/test-v2/Dockerfile.flutter-web. The offline, fail-closed .ci/v4-oci-image-revision-contract.mjs --self-test verifies all six build paths and deliberately tampered negative cases. These changes affect only FUTURE image builds. No image was rebuilt, no containers were restarted, and no deployed code or databases changed.
+
+Evidence: /opt/carepoint-v4/uat-ledger/evidence/V4-RUNTIME-OCI-PROVENANCE-20261010.json.
+
+The historical October 6 V3 protected Git SHA and all eight running V3 container identities were rechecked against a new read-only snapshot; UAT-0004 PASS. Evidence: /opt/carepoint-v4/uat-ledger/evidence/V4-UAT-0004-V3-NO-TOUCH-20261010.json. Current-release UAT: 3 PASS, 1 FAIL (release pointer coherence), 86 NOT_STARTED.
+
+Resolution requires a separately approved V4-only maintenance window. Synchronize the managed current release directory, runtime image provenance and reported runtime SHA, not just a cosmetic metadata change. Do not touch V3.
