@@ -7,7 +7,8 @@ umask 077
 #
 # The control scripts may evolve, but every deployment must name an exact application SHA.
 V4_TARGET_SHA="${V4_TARGET_SHA:-}"
-V4_REMOTE_URL="${V4_REMOTE_URL:-https://github.com/netctc/CarePoint-V4.git}"
+V4_REMOTE_URL="${V4_REMOTE_URL:-ssh://git@127.0.0.1:2222/netctc/CarePoint-V4.git}"
+V4_GIT_SSH_COMMAND="${V4_GIT_SSH_COMMAND:-ssh -i /root/.ssh/forgejo-local-ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p 2222}"
 
 CONTROL_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 V4_PARENT="/opt/carepoint-v4/app"
@@ -114,6 +115,7 @@ check_v4_ports(){
 
 V3_HEAD_BEFORE=""
 V3_CONTAINERS_BEFORE=""
+V3_RUNTIME_BEFORE=""
 V3_LISTENING_PORTS_BEFORE=""
 
 capture_v3_state(){
@@ -125,8 +127,13 @@ capture_v3_state(){
   fi
 
   V3_CONTAINERS_BEFORE="$(docker ps --filter 'name=carepoint-v3-test-' --format '{{.ID}} {{.Names}}' | sort || true)"
+  V3_RUNTIME_BEFORE="$(
+    for name in $(docker ps --filter 'name=carepoint-v3-test-' --format '{{.Names}}' | sort); do
+      docker inspect "$name" --format '{{.Id}} {{.Name}} {{.State.StartedAt}} {{.RestartCount}}'
+    done
+  )"
   if [[ -n "$V3_CONTAINERS_BEFORE" ]]; then
-    log "Captured running V3 container identities for no-touch verification."
+    log "Captured V3 container identities, start timestamps and restart counters for no-touch verification."
   else
     echo "WARNING: no running carepoint-v3-test containers detected." >&2
   fi
@@ -150,7 +157,7 @@ check_resources(){
   local available_kb
   available_kb="$(awk '/MemAvailable:/ {print $2}' /proc/meminfo)"
   if [[ -n "$available_kb" && "$available_kb" -lt 3145728 ]]; then
-    echo "WARNING: less than ~3 GiB RAM available. V3 + V4 may be unstable during parallel builds." >&2
+    echo "WARNING: less than ~3 GiB RAM available. V3 + V4 may be unstable during image builds." >&2
   fi
 
   local free_kb
@@ -158,6 +165,16 @@ check_resources(){
   if [[ -n "$free_kb" && "$free_kb" -lt 20971520 ]]; then
     echo "WARNING: less than ~20 GiB disk free. Docker builds may exhaust disk." >&2
   fi
+}
+
+check_competing_builds(){
+  local active_actions
+  active_actions="$(docker ps --format '{{.Names}}' | grep -Ec '^FORGEJO-ACTIONS-TASK-' || true)"
+  if [[ "$active_actions" -gt 0 ]]; then
+    docker ps --format '{{.Names}} {{.Status}}' | grep '^FORGEJO-ACTIONS-TASK-' >&2 || true
+    die "Forgejo Actions jobs are active. Finish CI before starting the memory-intensive V4 image build."
+  fi
+  log "No active Forgejo Actions job containers detected."
 }
 
 check_domains(){
@@ -207,7 +224,7 @@ prepare_exact_runtime(){
 
   if [[ ! -d "$V4_REPO/.git" ]]; then
     log "Cloning independent CarePoint-V4 runtime checkout into $V4_REPO"
-    git clone "$V4_REMOTE_URL" "$V4_REPO"
+    GIT_SSH_COMMAND="$V4_GIT_SSH_COMMAND" git clone "$V4_REMOTE_URL" "$V4_REPO"
   fi
 
   [[ -z "$(git -C "$V4_REPO" status --porcelain)" ]] ||
@@ -218,7 +235,7 @@ prepare_exact_runtime(){
     die "V4 runtime origin mismatch: expected $V4_REMOTE_URL, found $current_origin"
 
   log "Fetching V4 refs needed to resolve the requested application SHA."
-  git -C "$V4_REPO" fetch --prune origin
+  GIT_SSH_COMMAND="$V4_GIT_SSH_COMMAND" git -C "$V4_REPO" fetch --prune origin
   git -C "$V4_REPO" cat-file -e "${V4_TARGET_SHA}^{commit}" 2>/dev/null ||
     die "Pinned V4 commit $V4_TARGET_SHA is not present after fetch."
 
@@ -495,15 +512,26 @@ deploy_v4(){
 }
 
 configure_nginx_tls(){
-  if [[ ! -e /etc/nginx/sites-available/carepoint-v4-test ]]; then
+  local site=/etc/nginx/sites-available/carepoint-v4-test
+  local existing_tls=false
+
+  if [[ ! -e "$site" ]]; then
     nginx_site_created_by_run=true
+  elif grep -Eq 'listen[[:space:]]+443([[:space:]]+ssl)?' "$site"; then
+    existing_tls=true
+  fi
+
+  if [[ "$SKIP_TLS" == "true" && "$existing_tls" == "true" ]]; then
+    log "V4 TLS issuance skipped; preserving the existing HTTPS routing unchanged."
+    nginx -t
+    return
   fi
 
   log "Installing V4 Nginx routing in a dedicated carepoint-v4-test site."
   V4_ISSUE_TLS=false bash "$CONTROL_ROOT/ops/test-v4/scripts/install-nginx-tls.sh"
 
   if [[ "$SKIP_TLS" == "true" ]]; then
-    log "V4 TLS issuance skipped; HTTP routing is installed."
+    log "V4 TLS issuance skipped; HTTP routing is installed because no existing HTTPS site was present."
     return
   fi
 
@@ -528,10 +556,18 @@ verify_v3_unchanged(){
   fi
 
   if [[ -n "$V3_CONTAINERS_BEFORE" ]]; then
-    local containers_after
+    local containers_after runtime_after
     containers_after="$(docker ps --filter 'name=carepoint-v3-test-' --format '{{.ID}} {{.Names}}' | sort || true)"
     [[ "$containers_after" == "$V3_CONTAINERS_BEFORE" ]] ||
       die "V3 running container identities changed during V4 deployment."
+
+    runtime_after="$(
+      for name in $(docker ps --filter 'name=carepoint-v3-test-' --format '{{.Names}}' | sort); do
+        docker inspect "$name" --format '{{.Id}} {{.Name}} {{.State.StartedAt}} {{.RestartCount}}'
+      done
+    )"
+    [[ "$runtime_after" == "$V3_RUNTIME_BEFORE" ]] ||
+      die "V3 container runtime state changed during V4 deployment (restart/start timestamp drift detected)."
   fi
 
   for port in $V3_LISTENING_PORTS_BEFORE; do
@@ -589,6 +625,8 @@ main(){
     log "V4 preflight-only mode complete. No changes were made."
     exit 0
   fi
+
+  check_competing_builds
 
   [[ "$V4_TARGET_SHA" =~ ^[0-9a-f]{40}$ ]] ||
     die "Provide the exact 40-character V4 commit with --target-sha=<sha> (or V4_TARGET_SHA)."

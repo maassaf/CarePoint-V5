@@ -10,20 +10,21 @@ The application runtime is pinned to the exact validated release commit:
 
 The deployment-control scripts may evolve independently, but every deployment supplies an explicit 40-character `--target-sha`; Docker builds use an independent runtime checkout whose HEAD must equal that SHA.
 
-### Current live UAT state — 2026-10-05
+### Current live UAT state — 2026-10-07
 
-The original installer baseline remains `7ee9f624c076524cd25e743c02534fdcfea13f63`, but the live V4 UAT runtime has advanced through V4-only fixes.
+The original installer baseline remains `7ee9f624c076524cd25e743c02534fdcfea13f63`. The page-by-page UAT ledger records the currently validated live application release as `901d9355d40ab7467a6467c0fae515a1f6db473a`.
 
-- Live API/runtime image SHA: `f110b4e4a9012269c59e24387da92328b29866bb`
-- Current V4 source/control + test-data source: `689e4912924d2b4248ee6b369babbf5940f24b4d`
-- Changes after the live runtime SHA are limited to CI/test-data tooling and synthetic UAT fixture generation; no later application API module code is running in the current V4 API container.
-- Patient UAT supplemental fixtures were applied only to the V4 database. V3 remains a read-only comparison target.
+- Current integration lane: `entorno-v4`.
+- Protected V3 comparison reference: `71017fd54d853e5c9176694f3d84c576f42d019b`.
+- Forgejo on this VPS is the primary Git source for future V4 deployments.
+- GitHub remains preserved as historical/secondary evidence.
+- The installer still requires an explicit validated 40-character target SHA and never mutates V3.
 
 ## Hard isolation boundary
 
 Entorno V4 does not reuse the V3 Docker project, ports, database, Redis, volumes, network, Nginx site, secrets directory, runtime checkout or synthetic fixture email domain.
 
-The installer treats V3 as read-only evidence. It records the V3 Git HEAD and running V3 container identities before deploying V4 and compares them afterwards.
+The installer treats V3 as read-only evidence. It records the V3 Git HEAD plus running V3 container identities, start timestamps and restart counters before deploying V4 and compares them afterwards, so an OOM-driven restart is detected even when the Docker container ID is unchanged.
 
 ## Coexistence port map
 
@@ -62,6 +63,14 @@ Override `V4_PUBLIC_IP` or individual `V4_TEST_*_DOMAIN` variables before runnin
 
 No `.env` file is created.
 
+## Git source
+
+Default runtime source on the current VPS:
+
+`ssh://git@127.0.0.1:2222/netctc/CarePoint-V4.git`
+
+The default SSH command uses `/root/.ssh/forgejo-local-ed25519`. Override `V4_REMOTE_URL` and `V4_GIT_SSH_COMMAND` explicitly when deploying from another host or another trusted Forgejo endpoint. Existing runtime checkouts must be clean before their origin is reconciled; the installer refuses origin mismatches instead of silently changing them.
+
 ## First deployment
 
 From a control checkout containing `ops/test-v4`:
@@ -78,9 +87,10 @@ The installer asks for four V4-only secrets on first run:
 3. `admin@carepoint.test` password
 4. shared synthetic fixture password
 
-It then generates the cryptographic test keys, persists everything outside Git, clones `CarePoint-V4` independently, checks out the exact release SHA, builds V4, migrates only the V4 database, loads rich synthetic data, creates the V4 admin after the reset, starts V4, configures TLS, runs local/public smoke tests and verifies V3 did not change.
+It then generates the cryptographic test keys, persists everything outside Git, clones `CarePoint-V4` independently, checks out the exact release SHA, builds V4, migrates only the V4 database, loads rich synthetic data, creates the V4 admin after the reset, starts V4, configures TLS, runs local/public smoke tests and verifies V3 did not change. V4 image builds are serialized service-by-service by default, and a deployment is refused while Forgejo Actions job containers are active to avoid host-wide memory pressure.
 
 Use `--skip-rich-data` for a subsequent deployment when the current V4 database must be preserved.
+Use `--skip-tls` to avoid requesting/reconfiguring TLS; when HTTPS is already configured for the V4 site, the installer preserves the existing TLS routing unchanged.
 
 ## Synthetic V4 dataset
 

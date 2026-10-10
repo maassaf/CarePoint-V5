@@ -26,6 +26,8 @@ V4_RELEASE_SHA=<same-as-V4_TARGET_SHA>
 V4_RELEASE_VERSION=entorno-v4
 V4_EXPECTED_SOURCE_SHA=<same-as-V4_TARGET_SHA>
 CAREPOINT_V4_SOURCE_DIR=/opt/carepoint-v4/app/CarePoint-V4
+V4_REMOTE_URL=ssh://git@127.0.0.1:2222/netctc/CarePoint-V4.git
+V4_GIT_SSH_COMMAND=ssh -i /root/.ssh/forgejo-local-ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p 2222
 
 # Default domains on current VPS:
 V4_TEST_API_DOMAIN=apiv4.167.86.92.207.nip.io

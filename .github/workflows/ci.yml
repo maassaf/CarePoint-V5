@@ -37,8 +37,9 @@ jobs:
           --health-retries=5
     env:
       NODE_ENV: test
-      DATABASE_URL: postgresql://carepoint:carepoint@127.0.0.1:5432/carepoint?schema=public
-      REDIS_URL: redis://127.0.0.1:6379
+      DATABASE_URL: ${{ github.server_url == 'https://github.com' && 'postgresql://carepoint:carepoint@127.0.0.1:5432/carepoint?schema=public' || 'postgresql://carepoint:carepoint@postgres:5432/carepoint?schema=public' }}
+      REDIS_URL: ${{ github.server_url == 'https://github.com' && 'redis://127.0.0.1:6379' || 'redis://redis:6379' }}
+      CAREPOINT_CI_SERVICE_DNS_MODE: ${{ github.server_url == 'https://github.com' && 'local' || 'service' }}
       ALLOWED_ORIGINS: http://localhost:3000
       CAREPOINT_API_URL: http://127.0.0.1:4000/api/v1
       CAREPOINT_ADMIN_URL: http://localhost:3000
@@ -246,7 +247,7 @@ jobs:
           CAREPOINT_AVAILABILITY_HTTP_ACCEPTANCE: "true"
         run: node --test services/api/scripts/f3-availability-http-acceptance.mjs
       - name: Set up pinned Flutter for F3.2 live API journeys
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: https://github.com/subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: "3.47.2"
           channel: stable
@@ -278,7 +279,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+      - uses: https://github.com/subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: "3.47.2"
           channel: stable
