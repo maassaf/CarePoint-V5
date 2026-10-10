@@ -34,3 +34,13 @@ Payments, insurance, claims, notifications, telehealth, document scanning, and D
 5. Tear down the test API/Redis promptly and stop the cloned PostgreSQL container after use; preserve the DB volume and evidence until controlled cleanup is approved.
 
 **Current status:** database isolation and seven integrity checks PASS; isolated app/API configuration is **BLOCKED ON APPROVED TEST-ONLY SECRETS**; the **44 integration scripts are still PENDING**. No live clinical DB writes or V3/V4 deployment changes were performed. CI only invokes the safe `--self-test` guard, not the integration suite.
+
+## 2026-10-10 — risk-based scheduling for all 44 blocked cases
+
+A complete per-script, SHA-256-pinned execution plan is now tracked at `ops/ci/V4_INTEGRATION_EXECUTION_MATRIX.json`; its validator is `.ci/v4-integration-matrix-contract.mjs`. The plan covers **44/44** remaining integration scripts with seven guarded tiers: core identity (7), Admin workflows (8), other clinical/provider workflows (14), external-service mocks (9), rate-limit/security-sensitive (4), data retention (1), and composite/aggregate (1). Classification is preliminary and conservatively flags potential writes; it is not a claim about tested functionality.
+
+The mandatory lightweight gate checks both the plan's SHA integrity and the existing fail-closed environment fence without running any integration script automatically. High-risk retention, adversarial authorization, rate limiting and composite tests require isolated database reset and independent sanitized evidence. No test may call V3 or deployed V4.
+
+A **fresh isolated Redis** container `cpv4-uat-int-redis-20261010` was provisioned on `cpv4-uat-int-net-20261010`, with independent randomly generated test password, no published ports and restart disabled. PING/SET/GET/DEL passed. The independently configured API is still BLOCKED: Gateway's safety checks rejected test-key provisioning, so **no production V4 secrets were reused or copied**, no API container was launched and all 44 cases remain BLOCKED. The cloned PostgreSQL integrity evidence remains preserved and its container was stopped when not needed.
+
+Additional public-only browser regression: 20/20 PASS for Admin/Patient/Doctor/Provider/Transport Provider on EN/ES/FR/AR browser locale settings, with HTTP 200, no JavaScript page errors and no HTTP 5xx observed. Evidence: `/opt/carepoint-v4/uat-ledger/evidence/V4-PUBLIC-BROWSER-20-LOCALES-20261010.json`. This verifies public browser rendering only, not translations or authenticated workflows.
