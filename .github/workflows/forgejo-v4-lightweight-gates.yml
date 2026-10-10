@@ -35,6 +35,8 @@ jobs:
           node --version
       - name: Enforce explicit opt-in on legacy PR workflows
         run: node .ci/forgejo-pr-gate-contract.mjs
+      - name: Validate release identity guard logic (no live API calls)
+        run: node .ci/v4-release-identity-guard.mjs --self-test
       - name: Validate 44 integration test matrix and per-script SHA-256
         run: node .ci/v4-integration-matrix-contract.mjs
       - name: Ensure integration tests cannot target active V3/V4 environments
