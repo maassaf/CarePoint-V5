@@ -35,6 +35,8 @@ jobs:
           node --version
       - name: Enforce explicit opt-in on legacy PR workflows
         run: node .ci/forgejo-pr-gate-contract.mjs
+      - name: Ensure integration tests cannot target active V3/V4 environments
+        run: node .ci/v4-integration-isolation-fence.mjs --self-test
       - name: Verify all 273 smoke scripts are classified with source provenance
         run: node .ci/v4-smoke-inventory-contract.mjs --self-test
       - name: Validate V3/V4 read-only environment regression plan (no external requests)
