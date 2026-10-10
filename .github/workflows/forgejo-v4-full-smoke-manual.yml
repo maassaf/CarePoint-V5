@@ -1,0 +1,50 @@
+name: CarePoint V4 Full Smoke Matrix (Manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v4-full-smoke-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  full-smoke:
+    name: Complete 229-case source and compiled contract sweep
+    if: ${{ github.ref == 'refs/heads/main' && github.repository == 'netctc/CarePoint-V4' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout reviewed Forgejo main
+        uses: https://data.forgejo.org/actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check provenance and Node runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${FORGEJO_REPOSITORY:-}" = "netctc/CarePoint-V4"
+          test "${FORGEJO_REF:-}" = "refs/heads/main"
+          test -n "${FORGEJO_SHA:-}"
+          test "$(git rev-parse HEAD)" = "$FORGEJO_SHA"
+          node -e 'const major=Number(process.versions.node.split(".")[0]); if(major<22||major>=25) process.exit(1)'
+      - name: Verify complete 273-script inventory before testing
+        run: node .ci/v4-smoke-inventory-contract.mjs --self-test
+      - name: Run 115 independent source contracts
+        run: node .ci/v4-smoke-inventory-contract.mjs --run-source
+      - name: Run git-dependent C10 security contract
+        run: node .ci/v4-smoke-inventory-contract.mjs --run-host-git
+      - name: Install locked dependencies without package scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund --progress=false
+      - name: Compile contracts, identity, security and API in dependency order
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm --workspace @carepoint/contracts run build
+          npm --workspace @carepoint/identity run build
+          npm --workspace @carepoint/security run build
+          npm --workspace @carepoint/api run build
+      - name: Run 113 compiled clinical, admin and transport contracts
+        run: node .ci/v4-smoke-inventory-contract.mjs --run-compiled

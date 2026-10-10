@@ -1,0 +1,2056 @@
+{
+  "schema": "carepoint-v4.smoke-coverage-inventory/v1",
+  "evaluationDateUtc": "2026-10-10",
+  "evaluatedBranchSha": "0ffcb19fede500c8e0e39ef7ee1191492880ac2e",
+  "smokeScriptsTotal": 273,
+  "statusTotals": {
+    "SOURCE_ISOLATED_PASS": 115,
+    "COMPILED_PASS": 113,
+    "HOST_GIT_PASS": 1,
+    "INTEGRATION_PENDING": 44
+  },
+  "testedIn": "isolated offline read-only Node22 sandbox; compiled tests use isolated workspace dependencies; C10 on host with git",
+  "limitations": [
+    "44 integration tests could not complete in offline sandbox and are not claimed PASS",
+    "Successful smoke scripts are not authenticated V4 browser acceptance",
+    "Historical 84/84 UAT is not current release signoff"
+  ],
+  "scripts": [
+    {
+      "file": "admin-b1-smoke.mjs",
+      "sha256": "a6fd8c2edc6e15cb4890de1843a5477ed6d75e46db4432460d52008b50cf189c",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "admin-b2-smoke.mjs",
+      "sha256": "d74ea3f0300313141c080801a5a0665aab98993042943e9a29edce85e55767fd",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "admin-b3-smoke.mjs",
+      "sha256": "3335d551197dae5d49fb01c5bc84531d8c742499ce7dc93f4ebd462c6382f297",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "admin-b4-smoke.mjs",
+      "sha256": "1008e89fef6bbd9f7fc48f55d62b08625d26553b07409b2b547492c2e04750a2",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "admin-b5-smoke.mjs",
+      "sha256": "ce40ba234fc0500e62f43e4cca395cb7b5767e1184fc11ff136f61ad57c4efb6",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "admin-b6-smoke.mjs",
+      "sha256": "be37a8a72c2d06e8f5d8c11031600a4624580bd6ea0a05ef8825af858b9cf2f5",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "admin-b7-smoke.mjs",
+      "sha256": "9711482a5ec0e0ebc2fac6a5fc4fd8c5df6bd7599442ce3bc2cbcf042fc115a8",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "admin-b8-smoke.mjs",
+      "sha256": "6d90f44077e5d4e43ada3bccdf89ed8980bf897968a33ec96dae6df08184ae8d",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "admin-b9-smoke.mjs",
+      "sha256": "4fff4d2c8851a185805eb48fca820238958b5465319f519eed636b5cf4f5da88",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment"
+      ]
+    },
+    {
+      "file": "c1-kms-preflight-smoke.mjs",
+      "sha256": "76bc60c47a8037ce1b3182834e05c74909e0236d15322d94cffebb8af313cb45",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "c10-static-security-gate-smoke.mjs",
+      "sha256": "6dba7b487c42e43962ef898b46922f9827b61bf75d638005a88a32d3c4d402db",
+      "status": "HOST_GIT_PASS",
+      "prerequisites": [
+        "requires-git"
+      ]
+    },
+    {
+      "file": "c11-postgres-recovery-gate-smoke.mjs",
+      "sha256": "54ab0f2178e3474a7c9cb07b10042c38f751b3717dc565b16a505f1b5c8bdd41",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "c12-external-secret-rotation-smoke.mjs",
+      "sha256": "0e0008163d43f6e08df3d04627ae07f705e3b21d941735ccdeb9a5b59aab4a1f",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "c13-financial-gateway-egress-smoke.mjs",
+      "sha256": "33e39f46c534ebe5ec9a1da58e403f8e5e2519ca78b1e46d2fe8c2f0caaec11a",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "c14-bounded-provider-responses-smoke.mjs",
+      "sha256": "d2ad5832ac1f631d0880b8b02f84a068bed98410e627b619fb4f06a3c9fd248a",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "c15-nonfinancial-http-egress-smoke.mjs",
+      "sha256": "ac2e951b2366fe210d9d242ddfb40df55f29a4827c9a37071e990249d258355e",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "c16-hosted-payment-action-trust-smoke.mjs",
+      "sha256": "7e35859ccbb5c61cae6907d3ccbe159df0669dff91836a25e7279f8626ad821e",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "c17-bounded-inbound-bodies-smoke.mjs",
+      "sha256": "fabd3f7a63d64eaf3ed632948c7a0d8454c40925e392b5d6ddfc4f4d223f8e8b",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "c17-livekit-endpoint-readiness-smoke.mjs",
+      "sha256": "04bb5c1920c197a84bc9ae7c3405f6690cdf2ecfcc707b78fd3b04f5a25326ee",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "c18-raw-body-minimization-smoke.mjs",
+      "sha256": "993ae614d3d35a1c1c08d3c95646d207628f5613b3d49c37bd1925bb091c29dc",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "c18-smart-public-endpoint-readiness-smoke.mjs",
+      "sha256": "0d679312f2f25ff66501f074123137b42960e2957980101f0b13f4fbc385de0d",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "c19-browser-origin-readiness-smoke.mjs",
+      "sha256": "d236c5d10622c10b0a9bb952db2c7d35ee3e1f9a6b1c294433435d24e6af2092",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "c3-object-storage-preflight-smoke.mjs",
+      "sha256": "d87fab1d9d8ab4f62299c4404a249e1f96da03b6ffb57c2d82dbf1e13380575d",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "c4-redis-preflight-smoke.mjs",
+      "sha256": "67dd55eab0693e54ed61434cf777203e78fb568b62941526e3d83dae9811d53e",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "c5-postgres-preflight-smoke.mjs",
+      "sha256": "3d7ff51ad322605f47f6646d944c8a7f4c15278483076cfbc902b08b92c0699b",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "c6-otel-preflight-smoke.mjs",
+      "sha256": "f3d0546f9619c85bdad853419d4c6f4e05ba59ea9f44f96bddae18fcd3212286",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "c7-notification-outbox-smoke.mjs",
+      "sha256": "a8b40752c232e5558f5fe59757759bfabe3465d0c2dc449cd0941a43763129e6",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "c8-kms-rotation-preflight-smoke.mjs",
+      "sha256": "85d3de0da57c86702c1d3c8973341e761cd0f8cdae8fbd069b7d6298b1789966",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "c9-siem-audit-export-smoke.mjs",
+      "sha256": "d9c30d914c8af7574fb249d11976a84f7fe780faf314242aee4485b815fade0d",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "doctor-d1-smoke.mjs",
+      "sha256": "e45ce5d78e7b8239f324ff6c1efe0c0d403599074d05dd2064f673557d48d1c2",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "doctor-d2-smoke.mjs",
+      "sha256": "95d64c36f1f2cd4ee568eec1468d94a391b095d2092b5602a0bf4b26e0a3e379",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "f1-slot-inventory-smoke.mjs",
+      "sha256": "03d3bb23a1e6c7916530dab280cca7caf7779578bdc48c6747aef76620da8797",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "f12-diagnostic-report-notification-smoke.mjs",
+      "sha256": "f11a32895f49238dad19a677845a0c866b6603133f5976cfbd765bcaaaf7f1e8",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "f13-prescription-notification-smoke.mjs",
+      "sha256": "72dfdbb332fe5cb6330c15381f55ebec683e3442fdd1fb01e9112ddfe953a7f9",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "f14-patient-documents-smoke.mjs",
+      "sha256": "8804afda2923e6994fd879a2c4b173c023e7206b2b4437868e132b5905718b82",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "f15-patient-document-inbox-smoke.mjs",
+      "sha256": "2b7d458e199c54952b265034f72ef711e567f72ca2b311faae6b4ab61523841a",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "f16-consent-lifecycle-smoke.mjs",
+      "sha256": "4d1ef0b09e821e81ddeb9adcaf4e25ffd585b14518d80342c94746ddd47d85b6",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "f2-patient-journeys-smoke.mjs",
+      "sha256": "7b7b6e36777620a7d0e9ed63843debd8bf334733a99370924011c4b73adad010",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "other-provider-o1-smoke.mjs",
+      "sha256": "fdd1242248a8c734a4814c5934ae6a8a44384bb309c7f766790a55166df4c049",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "other-provider-o2-smoke.mjs",
+      "sha256": "29292f37365afea25ac928c798017ae836706908fd75d1feaab024e9c47a1f92",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "patient-p1-smoke.mjs",
+      "sha256": "071c5a7158cd4b1e3bb7a065802bdafebf03511ac0cc927b9039bfd6c5218fcb",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "live-http"
+      ]
+    },
+    {
+      "file": "private-pilot-infrastructure-profile-smoke.mjs",
+      "sha256": "f96ff73a575eabb4d6d890e995468e6b62018df7770d8d862cfd513597e5206f",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "private-pilot-policy-smoke.mjs",
+      "sha256": "ec4bc9923c96150f4d7d89f2bef0cc0991ccf7e08ce71946304507e2e6cea0fc",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r10-release-identity-smoke.mjs",
+      "sha256": "fd6fd3018687679bc7342cfcfa7bed976212d8163091c49b927a5d95f0a7ed85",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-gcp-cloud-run-preflight-smoke.mjs",
+      "sha256": "f147aebfb980278b6bfb00bec21b744b463affde417a1e24f365f59a19c1d5dd",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-gcp-cloud-sql-preflight-smoke.mjs",
+      "sha256": "78bcc96fcdac12e640bd3c90445da48fc0c857e2e77c4dfb488655cd52aa0265",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-gcp-edge-runtime-preflight-smoke.mjs",
+      "sha256": "ce4dcb0b41e3f98dc89d42a5f517ea9a03a9a772742df05c5a3becfafd0695a1",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-gcp-keyless-security-runtime-smoke.mjs",
+      "sha256": "3f7ab48a2ea9c1d16bcc1ebe676f69e9efc56eb31427033e01ba0f9a8aff4098",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-gcp-kms-attestation-runtime-smoke.mjs",
+      "sha256": "62bd711459d11dd6a886eaa5516b063d85edc188cc07c2fb8fa22d6142f5f2d9",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-gcp-kms-attestation-service-smoke.mjs",
+      "sha256": "227a7e474057d052f551fafd9927addcb0f4f485616eda8b05996fa810a99fd2",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-gcp-kms-crypto-runtime-smoke.mjs",
+      "sha256": "694af56b0c22ce86ffb5fb70252e75ae16975072a9bf30e773dcc8b65f6ea5ec",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-gcp-memorystore-preflight-smoke.mjs",
+      "sha256": "cf92e4e3bb851e4fcdf8d19dc05166faffaf228f9a691d032163c2154bef7535",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-gcp-object-storage-consumer-smoke.mjs",
+      "sha256": "747ef38aa799e55662a627c3d4263450b706daf426c5512eed0e7afbf16bb1ac",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-gcp-object-storage-preflight-smoke.mjs",
+      "sha256": "dad30ca929f5da0e18240b11b477439f85e19816114fb6a3e9648b5b566d0a95",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-gcp-object-storage-runtime-smoke.mjs",
+      "sha256": "2531c611973b405bacc2403c3344d2311e4f25b93a6621e42b8b99480909de73",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-gcp-observability-siem-residency-smoke.mjs",
+      "sha256": "078aed40e4079bcba5896a16337b1228195ffc6edf24c926579a49a621faae03",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-gcp-production-preflight-binding-smoke.mjs",
+      "sha256": "659f00a6809e7e9c7511df5b0fb9261ac8b94812ce4763d68d1649b7ade11875",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-gcp-secret-value-runtime-smoke.mjs",
+      "sha256": "3dda10718922938f92b328031107d16cb50fac939635e1b20b453016f768ade6",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-gcp-security-contract-smoke.mjs",
+      "sha256": "76ce818dedb84a44b35199489ec2a1062d67a00c9f6933583d6c2f8150590dd3",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-gcp-worker-scheduler-model-smoke.mjs",
+      "sha256": "3edc50a6abe73a931dd40bf319a6aab534b1ae4ae12a077d19e4d7f2256f0920",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "r3-ksa-cloud-provider-contract-smoke.mjs",
+      "sha256": "aac9ff3b5adc0d93e83eca3695c89d2475d75f2acbd1c04326d4b379838e7831",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-ksa-object-storage-contract-smoke.mjs",
+      "sha256": "dbbfb9f860029c066409a0c1ec78fed77831838c5d4787c42d4cfa64fa3c1905",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-ksa-vault-secrets-contract-smoke.mjs",
+      "sha256": "c1a10df687a94f676acec9d3438b0a50c00d4f48132d27556144a49004f5253e",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-oci-kms-attestation-runtime-smoke.mjs",
+      "sha256": "b1e4d02dd7c183abf9dcdb7e5e4773e08797fd737511fa330b2aeb815ee5919e",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-oci-kms-attestation-service-smoke.mjs",
+      "sha256": "43216ac0268bbf9e8a9e6e3622e53eeda7ccadc1cddcefa9e5f1b032f7de88db",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-oci-kms-crypto-runtime-smoke.mjs",
+      "sha256": "899140cd0012cfd89a2f83c76a5e0f6a317251296f2560a9870002912c058031",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-oci-object-storage-consumer-smoke.mjs",
+      "sha256": "2a81fe43de8305e1e0162fdc10e6cdaa8d475d565bc32a487bb94dfe07528825",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "r3-oci-object-storage-runtime-smoke.mjs",
+      "sha256": "f879fb913348e783746067ea9232f0b7e73bf0b535eaffea494ff195e17ebed6",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-oci-sdk-runtime-binding-smoke.mjs",
+      "sha256": "cc6f9f08c6448554547ac1a0f8e34d5371406ea5541c78f2efa18596b8d09735",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-oci-secret-value-runtime-smoke.mjs",
+      "sha256": "0f6a4417d2dd5c15965fa9841375ff577350da1ce53e8cebf127238d30aac562",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-oci-security-preflight-binding-smoke.mjs",
+      "sha256": "993c20dad1c729899190296b7b41a3b8c540bf061abd0090b932ce5a45fdd2d4",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r3-production-cloud-startup-smoke.mjs",
+      "sha256": "aab21089d41123249aaf75aede5d115df79cce574762044e15fc0855a76627a9",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r6-adversarial-authorization-smoke.mjs",
+      "sha256": "a6332666ba4b9d6af94afdcf0495434ecc9357a39044c726265cb958529f5343",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "r6-privileged-mfa-policy-smoke.mjs",
+      "sha256": "abe4e8bb55ec69b102efa08f9683fb5d396c65bb5c6ae6b7b569563eec0e45aa",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "r6-smart-backend-client-trust-smoke.mjs",
+      "sha256": "4c5c28d5cdbc60ccdd1930e9294393061e3171b1624615d554d2325e421c6afb",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r6-smart-crypto-invariants-smoke.mjs",
+      "sha256": "0f959f56ac3e48066a535ea091a9a1d1dd666892c927eb24f278c49a1bdc4f28",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r6-smart-public-grant-policy-smoke.mjs",
+      "sha256": "84d01bcc2e2abf823f56fe2f500bdf5d909d28398f79449ad354767bfe0a946d",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r6-threat-model-contract-smoke.mjs",
+      "sha256": "3f8daaa539dbd6e3aa4b927912657959f0d290a97f222c43111e19e8505093af",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "r9-emergency-launch-gate-smoke.mjs",
+      "sha256": "47152fb63f0985ad28742f222d87a5d3670ee6ff687129b0be825bada47bc4a0",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "r9-provider-credential-validity-live-smoke.mjs",
+      "sha256": "341b79e9a530548627c19607b7dd7d27697f97603f8b5088c0ea21af34fc752d",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "r9-provider-credential-validity-smoke.mjs",
+      "sha256": "a855083cada8f8024745d8d571f0793a3b209f359b2164b5d9960df894d0852a",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "release1-appointment-reminders-smoke.mjs",
+      "sha256": "46bfab1223a2c17bc7d928340820fb16e02248cb729bbc65cbcb4ccdbad7d6b3",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "release1-data-governance-lifecycle-smoke.mjs",
+      "sha256": "dfbd8a465a6a8c5e26679e2da284edb1f306336fb2fba141253f043da252038c",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime"
+      ]
+    },
+    {
+      "file": "release1-data-governance-preflight-smoke.mjs",
+      "sha256": "17493b039c870e6d1e0663465fe4eb5df152484ab9c4448997b1289c92038ac6",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "release1-scheduling-context-smoke.mjs",
+      "sha256": "9b8105eec5b05b14b6206d885202699adf8d47fe1e51d283c08ad3c77602cf56",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "release1-web05-clinical-workspace-smoke.mjs",
+      "sha256": "2c1b7126b895c1a7f459ff0d4c2fefd6bb900c2deca0a3a9761506ae52ea1c51",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice10-smoke.mjs",
+      "sha256": "d1b0d331897dd5c9b6599ea41c1855dcc6add5ef8b05fa3857c151b5e5c6b09d",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice1010-smoke.mjs",
+      "sha256": "9f9797c56a768b03b178ca47db2d480aeef697dcde189d93ed1939774bfd75b8",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice1011-smoke.mjs",
+      "sha256": "8e727e58652e77d9477e363ddc8a46f671aecc8ee40ebb592e4f98c2f0d24b35",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice1012-smoke.mjs",
+      "sha256": "dcbd397862a8d99a9f6a4a0c980af7c20ac2d7f6368383e00ec75ca27b8103f7",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice1013-smoke.mjs",
+      "sha256": "ded45ace7a2a613224052a92783e33919cc59cfc7de9e94888be825a51ae8f28",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice103-smoke.mjs",
+      "sha256": "02b13aecd668c3966ab380d7a466a6f488f822bec2b10076c5526507b51adbc6",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice104-smoke.mjs",
+      "sha256": "ac67d509c609f4dee6599f98a2f00a865f199418db68178af2dbb2e0c56b24a7",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice105-smoke.mjs",
+      "sha256": "2b1f2234672c146db6316c267320a2a24b31a84f66c3f749099ed9f22962da72",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice106-smoke.mjs",
+      "sha256": "2054e819a3fc9f1f9fec0bc63078e46ea3cb1ebd4b9d0d026c88b800659b9885",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice107-smoke.mjs",
+      "sha256": "f49eee9d326b8f0f9797a41fc47fe31441e635a7f072d79b8088db3cdbbcf7b0",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice108-smoke.mjs",
+      "sha256": "a482c926e9a385fb1c6e6b534696e5594256094a2f97ce1fdfae203787654be1",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice109-smoke.mjs",
+      "sha256": "78429becc063de099a32ce11717433e566c3bf4f70d457ff3716e1192d7bd675",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice2-smoke.mjs",
+      "sha256": "67b1bad4e6220d3307ebbe5e574db0f84d46cad50f88fe8efe30ea435423e410",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice3-smoke.mjs",
+      "sha256": "bddede99c36594e875fbdaa2cc3a3bdb93bbc5edc58a323662237b36fe9c7fcb",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice31-smoke.mjs",
+      "sha256": "4293f3a5dc00518f4921b8fe72998082413607c7afc6bd758c6071a4b1da955c",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice4-smoke.mjs",
+      "sha256": "0cc555f6cf12d5daad5a0186ccf2423fc9e48f71b40b1a14e830397ebc8190d4",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice5-smoke.mjs",
+      "sha256": "622d6b3fe82a625f4974dc410104d33bcc7c48bb3083c29f73fffc3ab5a308dd",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "requires-integration-review"
+      ]
+    },
+    {
+      "file": "slice51-smoke.mjs",
+      "sha256": "8cc2f0f68ee6d086608a47c9e4a9518a50566cc1a082d8b2664c02bd66e36b55",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice6-smoke.mjs",
+      "sha256": "c6deecd59afde168a7353ad954e5fd8f05c7498d44b771e668ea3ca4549dde22",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice62-smoke.mjs",
+      "sha256": "d9e09eae5d483f11a5a6793e77772f6ac9e472dc447037f2725681f4b6ec800f",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice7-smoke.mjs",
+      "sha256": "daa97f0ae679b6a69070d17ea1b5df557de298f7fcdbfe44cf5934c8459a203c",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice8-smoke.mjs",
+      "sha256": "91923d4109384520b0a809ae4cee335411f14cde447bb7de2832c6d96b29971a",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "slice9-smoke.mjs",
+      "sha256": "cf373e3ef10edbedbd26293d62124a9c4ba8c12900f4ba11f32c9bb30ffc877a",
+      "status": "INTEGRATION_PENDING",
+      "prerequisites": [
+        "credentials-or-environment",
+        "database-and-compiled-runtime",
+        "live-http"
+      ]
+    },
+    {
+      "file": "v2-admin-alert-policy-ui-smoke.mjs",
+      "sha256": "62570d35c59aad455f89494bcc2443a716a10515d52e0859f54ddaa17d705115",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-admin-b6-operations-smoke.mjs",
+      "sha256": "5fb558fe8fcc8a28d84547cc250c1677c4597a7244c6dfb1ef2d748e6712aabe",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-admin-clinical-metrics-ui-smoke.mjs",
+      "sha256": "55e91481924078ae05758dda756d15c857686238c9568b85db16c09f8910ef04",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-admin-clinical-provenance-smoke.mjs",
+      "sha256": "2a4c5b2eb440631b387b985335354190d1474b9ef25482b77f13a71f1ed97393",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-admin-deletion-jobs-ui-smoke.mjs",
+      "sha256": "2bbfd41d7106102118ea32baeb986b188309006b0bed4c9906592fdb8a2f4ccb",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-admin-dependent-review-ui-smoke.mjs",
+      "sha256": "04fed7f9682528589d36208663ee772e4116dd0c83d6190b6940717f46028908",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-admin-medication-catalog-status-smoke.mjs",
+      "sha256": "3be1e888386f6a1d9631a773dff055208b74e583d6b2798e0eac9a7dc74c6073",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-admin-patient-education-catalog-smoke.mjs",
+      "sha256": "602df971cc8672bb709d277ee1a169dc8d5eb3e4b2d03b6f772fab671bd9d35b",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-admin-population-analytics-smoke.mjs",
+      "sha256": "556764dc4286d7f79d34b34d2a4f0a1b444ab004408bf46445204e9d0f20f0dc",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-admin-privacy-smoke.mjs",
+      "sha256": "51bd032cdb45f269a2099331a7eed6fd17cc709a7a390e896a6ff23c8e38110c",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-admin-provider-administration-smoke.mjs",
+      "sha256": "96777e75f1f8b87a000cadd728574b2754323e58435cda4e9f13126dc28b74a5",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-admin-queue-patient-admin-smoke.mjs",
+      "sha256": "e60e053a381ed35f32570a5bb0e3903dc2f42a4f720e84186b4e3348cb377572",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-allergy-reconciliation-smoke.mjs",
+      "sha256": "8d0394f1e68184c2b4759ebd1d7415502fda0ad428842d593b4a38488e5dd80f",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-appointment-continuity-smoke.mjs",
+      "sha256": "07022737fc603a348d1a4a17ccd4872160ca6d9746a43e90e250102a4bde4bc4",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-break-glass-surfaces-smoke.mjs",
+      "sha256": "488fcdbb3c0694dd80047d9d6736aaa84186992f4de6aba8d9fb79e8ce67a286",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-care-plan-smoke.mjs",
+      "sha256": "6c767ecd32e0ef0033aa74a5af94490214c1f41cc5acf27d9ab3a8f5da278657",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-changes-since-last-visit-smoke.mjs",
+      "sha256": "46cc8f67a7ccd66f11e6714711662e26c6a821cb613e3310cff2802842d5f856",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-clinical-audit-metadata-smoke.mjs",
+      "sha256": "ad4d8104f40ed8d66d99dbb2edd87a60bff697fcff710799259175c45fb38a89",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-clinical-facts-smoke.mjs",
+      "sha256": "18659e191560ebdc6f7fb03e304239ce2cdfde8f314861fae3a399bc89782a2c",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-clinical-history-smoke.mjs",
+      "sha256": "ebfd2eb10559ac16956494aec01d279d4c98788c1776b7e8c635e4de2a88e0ce",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-clinical-media-versioning-smoke.mjs",
+      "sha256": "d843931659131642fafff7fa62f563717c5e71f436d1e76dad1416bbccd14b68",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-clinical-profile-smoke.mjs",
+      "sha256": "0b17966df0ce2e6cd84fd9b0e493da71ba8066ffa8878376c1a4189b57989350",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-consent-governance-smoke.mjs",
+      "sha256": "dd7748f46ef66b1084918af26e6ad813fe04fcd11889e4e267d9bdea5f024e48",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-contextual-glucose-smoke.mjs",
+      "sha256": "f358bf27f618988551727338d4a6d34a7f6f5097dea78fddf5582f62f0154ee3",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-data-corrections-smoke.mjs",
+      "sha256": "ea76712422180859962e2068b586cbf449fa25d88ae59c76da22a87e9ff7ecbb",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-data-quality-smoke.mjs",
+      "sha256": "fd0415590e23300bb3a6daabde2c71a633f534aadc12c823b1105d74e447de34",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-dependents-smoke.mjs",
+      "sha256": "237be535b74596848bfad649068280540cd7d7b5182514ff9e02f7b62577234a",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-doctor-care-plan-rpm-ui-smoke.mjs",
+      "sha256": "85cdda056ef4e7d895ce90167e5242971606c81936782d522574b116fe58bd1a",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-doctor-changes-since-last-visit-ui-smoke.mjs",
+      "sha256": "f4d6b096364a2627e1bda4bfbd73a6850986802c9b980793d08298685889ad1d",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-doctor-clinical-integrity-ui-smoke.mjs",
+      "sha256": "6711051c73d6159a7f6c1e40dfa5e96e563144749f3e618d457d1a8c9a322c84",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-doctor-dictation-smoke.mjs",
+      "sha256": "243cd441704865697bcb62b1f2d9972b5147cfae29cece1bc842408fadb78e85",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-doctor-encounter-templates-smoke.mjs",
+      "sha256": "542b3ac8a8b16f51f53f8f77d1fb556409a5df3881d0ca1202ad9e28f0b93a44",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-doctor-glucose-trends-ui-smoke.mjs",
+      "sha256": "f06f63a35b112020366cdde0cd367d37436b651060241bd7a201d83ca13a61d0",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-doctor-immunization-ui-smoke.mjs",
+      "sha256": "4ae9f9b58e71c925f83178d81eea0c457202f5596efa6e6e3a6066c3d7c7fdf8",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-doctor-lab-series-ui-smoke.mjs",
+      "sha256": "e048a5f1ac6b309e40a4ef7d5a2a586518287e5bb630910589e27b10e243752d",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-doctor-offline-clinical-draft-smoke.mjs",
+      "sha256": "2447e694dfbc990d429eaebf2d3eb5a2dea25c36fa80b1db45c9bb2ab0aaebcc",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-doctor-orders-referrals-ui-smoke.mjs",
+      "sha256": "dfb361d4f10d5a4b15c821ce65e8d4bc84771d4916bd4c368165afe0912c24aa",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-doctor-patient-education-smoke.mjs",
+      "sha256": "3af8a318ec27660b097d9a585e874d21091c77e8277ffc9276c0e7b0b9ca0ad8",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-doctor-procedure-ui-smoke.mjs",
+      "sha256": "dae942559f27f1f11b795eaf54182dfd0115731b5f112daa3f9b47bd908c1ae7",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-doctor-questionnaire-request-ui-smoke.mjs",
+      "sha256": "83d03242e1f101966756df53d59a28299b3e79ed7bedd39d4863e0b4dc48c0ff",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-doctor-snapshot-smoke.mjs",
+      "sha256": "ec9e9a7800551879b7f01d1ca3a2364c71cbb0f03aced0232bbe1b64299913b9",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-doctor-work-queue-smoke.mjs",
+      "sha256": "ae65d358ce4e3376c302c8a0b071791a642261727cbbac531b2bfe3f11021167",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-document-versioning-smoke.mjs",
+      "sha256": "1f94ab2a51eafff1d7b75d534b9521c9975c1d22512034cc0c2654cbc0ddceb6",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-emergency-access-smoke.mjs",
+      "sha256": "369466067e4ed3e65980ecd91ba7596be88ce4b870845082855723082838e38c",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "requires-compiled-identity-package"
+      ]
+    },
+    {
+      "file": "v2-emergency-contact-privacy-smoke.mjs",
+      "sha256": "3b7e7619345139ab7931dc0e6a89b3552bd26f8d5a187aa31bd835bdfdd1218f",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-encounter-addenda-smoke.mjs",
+      "sha256": "a62f7de4e3fe87421b9e3d36e20c1d0dcdac06e6860cac34e1da32fcdfc0b7a0",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-feature-flags-smoke.mjs",
+      "sha256": "3ed2244f580373fd6a75c829a50e6925e4b1a69abbfc9393f046a20a3fba076a",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-food-diary-smoke.mjs",
+      "sha256": "34a3d0aa9f782724c32b4cc224861dc9aea51cdf6d95d766e6177919ba101e2e",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-glucose-trends-smoke.mjs",
+      "sha256": "08519561abd03d3cab07c45d8ecb47d0abe782b7524cc9cca964e552728a6f2a",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-health-profile-smoke.mjs",
+      "sha256": "6ffc9581d5c68095d07eb5335aa8de373b2c6b18e70756d4bc171e95a289fd99",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-imaging-orders-smoke.mjs",
+      "sha256": "1774db864e5a645fd06afb9c1ba50b6cc54d9b331b7c0e044b7e453128b6d59c",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-integration-gateways-smoke.mjs",
+      "sha256": "cfa1e90a18f143f40ad5c30785dfc62479c370719163b8643489c0460a30e0e6",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-lab-series-smoke.mjs",
+      "sha256": "1a5a860324a34f57effc827f47341b70e3352887043475d6ee0f99ffb1917009",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-localization-smoke.mjs",
+      "sha256": "001108a41dc1477a0bf74454d3f3a9a36fc69bd5eac0fff2ca9684eee0858b84",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-medical-device-smoke.mjs",
+      "sha256": "0e39163a8b9a90e7c5230eb3331ff4dd84cc508164a6f3f7921cba74c8cc4cc2",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-medication-reconciliation-smoke.mjs",
+      "sha256": "1583274268920eabe288b7a23e210972c8a449ba3e7e1fe647eb497f0f994183",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-notification-template-smoke.mjs",
+      "sha256": "2a3f5a75b20ed98fd1c010ee6f7c8f71383ab77757e8afa3564409ce1f84d87a",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-observation-engine-smoke.mjs",
+      "sha256": "91574028ea88c90397771b98a030f338d14ef60eba12baa620fae4122b5bbbd0",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-observation-performance-smoke.mjs",
+      "sha256": "9ce42feedbb8549251d4da27d19d183e86ae2aac11a3e165b74e9eb2a3f683d2",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-observation-trends-smoke.mjs",
+      "sha256": "078bbe4c96e6f5257f1ad9fc2b37e6d9b86d25ccf9d707ddeb5ff1b5758d1f44",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-other-provider-observation-panel-smoke.mjs",
+      "sha256": "0c63ecec07085f7420d715b7ffa47d911854aff8348a455ba7725ee571d95a3b",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-other-provider-snapshot-ui-smoke.mjs",
+      "sha256": "4563b5646a4d1cc1c92924c73b4b77ace2b0474b39a534943d450799e679b589",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-patient-adverse-events-smoke.mjs",
+      "sha256": "fe33a2736d0ea89b634c6c3ce0dfa299af8a6f11dcdb8885153bf9727ad55c35",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-patient-appointment-continuity-ui-smoke.mjs",
+      "sha256": "5eda557628045959d65ae5eebc2b67ba026b5dd14b407d45a656ff45f959bafd",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-patient-care-plan-ui-smoke.mjs",
+      "sha256": "0bc44bc66b9d899b7359a1e5f33b246a1a8328690a2608ecb00935675c351e72",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-patient-clinical-alerts-ui-smoke.mjs",
+      "sha256": "00b2e23be3ae36865ec9668ec57daaebc26862e436f1e2d04d04a2e14ebe4065",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-patient-clinical-export-smoke.mjs",
+      "sha256": "9d01b93de74cff0d9b11069f0cec31062ed3947388d44ba337a983884a48c146",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-patient-clinical-history-ui-smoke.mjs",
+      "sha256": "a6b325a5fb610286beed0f85bb46e60f962aca7d106d10bd65aa69d98b0a3d62",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-patient-clinical-share-smoke.mjs",
+      "sha256": "7694e9720e5ae438f32b2c3c68bdfd2d0a76f06dd9475cc44f4d0369e34dc711",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-patient-dependents-ui-smoke.mjs",
+      "sha256": "188963ae28036ef1cb688fccb4b61c172812d061317517c9c9d237d4a08f633b",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-patient-emergency-card-smoke.mjs",
+      "sha256": "b30bb59714e8382966f8cce18cd48164ee81e50614b01e54973b9ccd85fcdca3",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-patient-extended-clinical-profile-smoke.mjs",
+      "sha256": "118cb8387d4fd4dc8e504560987ab0c147cbefb5980bf2076ec1c2a494fbb309",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-patient-health-summary-smoke.mjs",
+      "sha256": "30b475f2bde630772b2d49c540c804a673332f1b5b39de9a2d6e77ef413c30dd",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-patient-medication-intake-smoke.mjs",
+      "sha256": "78ae3a2c02b58ec96943abb602fa41d238d36c06a803e7afc1b3a7b9be9233f0",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-patient-medication-reminders-smoke.mjs",
+      "sha256": "2e8ef2d2a42a5bf387ceeda22c05494e48a7af7087b08bb3672801c9ab78a163",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-patient-merge-smoke.mjs",
+      "sha256": "8c3abd723464603e720c5819f5993d2e70a7817a0e7a988e343e3af578c1abae",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-patient-observation-context-smoke.mjs",
+      "sha256": "6959b28384a4173eef1d18fbc14c57a21fff4518a9fa38121ce173fb3b50c823",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-patient-observation-correction-smoke.mjs",
+      "sha256": "e9510d9058995cb0cdcb5331c9c85a725f9a19b7565a9097cbda5bffeb0b153b",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-patient-observation-stats-ui-smoke.mjs",
+      "sha256": "99b8166086ab3de61d55ffc7c1ced1d58172e9a45c49d6f4dba09853f1d433c4",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-patient-preventive-care-smoke.mjs",
+      "sha256": "6b000e0ac55fa682146f826b09861971af3325dc44e5c54eb18646599a5cae8a",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-patient-questionnaire-status-ui-smoke.mjs",
+      "sha256": "5abbb4de787997bab424817c8d08a3a50eea538b27e7975d1967d83e3ce51e27",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-patient-refill-ui-smoke.mjs",
+      "sha256": "f6ec52c015e7847d209eb7e245f784d7bca6901998eaae52afb2915f92e6a203",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-patient-social-history-smoke.mjs",
+      "sha256": "766ee6e6f52d66cb8fbdc3d1632192e6a1c2fd136c14789218c49f0a03932c16",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-patient-symptom-journal-ui-smoke.mjs",
+      "sha256": "df7d05842de81ee7a578563a0ce989b8eb57e21dd7e1b348ebc7cbaf51fb2aa9",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-problem-list-smoke.mjs",
+      "sha256": "f8ccb6bb088c4416060a4f7ef75161e3b04bc2544de9c98e966b93c322893dd9",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-provider-capabilities-smoke.mjs",
+      "sha256": "2006b7c5d8deb2a1a56931ca8f602861ae27cabaaf1c465b05aecc25c7a667c9",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-provider-category-forms-mobile-smoke.mjs",
+      "sha256": "c9ae4e485998904794771ba333d0e91c71180f75caaf23e815452190f7f0519e",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-provider-category-forms-smoke.mjs",
+      "sha256": "2559a0ac2353619912713b41b0760753c906b01182019592c2fd502bf5737193",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-provider-field-jobs-smoke.mjs",
+      "sha256": "a2d0cdb7236f2ad444eb1164e2ed729671fd7daadb3001eb77a70e5e8e61ac0d",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-provider-field-media-smoke.mjs",
+      "sha256": "9e74909a0e7dc96d39c5f6bdd114f8b28e83072215fbff2601c9d3ad326a50d2",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-provider-field-route-smoke.mjs",
+      "sha256": "dd918128ae808de3be0b2a408d2b37988d9bc549cb3fb1d6a50b3d044a6de427",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-provider-job-finance-smoke.mjs",
+      "sha256": "56bb5d41cf19c459019ff8bc5b345412f6fd648b6acc741127795f385c195722",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-provider-nursing-workflows-smoke.mjs",
+      "sha256": "19adbd6e8375821d33ca828352a1fef858b77e28c32c970cb152fb97d2b7bf54",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-provider-observations-smoke.mjs",
+      "sha256": "2c88f9cc1a3682068f09cf4c0c6ab58b8b852f163907cdbd0c641e27cc910026",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-provider-offline-sync-smoke.mjs",
+      "sha256": "0afa4c713493558bdef7ef7973337927352237098a4e19ccc13c27eb968e1bb9",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-provider-secure-contact-smoke.mjs",
+      "sha256": "5745393f37327b59474990a873e948ba181c7e7085a34d362837050ce7081a9d",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-provider-supplies-smoke.mjs",
+      "sha256": "43a4241f5940652565791809d487e2e01f82731aea0eeabd549e8f7f4c38265a",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-provider-work-queue-smoke.mjs",
+      "sha256": "66e29b12ddf7ab757e157a7553a68905a802bc67c2a053ca8d966ec1153b6600",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-provider-workflow-smoke.mjs",
+      "sha256": "920db1087ea0c5ff56045c950fbf07f11997617c9278e1d82964569278b92d82",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-questionnaire-engine-smoke.mjs",
+      "sha256": "2be01f31daf7474ce31204c24ff5fd166f3f152990423b62eea6ab86434536a4",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-questionnaire-monitoring-smoke.mjs",
+      "sha256": "7231ed7f6d49e6a9b865677cfd80dca58338d8f8526592b4239518938ca7b2ae",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-questionnaire-trigger-rules-smoke.mjs",
+      "sha256": "984adaee478c8d11353afa8166638cecebae7d4d6c56d08d7338d4be5d232319",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-realtime-events-smoke.mjs",
+      "sha256": "ee93367db7625b88408434b73d1f42326a8414d010a9c183ef5cc31d0b5bee09",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-referral-outcome-smoke.mjs",
+      "sha256": "27007a91b7e28a09e00504a4176a2d9ef63efa009c41123e52feb3550aad8fb7",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-referrals-smoke.mjs",
+      "sha256": "af9b4e39f02368ee1222330f82ee3713387af9fa8c0fce05a53201b15777e333",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-refill-workflow-smoke.mjs",
+      "sha256": "40fe935fa1e90d7507d4ec2ac968f4f23f7cd1ed354d743a85588be9c881f00c",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-release-external-evidence-intake-smoke.mjs",
+      "sha256": "f2a47e35f954a3fbc5ef574b5dcc4eb4974e9abbb62053e02c82105bce1d9b98",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-release-external-gate-preflight-smoke.mjs",
+      "sha256": "ec20e56321027a0d66fcbfcd7fdfc199f7c7670804d8a1a26dd3ff16ca974950",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-release-phase31-smoke.mjs",
+      "sha256": "d483980a3a285ac764a00f5428d430e2f84e1776b22e1c85ca1821468dec3b97",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-release-phase32-smoke.mjs",
+      "sha256": "96016e7d5f7224cf236762dee39e7e0d391e07f6e2eb00b8a82b66143688eeaf",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-release-phase33-smoke.mjs",
+      "sha256": "f87c072184b1b039413b5f03f8f537f9ac865d91a947eb05c880c91edb3fd418",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-release-phase34-smoke.mjs",
+      "sha256": "94073265c6f907009a8978282fdf652c6793163c91712210e2ee441716140d49",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-release-phase35-smoke.mjs",
+      "sha256": "a3583d5d57916ee65e1f6079587355e4af77add81c8a92abd37f9e20460b707d",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-release-phase36-smoke.mjs",
+      "sha256": "71e5094e1988b2628b70e64e20032be0e12a873abcdc8edd8fc13b4ef3f0e54a",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-release-phase37-smoke.mjs",
+      "sha256": "185c49f85e026ad4d33fcbf0e9ba2dc0d6ed6d9faec8816c2eda5df7b7fd17d1",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-release-phase38-smoke.mjs",
+      "sha256": "50b80f8b1725d370cd593c4a8990e74132e3cd073f4bfb9b64521ac7db6b3de9",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-release-phase39-smoke.mjs",
+      "sha256": "a514dc10edbf6a252798aa706f9525ee3efce1c0ad3436708483b93ee54279bf",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-release-phase40-smoke.mjs",
+      "sha256": "cd0a4ca1ce03e1fe938822fabb3493ee2897b04d81274ec21d4ac17195dbdff8",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-release-phase41-smoke.mjs",
+      "sha256": "855693688b4e5260aafe90288720c9f2a3f02685606674ff8c99faf650877454",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-release-phase42-smoke.mjs",
+      "sha256": "5f2187b323ae41ed3e8694a0a1a47fe35d16dff3ef46c841b623c0b5e26d6881",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-release-phase43-smoke.mjs",
+      "sha256": "ed448e35a4508d5cb94bc819fce9e3652d7923e2b71cb4312fe19b6977b7fab0",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-release-phase44-smoke.mjs",
+      "sha256": "d0a82b26d1ff282fb65f6640b6fb68f76b298d51b3edaa6b7d3bd44509e14921",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-release-phase45-smoke.mjs",
+      "sha256": "d5dca8d4688b86a2d6d8926da24f4ab8bdc80b5a7c47ee22dbb1206e2420a6ba",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-retention-legal-hold-smoke.mjs",
+      "sha256": "3ff780c079b2d5a8be7ef82377b613fc562c498fe730d719f364bd2efd75d4d8",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-rich-test-data-contract-smoke.mjs",
+      "sha256": "41deda885f61cee33097bbebe294f262120d7575f3cc74f498db69f019dacb55",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-rpm-alerts-smoke.mjs",
+      "sha256": "9fe19084d2953e2cc8e81a409c14fe9c79e724ffe8a8e474213bd3b3d20d8ab1",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-second-opinion-smoke.mjs",
+      "sha256": "0cfd8936b44446ad3c31b11da6c8d17b5900b5e6dca8419c39dd7a0b5680db56",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-service-signature-smoke.mjs",
+      "sha256": "ce3d9745f8d8d8b6a537668f80b08ae048f8ff8b01caa30f697ef87d8a35322e",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-symptom-report-smoke.mjs",
+      "sha256": "eb060c4f3bd4eb5e6c4a587b34a2bfb8b02ecfa281f326cbb7254ee59daf0d96",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-terminology-smoke.mjs",
+      "sha256": "ec5e7f01ab06176f9fc76cbe9f674f44c9704f952bbe6692272138941ebdfc85",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-transport-advanced-lifecycle-smoke.mjs",
+      "sha256": "b8e872858284a539d1cc5ffa0f332425f5cfffd344376ab05f51eb6caa076721",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-handoff-smoke.mjs",
+      "sha256": "b2a4f459b7f71f3aa85c8f590755a9f39b8d098e2a5c743310149fef7dd27ba6",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-transport-incidents-smoke.mjs",
+      "sha256": "fb7c942b008e89d36e0f69291970fd895d56ad1fcff1a8e47394949baeb94330",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-live-http-smoke.mjs",
+      "sha256": "0e57ba5bee368c8ab8bc65cbe65cea441377965ef34c252ee64c5c17c88fcf6f",
+      "status": "COMPILED_PASS",
+      "prerequisites": [
+        "compiled-dependencies"
+      ]
+    },
+    {
+      "file": "v2-transport-location-services-smoke.mjs",
+      "sha256": "8d7223de84f7134f01a5a8a4f8e5908a098cb8fc3fcae26aefde18d0716a67eb",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-map-picker-smoke.mjs",
+      "sha256": "a0982bf3c9504d1acbe21f42f63955ddf4ec09d1b4230a472dac3913c0600abd",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase10-smoke.mjs",
+      "sha256": "44e876df3d9c7447e4fc1a70264eccd1fcbd0c0142e4f14fae38bddabfc15a6f",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase11-smoke.mjs",
+      "sha256": "e0ab4e39206451368a456534baa5e75c89295fbfa40d21458416c8bd698b75a7",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase12-smoke.mjs",
+      "sha256": "bd4a03f5ac0e4c357b6870b555e913787ad958a2132c79caa7318df0c42f0380",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase13-smoke.mjs",
+      "sha256": "98b759c475c319e936a3fa929a2a034afda72de28d556bf0f4bc47c007c0130f",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase14-smoke.mjs",
+      "sha256": "cef1711aa4662cb035aa4225faddda4e5876ec1f629b90d799bc821916dbfb42",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase15-smoke.mjs",
+      "sha256": "db399bf11bd6abef30f3f5598de9e8445d47dd74322cafe8049b61ceaeae1e3c",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase16-smoke.mjs",
+      "sha256": "ac85fb67c539a979b89b542436d0b40d25077c534dc7de95da62e617368e0f66",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase17-smoke.mjs",
+      "sha256": "6adaa0d3a5cc8007652bf3a00d4c90090968565daf5223ae91110b813b021a15",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase18-smoke.mjs",
+      "sha256": "d8f28ce951c0537bce5b2dcb5777842a984bb142172d944ca59b156cb14ea451",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase19-smoke.mjs",
+      "sha256": "2bcfcc1d91fca15baa97a3d8c1317b73af45108b0ea532a0443caa708305cbc3",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase20-smoke.mjs",
+      "sha256": "8b9db7dd423c74cbd67af101b5d52ea8394c2a23c8732460d1044d31b612dc08",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase21-smoke.mjs",
+      "sha256": "eb1b217174a13fc3f8d3000635c3ef872ed040e02cdc36ea4022a00e930b28ff",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase22-smoke.mjs",
+      "sha256": "b540ef0c8d2a778aef0fc639748a6831e755816584b2a5eb73ac883eb08720b1",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase23-smoke.mjs",
+      "sha256": "46a8b544dcc66b175f03f96ad2c934de27cac25f1de3f57942f4c496a71042ca",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase24-smoke.mjs",
+      "sha256": "85e7a77cd856b5432c0633b00cd2f101f504e5299d93552890ce9b2c6aae6991",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase25-smoke.mjs",
+      "sha256": "5fa504a1e0b29083e205a71b0f0748a45508ae6e090254c0bc6f9edfe730ff0b",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase26-smoke.mjs",
+      "sha256": "00b9f6bb8c5a1d4e50189d76da71876e81fb7a84d0b2fe11d974518aff2bf046",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase27-smoke.mjs",
+      "sha256": "23d84ebd54b5b6c046bdc64749558c3d40758120a6c2c50e88d99f99a3394691",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase28-smoke.mjs",
+      "sha256": "807e0b32c92faa54aea5ee1e866caf54b6324ee4296c9ea3165b001dd317234c",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase29-smoke.mjs",
+      "sha256": "e0434577322ff4359270ff4427f40f28e7377941db02fbd81a8d7ef932a09c6c",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase30-release-smoke.mjs",
+      "sha256": "772204d3fa02999083afb48cde640add2a46c9c83c5bcd691f4ede696f34cea8",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase30-smoke.mjs",
+      "sha256": "f0f700cf74d1aac9aaa5f369decd556925388685760e0740c4253a21ed00e4b9",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase5-smoke.mjs",
+      "sha256": "4b966f6d893d28aadaed2f3a4300d8d7900828144844f095d54d9e4e8314c62f",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase6-smoke.mjs",
+      "sha256": "8c83c58d62382fe0caaecd97846bc9ba65d327acf24f34bf91faa867cf28ad40",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase7-smoke.mjs",
+      "sha256": "d1348151c263949d0cdc6de0a0b89b76a561db98aace1f8daf1d4ac6c8534342",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase8-smoke.mjs",
+      "sha256": "c0254ad19e9998db22476174fad2e8b3199999ac35d1349990b96f7da3797dd4",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-phase9-smoke.mjs",
+      "sha256": "5c88bcc6d2517d5c9269b2bb642640990264bca253a7b6374cc9bcdf00b47197",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    },
+    {
+      "file": "v2-transport-provider-split-smoke.mjs",
+      "sha256": "b16b4d03654dd3368105a3b947883ed40bf7706cbbaef0ef5f8f7506b7d6404c",
+      "status": "SOURCE_ISOLATED_PASS",
+      "prerequisites": []
+    }
+  ]
+}
