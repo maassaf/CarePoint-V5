@@ -1,0 +1,72 @@
+/* Keep brand and security status visible while the 27-item Admin menu scrolls.
+   This file loads after legacy globals.css, including its narrow-screen rules. */
+.sidebar {
+  min-height: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+.sidebar-nav {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 transparent;
+  scrollbar-gutter: stable;
+  padding: 0 4px 12px 0;
+}
+.sidebar-nav:focus-within { scroll-behavior: smooth; }
+.nav-group { display: flex; flex-direction: column; flex: 0 0 auto; gap: 5px; }
+.nav-group + .nav-group {
+  border-top: 1px solid #e2e8f0;
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.nav-group-title {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .035em;
+  line-height: 1.4;
+  padding: 8px 10px 4px;
+}
+.sidebar-nav .nav-item {
+  flex: 0 0 auto;
+  min-width: 0;
+  grid-template-columns: 28px minmax(0, 1fr) 20px;
+  transition: background-color .15s ease, color .15s ease;
+}
+.sidebar-nav .nav-item span { overflow-wrap: anywhere; }
+.sidebar-nav .nav-item:focus-visible {
+  outline: 2px solid #0284c7;
+  outline-offset: -2px;
+}
+.sidebar .brand, .sidebar .command, .sidebar .security-pill { flex-shrink: 0; }
+.sidebar .security-pill { margin-top: 12px; }
+html[dir="rtl"] .sidebar-nav { padding: 0 0 12px 4px; }
+html[dir="rtl"] .nav-group-title { text-align: right; }
+@media (max-width: 780px) {
+  .sidebar {
+    position: relative;
+    inset: auto;
+    width: auto;
+    height: auto;
+    max-height: min(62dvh, 460px);
+    padding: 12px 14px;
+  }
+  .sidebar .sidebar-nav {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 128px;
+    max-height: min(45dvh, 340px);
+  }
+  .sidebar .security-pill { display: none; }
+  html[dir="rtl"] .sidebar { border-left: 0; inset: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-nav:focus-within { scroll-behavior: auto; }
+}

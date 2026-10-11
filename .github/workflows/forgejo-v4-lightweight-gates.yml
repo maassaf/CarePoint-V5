@@ -43,6 +43,8 @@ jobs:
         run: node .ci/v4-release-identity-guard.mjs --self-test
       - name: Validate malformed browser locale fallback for four Flutter web apps
         run: node .ci/v4-flutter-browser-locale-contract.mjs --self-test
+      - name: Verify Admin sidebar route integrity, scroll and logical menu groups
+        run: node .ci/v4-admin-sidebar-navigation-contract.mjs
       - name: Reject duplicate YAML keys in lightweight CI steps
         run: node .ci/v4-workflow-step-integrity.mjs --self-test
       - name: Syntax-check all 44 pending integration scripts without running them

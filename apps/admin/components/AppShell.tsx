@@ -6,17 +6,6 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useI18n, type Locale, type MessageKey } from "@/lib/i18n";
 import { useRuntimeFeatures } from "@/lib/use-runtime-features";
 
-const nav = [
-  ["01", "nav.commandCenter", "/"],
-  ["02", "nav.otherProviders", "/providers"],
-  ["03", "nav.doctors", "/doctors"],
-  ["04", "nav.appointments", "/appointments"],
-  ["05", "nav.patientWorkspaces", "/finance"],
-  ["06", "nav.telehealth", "/telehealth"],
-  ["07", "nav.analytics", "/analytics"],
-  ["08", "nav.security", "/security"],
-] as const;
-
 const financeLabels: Record<Locale, string> = {
   en: "Finance & Revenue", ar: "المالية ودورة الإيرادات", fr: "Finance & revenus", es: "Finanzas e ingresos",
 };
@@ -38,7 +27,110 @@ const questionnaireTriggerLabels: Record<Locale, string> = { en:"Questionnaire T
 const deviceLabels: Record<Locale, string> = { en:"Medical Devices", ar:"الأجهزة الطبية", fr:"Dispositifs médicaux", es:"Dispositivos médicos" };
 const deviceIntegrationLabels: Record<Locale, string> = { en:"Device Integrations", ar:"تكاملات الأجهزة", fr:"Intégrations dispositifs", es:"Integraciones de dispositivos" };
 const masterDataLabels: Record<Locale, string> = { en:"Master Data", ar:"البيانات الرئيسية", fr:"Données de référence", es:"Datos maestros" };
-const transportProvidersLabel = "Transport Providers";
+const dashboardLabels: Record<Locale, string> = {
+  en: "Dashboard", es: "Panel de control", fr: "Tableau de bord", ar: "لوحة المعلومات",
+};
+const doctorLabels: Record<Locale, string> = {
+  en: "Doctors", es: "Médicos", fr: "Médecins", ar: "الأطباء",
+};
+const otherProviderLabels: Record<Locale, string> = {
+  en: "Other Health Providers", es: "Otros proveedores de salud", fr: "Autres professionnels de santé", ar: "مقدمو الرعاية الصحية الآخرون",
+};
+const transportProviderLabels: Record<Locale, string> = {
+  en: "Medical Transport Providers",
+  es: "Proveedores de transporte médico",
+  fr: "Prestataires de transport médical",
+  ar: "مقدمو خدمات النقل الطبي",
+};
+
+type NavigationItem = Readonly<{
+  id: string;
+  href: string;
+  labelKey?: MessageKey;
+  customLabel?: Record<Locale, string>;
+  transportOnly?: boolean;
+}>;
+
+type NavigationGroup = Readonly<{
+  key: string;
+  heading: Record<Locale, string>;
+  items: readonly NavigationItem[];
+}>;
+
+export const navigationGroups: readonly NavigationGroup[] = [
+  {
+    key: "people",
+    heading: {
+      en: "Overview & people", es: "Resumen y personas",
+      fr: "Vue d’ensemble et personnes", ar: "نظرة عامة والأشخاص",
+    },
+    items: [
+      { id: "01", customLabel: dashboardLabels, href: "/" },
+      { id: "09", customLabel: patientLabels, href: "/patients" },
+      { id: "03", customLabel: doctorLabels, href: "/doctors" },
+      { id: "02", customLabel: otherProviderLabels, href: "/providers" },
+      { id: "27", customLabel: transportProviderLabels, href: "/transport-providers", transportOnly: true },
+    ],
+  },
+  {
+    key: "care",
+    heading: {
+      en: "Care operations", es: "Operaciones asistenciales",
+      fr: "Opérations de soins", ar: "عمليات الرعاية",
+    },
+    items: [
+      { id: "04", labelKey: "nav.appointments", href: "/appointments" },
+      { id: "06", labelKey: "nav.telehealth", href: "/telehealth" },
+      { id: "18", customLabel: dependentReviewLabels, href: "/patients/dependents" },
+      { id: "20", customLabel: patientEducationLabels, href: "/patient-education" },
+      { id: "24", customLabel: deviceLabels, href: "/devices" },
+    ],
+  },
+  {
+    key: "business",
+    heading: {
+      en: "Finance & insights", es: "Finanzas e informes",
+      fr: "Finance et analyses", ar: "المالية والتحليلات",
+    },
+    items: [
+      { id: "05", customLabel: financeLabels, href: "/finance" },
+      { id: "07", labelKey: "nav.analytics", href: "/analytics" },
+    ],
+  },
+  {
+    key: "governance",
+    heading: {
+      en: "Security & oversight", es: "Seguridad y supervisión",
+      fr: "Sécurité et contrôle", ar: "الأمن والرقابة",
+    },
+    items: [
+      { id: "08", labelKey: "nav.security", href: "/security" },
+      { id: "11", customLabel: privacyLabels, href: "/privacy/exports" },
+      { id: "12", customLabel: v2GovernanceLabels, href: "/governance" },
+      { id: "16", customLabel: clinicalAccessLabels, href: "/clinical-access" },
+      { id: "17", customLabel: credentialExpiryLabels, href: "/governance/expirations" },
+      { id: "19", customLabel: provenanceLabels, href: "/clinical-provenance" },
+    ],
+  },
+  {
+    key: "settings",
+    heading: {
+      en: "Configuration", es: "Configuración",
+      fr: "Configuration", ar: "الإعدادات",
+    },
+    items: [
+      { id: "26", customLabel: masterDataLabels, href: "/master-data" },
+      { id: "10", customLabel: profileSchemaLabels, href: "/clinical-config/profile-schema" },
+      { id: "13", customLabel: clinicalMetricsLabels, href: "/clinical-config/observations" },
+      { id: "14", customLabel: alertPolicyLabels, href: "/clinical-config/alert-policies" },
+      { id: "15", customLabel: consentMatrixLabels, href: "/consent-policies" },
+      { id: "21", customLabel: medicationCatalogLabels, href: "/medication-catalog" },
+      { id: "22", customLabel: questionnaireBuilderLabels, href: "/questionnaires" },
+      { id: "23", customLabel: questionnaireTriggerLabels, href: "/questionnaires/triggers" },
+      { id: "25", customLabel: deviceIntegrationLabels, href: "/integrations/devices" },
+    ],
+  },
+] as const;
 
 type Props = Readonly<{
   active: string;
@@ -54,31 +146,34 @@ export function AppShell({ active, titleKey, eyebrowKey, title, eyebrow, childre
   const { transportModuleEnabled } = useRuntimeFeatures();
   const renderedTitle = title ?? (titleKey ? t(titleKey) : "");
   const renderedEyebrow = eyebrow ?? (eyebrowKey ? t(eyebrowKey) : "");
+  const visibleNavItems = navigationGroups.flatMap((group) => group.items).filter((item) => !item.transportOnly || transportModuleEnabled);
+  const navOrderById = new Map(visibleNavItems.map((item, index) => [item.id, index + 1]));
   return <div className="app-shell" data-direction={direction}>
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark">C+</div><div><strong>CarePoint</strong><span>{t("shell.clinicalOperations")}</span></div><i className="live-dot" /></div>
       <div className="command">⌘ <span>{t("shell.globalCommand")}</span><kbd>⌘K</kbd></div>
-      <div className="nav-label">{t("shell.systemModules")}</div>
-      <nav>{nav.map(([id, key, href]) => <Link key={id} className={`nav-item ${active === id ? "active" : ""}`} href={href}><small>{id}</small><span>{id === "05" ? financeLabels[locale] : t(key)}</span><b>{direction === "rtl" ? "‹" : "›"}</b></Link>)}
-        <Link className={`nav-item ${active === "09" ? "active" : ""}`} href="/patients"><small>09</small><span>{patientLabels[locale]}</span><b>{direction === "rtl" ? "‹" : "›"}</b></Link>
-        <Link className={`nav-item ${active === "10" ? "active" : ""}`} href="/clinical-config/profile-schema"><small>10</small><span>{profileSchemaLabels[locale]}</span><b>{direction === "rtl" ? "‹" : "›"}</b></Link>
-        <Link className={`nav-item ${active === "13" ? "active" : ""}`} href="/clinical-config/observations"><small>13</small><span>{clinicalMetricsLabels[locale]}</span><b>{direction === "rtl" ? "‹" : "›"}</b></Link>
-        <Link className={`nav-item ${active === "14" ? "active" : ""}`} href="/clinical-config/alert-policies"><small>14</small><span>{alertPolicyLabels[locale]}</span><b>{direction === "rtl" ? "‹" : "›"}</b></Link>
-        <Link className={`nav-item ${active === "11" ? "active" : ""}`} href="/privacy/exports"><small>11</small><span>{privacyLabels[locale]}</span><b>{direction === "rtl" ? "‹" : "›"}</b></Link>
-        <Link className={`nav-item ${active === "12" ? "active" : ""}`} href="/governance"><small>12</small><span>{v2GovernanceLabels[locale]}</span><b>{direction === "rtl" ? "‹" : "›"}</b></Link>
-        <Link className={`nav-item ${active === "15" ? "active" : ""}`} href="/consent-policies"><small>15</small><span>{consentMatrixLabels[locale]}</span><b>{direction === "rtl" ? "‹" : "›"}</b></Link>
-        <Link className={`nav-item ${active === "16" ? "active" : ""}`} href="/clinical-access"><small>16</small><span>{clinicalAccessLabels[locale]}</span><b>{direction === "rtl" ? "‹" : "›"}</b></Link>
-        <Link className={`nav-item ${active === "17" ? "active" : ""}`} href="/governance/expirations"><small>17</small><span>{credentialExpiryLabels[locale]}</span><b>{direction === "rtl" ? "‹" : "›"}</b></Link>
-        <Link className={`nav-item ${active === "18" ? "active" : ""}`} href="/patients/dependents"><small>18</small><span>{dependentReviewLabels[locale]}</span><b>{direction === "rtl" ? "‹" : "›"}</b></Link>
-        <Link className={`nav-item ${active === "19" ? "active" : ""}`} href="/clinical-provenance"><small>19</small><span>{provenanceLabels[locale]}</span><b>{direction === "rtl" ? "‹" : "›"}</b></Link>
-        <Link className={`nav-item ${active === "20" ? "active" : ""}`} href="/patient-education"><small>20</small><span>{patientEducationLabels[locale]}</span><b>{direction === "rtl" ? "‹" : "›"}</b></Link>
-        <Link className={`nav-item ${active === "21" ? "active" : ""}`} href="/medication-catalog"><small>21</small><span>{medicationCatalogLabels[locale]}</span><b>{direction === "rtl" ? "‹" : "›"}</b></Link>
-        <Link className={`nav-item ${active === "22" ? "active" : ""}`} href="/questionnaires"><small>22</small><span>{questionnaireBuilderLabels[locale]}</span><b>{direction === "rtl" ? "‹" : "›"}</b></Link>
-        <Link className={`nav-item ${active === "23" ? "active" : ""}`} href="/questionnaires/triggers"><small>23</small><span>{questionnaireTriggerLabels[locale]}</span><b>{direction === "rtl" ? "‹" : "›"}</b></Link>
-        <Link className={`nav-item ${active === "24" ? "active" : ""}`} href="/devices"><small>24</small><span>{deviceLabels[locale]}</span><b>{direction === "rtl" ? "‹" : "›"}</b></Link>
-        <Link className={`nav-item ${active === "25" ? "active" : ""}`} href="/integrations/devices"><small>25</small><span>{deviceIntegrationLabels[locale]}</span><b>{direction === "rtl" ? "‹" : "›"}</b></Link>
-        <Link className={`nav-item ${active === "26" ? "active" : ""}`} href="/master-data"><small>26</small><span>{masterDataLabels[locale]}</span><b>{direction === "rtl" ? "‹" : "›"}</b></Link>
-        {transportModuleEnabled && <Link className={`nav-item ${active === "27" ? "active" : ""}`} href="/transport-providers"><small>27</small><span>{transportProvidersLabel}</span><b>{direction === "rtl" ? "‹" : "›"}</b></Link>}
+      <nav className="sidebar-nav" aria-label={t("shell.systemModules")} data-testid="admin-sidebar-navigation">
+        {navigationGroups.map((group) => {
+          const items = group.items.filter((item) => !item.transportOnly || transportModuleEnabled);
+          return items.length === 0 ? null : (
+            <div className="nav-group" role="group" aria-label={group.heading[locale]} key={group.key} data-nav-group={group.key}>
+              <div className="nav-group-title" aria-hidden="true">{group.heading[locale]}</div>
+              {items.map((item) => (
+                <Link
+                  key={item.id}
+                  data-nav-id={item.id}
+                  className={["nav-item", active === item.id ? "active" : ""].filter(Boolean).join(" ")}
+                  aria-current={active === item.id ? "page" : undefined}
+                  href={item.href}
+                >
+                  <small aria-hidden="true">{String(navOrderById.get(item.id) ?? "").padStart(2, "0")}</small>
+                  <span>{item.customLabel?.[locale] ?? (item.labelKey ? t(item.labelKey) : "")}</span>
+                  <b aria-hidden="true">{direction === "rtl" ? "‹" : "›"}</b>
+                </Link>
+              ))}
+            </div>
+          );
+        })}
       </nav>
       <div className="security-pill"><div><small>{t("shell.e2eeStatus")}</small><strong>{t("shell.shieldPolicy")}</strong></div><i /></div>
     </aside>

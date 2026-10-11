@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { LocaleProvider } from "@/lib/i18n";
 import "./globals.css";
 import "./admin-auth.css";
+import "./sidebar-navigation.css";
 export const metadata: Metadata = {
   title: "CarePoint Next | Clinical Operations",
   description: "CarePoint Next administration and clinical operations portal",
