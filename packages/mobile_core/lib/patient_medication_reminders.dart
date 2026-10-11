@@ -133,6 +133,15 @@ class _PatientMedicationRemindersPageState extends State<PatientMedicationRemind
                       child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                     ),
                   ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: FilledButton.icon(
+                    key: const ValueKey('patient-medication-reminder-manual-add'),
+                    onPressed: loading ? null : _createManualMedicationReminder,
+                    icon: const Icon(Icons.add_circle_outline),
+                    label: Text(t('manualAdd')),
+                  ),
+                ),
                 if (!loading && error == null && sources.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(28),
@@ -308,6 +317,104 @@ class _PatientMedicationRemindersPageState extends State<PatientMedicationRemind
     }
   }
 
+  // Creates a patient-reported medication statement, not a medical prescription.
+  // The existing reminder API enforces that every reminder has a patient-owned source.
+  Future<void> _createManualMedicationReminder() async {
+    final name = TextEditingController();
+    final dose = TextEditingController();
+    final times = TextEditingController(text: '08:00,20:00');
+    final zone = TextEditingController(text: _localOffsetZone());
+    String? validation;
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setLocal) => AlertDialog(
+          title: Text(t('manualAdd')),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(t('patientReportedNotice')),
+              const SizedBox(height: 12),
+              TextField(
+                key: const ValueKey('manual-medication-name'),
+                controller: name,
+                maxLength: 300,
+                decoration: InputDecoration(labelText: t('medicationName'), border: const OutlineInputBorder()),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                key: const ValueKey('manual-medication-dose'),
+                controller: dose,
+                maxLength: 120,
+                decoration: InputDecoration(labelText: t('optionalDose'), border: const OutlineInputBorder()),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                key: const ValueKey('manual-medication-times'),
+                controller: times,
+                decoration: InputDecoration(labelText: t('times'), border: const OutlineInputBorder()),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                key: const ValueKey('manual-medication-zone'),
+                controller: zone,
+                decoration: InputDecoration(labelText: t('timeZone'), border: const OutlineInputBorder()),
+              ),
+              if (validation != null)
+                Text(validation!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(t('cancel'))),
+            FilledButton(
+              key: const ValueKey('manual-medication-confirm'),
+              onPressed: () {
+                if (name.text.trim().isEmpty) {
+                  setLocal(() => validation = t('requiredName'));
+                  return;
+                }
+                if (_parseTimes(times.text).isEmpty) {
+                  setLocal(() => validation = t('invalidTimes'));
+                  return;
+                }
+                if (zone.text.trim().isEmpty) {
+                  setLocal(() => validation = t('invalidZone'));
+                  return;
+                }
+                Navigator.pop(dialogContext, true);
+              },
+              child: Text(t('save')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (accepted != true) return;
+    var statementCreated = false;
+    try {
+      final statement = await api.createPatientClinicalProfileEntry(
+        kind: 'MEDICATION',
+        status: 'ACTIVE',
+        data: {
+          'name': name.text.trim(),
+          if (dose.text.trim().isNotEmpty) 'dose': dose.text.trim(),
+          'medicationStatus': 'ACTIVE',
+        },
+      );
+      statementCreated = true;
+      await api.createPatientMedicationReminder(
+        sourceKind: 'CLINICAL_PROFILE_ENTRY',
+        sourceId: statement['id'].toString(),
+        localTimes: _parseTimes(times.text),
+        timeZone: zone.text.trim(),
+      );
+      _message(t('manualSaved'));
+    } catch (error) {
+      _message(statementCreated ? t('manualPartialFailure') : error.toString());
+    } finally {
+      await _load();
+    }
+  }
+
   Future<void> _configure(Map<String, dynamic> source, Map<String, dynamic>? reminder) async {
     final existingTimes = _strings(reminder?['localTimes']);
     final timesController = TextEditingController(
@@ -445,15 +552,19 @@ class _PatientMedicationRemindersPageState extends State<PatientMedicationRemind
 String patientMedicationReminderText(CarePointLocale locale, String key) {
   const values = <CarePointLocale, Map<String, String>>{
     CarePointLocale.en: {
+      'manualAdd':'Add medication and reminder','patientReportedNotice':'This is a medication you report yourself, not a prescription or medical advice.','medicationName':'Medication name','optionalDose':'Dose (optional)','requiredName':'Enter the medication name.','manualSaved':'Medication and reminder saved.','manualPartialFailure':'Medication recorded, but reminder could not be created. Choose Create reminder below to try again.',
       'title':'Medication reminders','intro':'Create voluntary reminders for active medication statements or signed prescriptions. Reminder settings never modify the medication statement or prescription.','refresh':'Refresh','empty':'No active medication source is available.','medication':'Medication','medicationStatement':'Medication statement','patientStatement':'Patient medication statement','prescription':'Prescription','signedPrescription':'Signed prescription','prescriptionSource':'Source: signed prescription','statementSource':'Source: active medication statement','schedule':'Schedule','create':'Create reminder','edit':'Edit schedule','enabled':'Reminder enabled','disabled':'Reminder disabled','times':'Local reminder times','timeZone':'Time zone','privacy':'Notifications use a generic medication-reminder message. Medication names and doses are not copied into external notification payloads.','invalidTimes':'Use 1–12 unique times in HH:mm format separated by commas.','invalidZone':'Enter an IANA time zone or UTC±HH:MM.','recordDose':'Record dose','taken':'Taken','omitted':'Omitted','postponed':'Postponed','intakeConfirm':'Record this status as patient-reported? This does not change the prescription.','confirm':'Confirm','save':'Save','cancel':'Cancel'
     },
     CarePointLocale.ar: {
+      'manualAdd':'إضافة دواء وتذكير','patientReportedNotice':'هذا الدواء مُبلّغ عنه من المريض وليس وصفة طبية أو نصيحة علاجية.','medicationName':'اسم الدواء','optionalDose':'الجرعة (اختياري)','requiredName':'أدخل اسم الدواء.','manualSaved':'تم حفظ الدواء والتذكير.','manualPartialFailure':'تم تسجيل الدواء ولكن تعذر إنشاء التذكير. يمكنك إنشاء التذكير من القائمة.',
       'title':'تذكيرات الدواء','intro':'أنشئ تذكيرات اختيارية للأدوية النشطة أو الوصفات الموقعة. إعدادات التذكير لا تعدّل الدواء أو الوصفة.','refresh':'تحديث','empty':'لا يوجد مصدر دواء نشط.','medication':'دواء','medicationStatement':'بيان دواء','patientStatement':'بيان دواء للمريض','prescription':'وصفة','signedPrescription':'وصفة موقعة','prescriptionSource':'المصدر: وصفة موقعة','statementSource':'المصدر: بيان دواء نشط','schedule':'الجدول','create':'إنشاء تذكير','edit':'تعديل الجدول','enabled':'التذكير مفعّل','disabled':'التذكير معطّل','times':'أوقات التذكير المحلية','timeZone':'المنطقة الزمنية','privacy':'تستخدم الإشعارات رسالة تذكير عامة ولا تنسخ اسم الدواء أو الجرعة إلى حمولة الإشعار الخارجية.','invalidTimes':'استخدم 1–12 وقتاً فريداً بصيغة HH:mm مفصولة بفواصل.','invalidZone':'أدخل منطقة IANA أو UTC±HH:MM.','recordDose':'تسجيل الجرعة','taken':'تم تناولها','omitted':'تم تجاوزها','postponed':'تم تأجيلها','intakeConfirm':'تسجيل هذه الحالة كبيان من المريض؟ هذا لا يغيّر الوصفة.','confirm':'تأكيد','save':'حفظ','cancel':'إلغاء'
     },
     CarePointLocale.fr: {
+      'manualAdd':'Ajouter médicament et rappel','patientReportedNotice':'Ce médicament est déclaré par vous-même ; il ne constitue pas une ordonnance.','medicationName':'Nom du médicament','optionalDose':'Dose (facultative)','requiredName':'Saisissez le nom du médicament.','manualSaved':'Médicament et rappel enregistrés.','manualPartialFailure':'Le médicament est enregistré, mais pas le rappel. Vous pouvez le créer depuis la liste.',
       'title':'Rappels de médicaments','intro':'Créez des rappels volontaires pour les traitements actifs ou ordonnances signées. Les réglages ne modifient jamais le traitement ni l’ordonnance.','refresh':'Actualiser','empty':'Aucune source médicamenteuse active.','medication':'Médicament','medicationStatement':'Traitement déclaré','patientStatement':'Traitement déclaré par le patient','prescription':'Ordonnance','signedPrescription':'Ordonnance signée','prescriptionSource':'Source : ordonnance signée','statementSource':'Source : traitement actif','schedule':'Horaire','create':'Créer un rappel','edit':'Modifier l’horaire','enabled':'Rappel activé','disabled':'Rappel désactivé','times':'Heures locales de rappel','timeZone':'Fuseau horaire','privacy':'Les notifications utilisent un message générique; le nom et la dose du médicament ne sont pas copiés dans la charge externe.','invalidTimes':'Utilisez 1 à 12 heures uniques au format HH:mm séparées par des virgules.','invalidZone':'Entrez un fuseau IANA ou UTC±HH:MM.','recordDose':'Enregistrer la prise','taken':'Prise','omitted':'Omission','postponed':'Reportée','intakeConfirm':'Enregistrer ce statut comme déclaré par le patient ? Cela ne modifie pas l’ordonnance.','confirm':'Confirmer','save':'Enregistrer','cancel':'Annuler'
     },
     CarePointLocale.es: {
+      'manualAdd':'Añadir medicamento y recordatorio','patientReportedNotice':'Este medicamento lo declaras tú; no es una receta ni consejo médico.','medicationName':'Nombre del medicamento','optionalDose':'Dosis (opcional)','requiredName':'Introduce el nombre del medicamento.','manualSaved':'Medicamento y recordatorio guardados.','manualPartialFailure':'Se guardó el medicamento, pero no el recordatorio. Puedes crearlo desde la lista.',
       'title':'Recordatorios de medicación','intro':'Crea recordatorios voluntarios para medicación activa o recetas firmadas. La configuración del recordatorio nunca modifica la medicación ni la receta.','refresh':'Actualizar','empty':'No hay ninguna fuente de medicación activa.','medication':'Medicamento','medicationStatement':'Medicamento declarado','patientStatement':'Medicamento declarado por el paciente','prescription':'Receta','signedPrescription':'Receta firmada','prescriptionSource':'Origen: receta firmada','statementSource':'Origen: medicamento activo','schedule':'Horario','create':'Crear recordatorio','edit':'Editar horario','enabled':'Recordatorio activo','disabled':'Recordatorio desactivado','times':'Horas locales del recordatorio','timeZone':'Zona horaria','privacy':'Las notificaciones usan un mensaje genérico; el nombre y la dosis no se copian al payload externo.','invalidTimes':'Usa entre 1 y 12 horas únicas HH:mm separadas por comas.','invalidZone':'Introduce una zona IANA o UTC±HH:MM.','recordDose':'Registrar dosis','taken':'Tomada','omitted':'Omitida','postponed':'Pospuesta','intakeConfirm':'¿Registrar este estado como declarado por el paciente? Esto no modifica la receta.','confirm':'Confirmar','save':'Guardar','cancel':'Cancelar'
     },
   };
