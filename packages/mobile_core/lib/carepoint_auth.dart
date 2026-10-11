@@ -110,7 +110,9 @@ class _CarePointSessionChromeState extends State<CarePointSessionChrome> {
   }
 
   @override
-  Widget build(BuildContext context) => Focus(
+  Widget build(BuildContext context) => Directionality(
+        textDirection: widget.locale.textDirection,
+        child: Focus(
         canRequestFocus: false,
         descendantsAreFocusable: _focusReady,
         child: AnimatedBuilder(
@@ -175,19 +177,28 @@ class _CarePointSessionChromeState extends State<CarePointSessionChrome> {
                   PositionedDirectional(
                     top: topInset + 4,
                     end: 64,
-                    width: 160,
+                    width: MediaQuery.sizeOf(context).width < 600 ? 48 : 160,
                     height: 48,
                     child: Material(
                       color: Colors.transparent,
-                      child: TextButton.icon(
-                        onPressed: widget.controller.signOut,
-                        icon: const Icon(Icons.logout_rounded),
-                        label: Text(
-                          cpText(widget.locale, 'auth.signOut'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
+                      child: MediaQuery.sizeOf(context).width < 600
+                          ? Semantics(
+                              button: true,
+                              label: cpText(widget.locale, 'auth.signOut'),
+                              child: IconButton(
+                                onPressed: widget.controller.signOut,
+                                icon: const Icon(Icons.logout_rounded),
+                              ),
+                            )
+                          : TextButton.icon(
+                              onPressed: widget.controller.signOut,
+                              icon: const Icon(Icons.logout_rounded),
+                              label: Text(
+                                cpText(widget.locale, 'auth.signOut'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
                     ),
                   ),
               ],
@@ -200,7 +211,8 @@ class _CarePointSessionChromeState extends State<CarePointSessionChrome> {
           );
         },
       ),
-    );
+    ),
+  );
 }
 
 class _CarePointLanguageChoice extends StatelessWidget {
