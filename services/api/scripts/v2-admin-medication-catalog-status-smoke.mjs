@@ -42,7 +42,7 @@ assert.match(page, /lastExternalSyncAt/);
 assert.match(page, /externalSourceSystems/);
 assert.match(page, /clinicalDataIncluded/);
 assert.match(page, /secretsExposed/);
-assert.match(nav, /href="\/medication-catalog"/);
+assert.match(nav, /\{ id: "21", customLabel: medicationCatalogLabels, href: "\/medication-catalog" \}/);
 for (const text of ["Medication Catalog","كتالوج الأدوية","Catalogue des médicaments","Catálogo de medicamentos"]) {
   assert.ok(nav.includes(text), `Missing medication catalog navigation translation: ${text}`);
 }
