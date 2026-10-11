@@ -95,6 +95,9 @@ extension CarePointFinancialApi on CarePointApi {
         'reasonCode': reasonCode,
       }));
 
+  Future<Map<String, dynamic>> providerProfessionalDashboard({String period = 'month'}) async =>
+      _asMap(await _send('GET', '/provider/finance/dashboard', query: {'period': period}));
+
   Future<Map<String, dynamic>> providerFinanceSummary() async =>
       _asMap(await _send('GET', '/provider/finance/summary'));
 

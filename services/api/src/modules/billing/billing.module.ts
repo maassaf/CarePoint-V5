@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Module, Param, Post } from "@nestjs/common";
+import { Body, Controller, Get, Module, Param, Post, Query } from "@nestjs/common";
 import type {
   CreateInsuranceCoverageInput,
   CreatePaymentIntentInput,
@@ -88,6 +88,12 @@ class InsuranceController {
 @Controller("provider/finance")
 class ProviderFinanceController {
   constructor(private readonly billing: BillingService) {}
+
+  @RequirePermissions("PROVIDER_READ_FINANCIALS")
+  @Get("dashboard")
+  dashboard(@CurrentPrincipal() principal: AuthPrincipal, @Query("period") period?: string) {
+    return this.billing.professionalDashboard(principal, period);
+  }
 
   @RequirePermissions("PROVIDER_READ_FINANCIALS")
   @Get("summary")

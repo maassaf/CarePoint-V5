@@ -20,6 +20,7 @@ import { PrismaService } from "../../infrastructure/prisma/prisma.module";
 import { DatabaseAuditService } from "../../infrastructure/audit/audit.service";
 import { PaymentGatewayService } from "./payment-gateway.service";
 import { InsuranceGatewayService } from "./insurance-gateway.service";
+import { dashboardFinancials, dashboardPeriod, DASHBOARD_PERIOD_DAYS } from "./professional-dashboard.engine";
 
 const FINANCIAL_RETRIES = 3;
 
@@ -159,6 +160,70 @@ export class BillingService {
     }
     const updated = await this.prisma.paymentRefund.update({ where: { id: refund.id }, data: { gatewayRefundRef: gateway.reference, status: gateway.status } });
     return updated;
+  }
+
+  async professionalDashboard(principal: AuthPrincipal, periodRaw?: string) {
+    const provider = await this.requireActiveProvider(principal);
+    let period: ReturnType<typeof dashboardPeriod>;
+    try {
+      period = dashboardPeriod(periodRaw);
+    } catch {
+      throw new BadRequestException("period must be week, month or year.");
+    }
+    const now = new Date();
+    const since = new Date(now.getTime() - DASHBOARD_PERIOD_DAYS[period] * 86_400_000);
+    const nextWeek = new Date(now.getTime() + 7 * 86_400_000);
+    const nextMonth = new Date(now.getTime() + 30 * 86_400_000);
+    const [
+      completedVisits, periodVisits, upcomingWeek, upcomingMonth,
+      periodLedger, lifetimeBalance, pendingPayouts,
+    ] = await Promise.all([
+      this.prisma.appointment.count({
+        where: { providerId: provider.id, status: "COMPLETED", startsAt: { gte: since, lte: now } },
+      }),
+      this.prisma.appointment.groupBy({
+        by: ["modality"], _count: { _all: true },
+        where: { providerId: provider.id, status: "COMPLETED", startsAt: { gte: since, lte: now } },
+      }),
+      this.prisma.appointment.count({
+        where: { providerId: provider.id, status: { in: ["REQUESTED", "CONFIRMED"] }, startsAt: { gte: now, lt: nextWeek } },
+      }),
+      this.prisma.appointment.count({
+        where: { providerId: provider.id, status: { in: ["REQUESTED", "CONFIRMED"] }, startsAt: { gte: now, lt: nextMonth } },
+      }),
+      this.prisma.providerLedgerEntry.groupBy({
+        by: ["currency", "type"], _sum: { amountMinor: true },
+        where: { providerId: provider.id, createdAt: { gte: since, lte: now } },
+      }),
+      this.prisma.providerLedgerEntry.groupBy({
+        by: ["currency"], _sum: { amountMinor: true }, where: { providerId: provider.id },
+      }),
+      this.prisma.providerPayout.groupBy({
+        by: ["currency"], _sum: { amountMinor: true },
+        where: { providerId: provider.id, status: { in: ["PENDING", "PROCESSING"] } },
+      }),
+    ]);
+    return {
+      providerId: provider.id, period, periodStart: since, periodEnd: now,
+      completedVisits, completedByModality: Object.fromEntries(periodVisits.map(
+        item => [item.modality, item._count._all],
+      )),
+      upcomingVisits: { next7Days: upcomingWeek, next30Days: upcomingMonth },
+      financialsByCurrency: dashboardFinancials(periodLedger),
+      availableBalanceMinorByCurrency: Object.fromEntries(
+        lifetimeBalance.map(item => [item.currency, item._sum.amountMinor ?? 0]),
+      ),
+      pendingPayoutMinorByCurrency: Object.fromEntries(
+        pendingPayouts.map(item => [item.currency, item._sum.amountMinor ?? 0]),
+      ),
+      conventions: {
+        periodIsRollingDays: DASHBOARD_PERIOD_DAYS[period],
+        settledRevenueOnly: true,
+        platformFeePercentNullWhenNotPosted: true,
+        availableBalanceIsLifetime: true,
+        currenciesNotCombined: true,
+      },
+    };
   }
 
   async providerSummary(principal: AuthPrincipal) {
