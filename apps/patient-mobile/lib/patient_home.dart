@@ -12,12 +12,24 @@ class PatientHomeDashboard extends StatefulWidget {
     required this.session,
     required this.locale,
     required this.onOpenVisits,
+    required this.onOpenHealthAlerts,
+    required this.onOpenCarePlans,
+    required this.onOpenFoodDiary,
+    required this.onOpenNutritionPlan,
+    required this.onOpenHomeExercise,
+    required this.onOpenImmunizations,
     this.header,
   });
 
   final CarePointSession session;
   final CarePointLocale locale;
   final VoidCallback onOpenVisits;
+  final VoidCallback onOpenHealthAlerts;
+  final VoidCallback onOpenCarePlans;
+  final VoidCallback onOpenFoodDiary;
+  final VoidCallback onOpenNutritionPlan;
+  final VoidCallback onOpenHomeExercise;
+  final VoidCallback onOpenImmunizations;
   final Widget? header;
 
   @override
@@ -32,6 +44,7 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
   List<Map<String, dynamic>> reminders = const [];
   List<Map<String, dynamic>> catalog = const [];
   List<Map<String, dynamic>> measurements = const [];
+  Map<String, int> secondaryCounts = const {};
   String? selectedMetric;
 
   CarePointApi get api => widget.session.api;
@@ -74,11 +87,43 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
       if (nextMetric != null && nextMetric.isNotEmpty) {
         await _loadMeasurements(nextMetric);
       }
+      await _loadSupplementalSections();
     } catch (value) {
       if (mounted) setState(() => error = value.toString());
     } finally {
       if (mounted) setState(() => loading = false);
     }
+  }
+
+  // Optional sections are hidden if their corresponding record source is empty or unavailable.
+  Future<void> _loadSupplementalSections() async {
+    Future<Map<String, dynamic>> safe(Future<Map<String, dynamic>> request) async {
+      try { return await request; } catch (_) { return <String, dynamic>{}; }
+    }
+    final data = await Future.wait([
+      safe(api.patientClinicalAlerts()),
+      safe(api.patientCarePlans()),
+      safe(api.patientFoodDiary()),
+      safe(api.patientImmunizations()),
+    ]);
+    final plans = _maps(data[1]['items']);
+    final exercisePlans = plans.where((plan) => _map(plan['data'])['kind'] == 'HOME_EXERCISE_PLAN');
+    var exercises = 0;
+    for (final plan in exercisePlans.take(20)) {
+      try {
+        final tasks = await api.patientCarePlanTasks(plan['id'].toString());
+        exercises += _maps(tasks['items']).where((task) => _map(task['data'])['kind'] == 'EXERCISE').length;
+      } catch (_) { /* Optional feature is not advertised when unavailable. */ }
+    }
+    if (!mounted) return;
+    setState(() => secondaryCounts = {
+      'healthAlerts': _maps(data[0]['items']).length,
+      'carePlans': plans.length,
+      'foodDiary': _maps(data[2]['items']).length,
+      'nutritionPlan': plans.where((plan) => _map(plan['data'])['kind'] == 'NUTRITION_PLAN').length,
+      'homeExercise': exercises,
+      'immunizations': _maps(data[3]['items']).length,
+    });
   }
 
   Future<void> _loadMeasurements(String code) async {
@@ -179,9 +224,50 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
             _vitalsChartCard(),
             const SizedBox(height: 12),
             _addMeasurementCard(),
+            if (secondaryCounts.values.any((value) => value > 0)) ...[
+              const SizedBox(height: 18),
+              Text(t('myHealthSections'), style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 8),
+              _supplementalSectionCards(),
+            ],
           ],
         ),
       );
+
+  Widget _supplementalSectionCards() {
+    final entries = <(String, IconData, VoidCallback)>[
+      ('healthAlerts', Icons.warning_amber_outlined, widget.onOpenHealthAlerts),
+      ('carePlans', Icons.assignment_turned_in_outlined, widget.onOpenCarePlans),
+      ('foodDiary', Icons.restaurant_menu_outlined, widget.onOpenFoodDiary),
+      ('nutritionPlan', Icons.eco_outlined, widget.onOpenNutritionPlan),
+      ('homeExercise', Icons.fitness_center_outlined, widget.onOpenHomeExercise),
+      ('immunizations', Icons.vaccines_outlined, widget.onOpenImmunizations),
+    ];
+    return LayoutBuilder(builder: (context, constraints) {
+      final width = constraints.maxWidth >= 700
+          ? (constraints.maxWidth - 12) / 2
+          : constraints.maxWidth;
+      return Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        children: entries.where((entry) => (secondaryCounts[entry.$1] ?? 0) > 0).map((entry) {
+          return SizedBox(
+            width: width,
+            child: Card(
+              child: ListTile(
+                key: ValueKey('patient-home-section-' + entry.$1),
+                leading: Icon(entry.$2),
+                title: Text(t(entry.$1)),
+                subtitle: Text((secondaryCounts[entry.$1] ?? 0).toString() + ' ' + t('records')),
+                trailing: const Icon(Icons.chevron_right_outlined),
+                onTap: entry.$3,
+              ),
+            ),
+          );
+        }).toList(),
+      );
+    });
+  }
 
   Widget _visitReminderCard() {
     final visit = _nextAppointment;
@@ -702,6 +788,7 @@ class _PatientVitalsPainter extends CustomPainter {
 String patientHomeText(CarePointLocale locale, String key) {
   const values = <CarePointLocale, Map<String, String>>{
     CarePointLocale.en: {
+      'myHealthSections':'My health','healthAlerts':'Health alerts','carePlans':'Care plans','foodDiary':'Food diary','nutritionPlan':'My nutrition plan','homeExercise':'Home exercise programme','immunizations':'Immunizations','records':'items',
       'title': 'Home',
       'subtitle': 'Your most important care information at a glance.',
       'visitReminder': 'Visit reminder',
@@ -731,6 +818,7 @@ String patientHomeText(CarePointLocale locale, String key) {
       'save': 'Save',
     },
     CarePointLocale.es: {
+      'myHealthSections':'Mi salud','healthAlerts':'Alertas de salud','carePlans':'Planes de cuidados','foodDiary':'Diario alimentario','nutritionPlan':'Mi plan nutricional','homeExercise':'Ejercicios en casa','immunizations':'Vacunación','records':'elementos',
       'title': 'Inicio',
       'subtitle': 'La información asistencial más importante de un vistazo.',
       'visitReminder': 'Recordatorio de visita',
@@ -760,6 +848,7 @@ String patientHomeText(CarePointLocale locale, String key) {
       'save': 'Guardar',
     },
     CarePointLocale.fr: {
+      'myHealthSections':'Ma santé','healthAlerts':'Alertes de santé','carePlans':'Plans de soins','foodDiary':'Journal alimentaire','nutritionPlan':'Mon plan nutritionnel','homeExercise':'Exercices à domicile','immunizations':'Vaccinations','records':'éléments',
       'title': 'Accueil',
       'subtitle': 'Vos informations de soins essentielles en un coup d’œil.',
       'visitReminder': 'Rappel de visite',
@@ -789,6 +878,7 @@ String patientHomeText(CarePointLocale locale, String key) {
       'save': 'Enregistrer',
     },
     CarePointLocale.ar: {
+      'myHealthSections':'صحتي','healthAlerts':'التنبيهات الصحية','carePlans':'خطط الرعاية','foodDiary':'يوميات الطعام','nutritionPlan':'خطتي الغذائية','homeExercise':'برنامج التمارين المنزلية','immunizations':'التحصينات','records':'عناصر',
       'title': 'الرئيسية',
       'subtitle': 'أهم معلومات الرعاية في مكان واحد.',
       'visitReminder': 'تذكير بالزيارة',

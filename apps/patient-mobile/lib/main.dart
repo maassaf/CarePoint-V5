@@ -474,6 +474,12 @@ class _PatientShellState extends State<PatientShell> {
         session: widget.session,
         locale: widget.locale,
         onOpenVisits: () => _selectMainTab(2),
+        onOpenHealthAlerts: openClinicalAlerts,
+        onOpenCarePlans: openCarePlans,
+        onOpenFoodDiary: openFoodDiary,
+        onOpenNutritionPlan: openNutritionPlan,
+        onOpenHomeExercise: openHomeExercises,
+        onOpenImmunizations: openImmunizations,
         header: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
