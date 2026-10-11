@@ -3,6 +3,7 @@ import 'package:carepoint_mobile_core/carepoint_localization.dart';
 import 'package:carepoint_mobile_core/care_provider_actions.dart';
 import 'package:carepoint_mobile_core/provider_category_forms.dart';
 import 'package:carepoint_mobile_core/provider_supplies.dart';
+import 'package:carepoint_mobile_core/professional_home.dart';
 import 'package:flutter/material.dart';
 import 'field_media_entry.dart';
 import 'follow_up_entry.dart';
@@ -86,7 +87,12 @@ class _ProviderAppState extends State<ProviderApp> {
                           locale: locale,
                           clinicalOrderCapabilities: clinicalOrderCapabilities,
                           accent: const Color(0xFF10B981),
-                          child: CapabilityAwareProviderWorkspaceWithRevenueCycle(
+                          child: ProfessionalHomeLanding(
+                            session: session,
+                            locale: locale,
+                            sessionUiController: sessionUi,
+                            accent: const Color(0xFF10B981),
+                            child: CapabilityAwareProviderWorkspaceWithRevenueCycle(
                             session: session,
                             locale: locale,
                             title: cpText(locale, 'provider.title'),
@@ -95,6 +101,7 @@ class _ProviderAppState extends State<ProviderApp> {
                             allowedServiceModalities: serviceModalities,
                             clinicalOrderCapabilities: clinicalOrderCapabilities,
                             sessionUiController: sessionUi,
+                          ),
                           ),
                         ),
                       ),

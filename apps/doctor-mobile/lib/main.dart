@@ -2,6 +2,7 @@ import 'package:carepoint_mobile_core/carepoint_auth.dart';
 import 'package:carepoint_mobile_core/carepoint_localization.dart';
 import 'package:carepoint_mobile_core/care_provider_actions.dart';
 import 'package:carepoint_mobile_core/revenue_cycle_workspace.dart';
+import 'package:carepoint_mobile_core/professional_home.dart';
 import 'package:flutter/material.dart';
 import 'doctor_access.dart';
 
@@ -59,7 +60,12 @@ class _DoctorAppState extends State<DoctorApp> {
               onSignOut: signOut,
               accent: const Color(0xFF22D3EE),
               dark: true,
-              activeBuilder: (_) => CareProviderActions(
+              activeBuilder: (_) => ProfessionalHomeLanding(
+                session: session,
+                locale: locale,
+                sessionUiController: sessionUi,
+                accent: const Color(0xFF22D3EE),
+                child: CareProviderActions(
                 session: session,
                 locale: locale,
                 onSignOut: signOut,
@@ -75,6 +81,7 @@ class _DoctorAppState extends State<DoctorApp> {
                   onSignOut: signOut,
                   sessionUiController: sessionUi,
                 ),
+              ),
               ),
             ),
           ),
