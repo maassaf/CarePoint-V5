@@ -56,7 +56,7 @@ assert.match(page, /SAFE_ID/);
 assert.match(page, /contentIncluded/);
 assert.match(page, /Read-only|Sólo lectura/);
 assert.doesNotMatch(page, /method:\s*"POST"|method:\s*"PATCH"|method:\s*"DELETE"/);
-assert.match(shell, /href="\/clinical-provenance"/);
+assert.match(shell, /\{ id: "19", customLabel: provenanceLabels, href: "\/clinical-provenance" \}/);
 
 for(const locale of ["en:","ar:","fr:","es:"]) assert.match(page,new RegExp(locale));
 

@@ -50,7 +50,7 @@ assert.doesNotMatch(page, /clinicalAccessEnabled\s*:\s*(?:true|false)\b/);
 assert.doesNotMatch(page, /PATCH|DELETE/);
 
 // Navigation and localization.
-assert.match(shell, /href="\/patients\/dependents"/);
+assert.match(shell, /\{ id: "18", customLabel: dependentReviewLabels, href: "\/patients\/dependents" \}/);
 assert.match(shell, /Dependent Reviews/);
 for (const locale of ["en:", "ar:", "fr:", "es:"]) {
   assert.match(page, new RegExp(locale));

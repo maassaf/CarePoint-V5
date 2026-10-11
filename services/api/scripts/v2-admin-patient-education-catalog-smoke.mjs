@@ -37,8 +37,9 @@ for(const locale of ["en","ar","fr","es"]) assert.match(page,new RegExp(locale+"
 assert.doesNotMatch(page,/delete|remove content/i);
 
 assert.match(shell,/patientEducationLabels/);
-assert.match(shell,/href="\/patient-education"/);
-assert.match(shell,/active === "20"/);
+// Navigation can be declared in a typed route catalog rather than inline JSX.
+assert.match(shell, /\{ id: "20", customLabel: patientEducationLabels, href: "\/patient-education" \}/);
+assert.match(shell, /aria-current=\{active === item\.id \? "page" : undefined\}/);
 
 console.log("ADM-109 Patient Education Admin catalog acceptance passed");
 
