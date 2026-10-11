@@ -12,5 +12,9 @@ dependencies:
     path: ../../packages/mobile_core
   geolocator: ^14.0.2
 
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
 flutter:
   uses-material-design: true
