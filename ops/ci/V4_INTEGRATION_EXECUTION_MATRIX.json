@@ -508,7 +508,7 @@
     },
     {
       "file": "slice3-smoke.mjs",
-      "sha256": "bddede99c36594e875fbdaa2cc3a3bdb93bbc5edc58a323662237b36fe9c7fcb",
+      "sha256": "99f5f4c90246ef90a298c556d5b1c04612c5262eb15de1aab226072898dbc5d5",
       "tier": "T1_IDENTITY_CORE",
       "requiresEnvironmentVariables": [
         "CAREPOINT_API_URL"

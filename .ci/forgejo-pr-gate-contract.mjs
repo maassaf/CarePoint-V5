@@ -73,6 +73,16 @@ for (const name of names) {
     const comment = isV4 ? ' # v4' : withoutCommentNames.has(name) ? '' : ' # v7.0.1';
     restored[i] = match[1]+original+comment+match[3];
   }
+  // A pinned Forgejo-compatible GitHub action URL preserves the same action SHA.
+  // Normalize only the exact single-line substitution in the web-test workflow;
+  // all other job steps and the historical manifest digest remain protected.
+  if (name === 'test-version-web.yml') {
+    const compat = '        uses: https://github.com/subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2\n';
+    const historical = '        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2\n';
+    const matches = restored.flatMap((line, i) => line === compat ? [i] : []);
+    if (matches.length !== 1) throw Error(name+': missing exact pinned Flutter compatibility shim');
+    restored[matches[0]] = historical;
+  }
   const sha256 = createHash('sha256').update(restored.join('')).digest('hex');
   if (sha256 !== manifest.workflows[name].sha256) {
     throw new Error(name + ': unguarded baseline content changed (steps or functionality missing)');

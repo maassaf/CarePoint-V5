@@ -83,6 +83,23 @@ try {
   const ready = await request(`/telehealth/appointments/${appointment.id}/readiness`, { method: "POST", token: doctorToken, body: { camera: true, microphone: true, network: true } });
   if (ready.status !== "READY" || ready.patientReady !== true || ready.providerReady !== true) throw new Error(`Expected READY state: ${JSON.stringify(ready)}`);
 
+  // Payment/insurance must be verified before an access token can be issued.
+  // Keep the fail-closed rule enabled; exercise the real mock-gateway settlement.
+  const unpaidJoin = await raw(`/telehealth/appointments/${appointment.id}/join`, { method: "POST", token: patientToken, body: {} });
+  if (unpaidJoin.status !== 409) throw new Error(`Expected unpaid visit to reject join with 409, got ${unpaidJoin.status}`);
+  const invoice = await prisma.invoice.findUnique({ where: { appointmentId: appointment.id } });
+  if (!invoice || invoice.patientResponsibilityMinor !== 6000 || invoice.insurerResponsibilityMinor !== 0) {
+    throw new Error("Expected unfinanced 6000-minor-unit synthetic invoice before telemedicine join.");
+  }
+  const settlement = await request(`/billing/invoices/${invoice.id}/payment-intents`, {
+    method: "POST", token: patientToken,
+    body: { amountMinor: invoice.balanceDueMinor, idempotencyKey: "slice3-financial-clearance-0001" },
+  });
+  if (settlement.status !== "SUCCEEDED" || !settlement.receipt?.id) throw new Error("Mock payment did not produce a persisted receipt.");
+  const invoiceAfterPayment = await prisma.invoice.findUnique({ where: { id: invoice.id } });
+  if (invoiceAfterPayment?.status !== "PAID" || invoiceAfterPayment.balanceDueMinor !== 0) {
+    throw new Error("Telemedicine invoice was not fully settled.");
+  }
   const patientJoin = await request(`/telehealth/appointments/${appointment.id}/join`, { method: "POST", token: patientToken, body: {} });
   const doctorJoin = await request(`/telehealth/appointments/${appointment.id}/join`, { method: "POST", token: doctorToken, body: {} });
   if (!patientJoin.participantToken || !doctorJoin.participantToken || patientJoin.participantToken === doctorJoin.participantToken) throw new Error("Participant tokens are invalid.");
