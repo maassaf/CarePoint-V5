@@ -11,6 +11,52 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  test('credential restriction is actionable in four languages, other errors stay specific', () {
+    const credentialError = CarePointApiException(
+      'Current verified provider credentials are required for this operation.',
+      statusCode: 403,
+    );
+    for (final locale in CarePointLocale.values) {
+      final message = professionalHomeErrorText(locale, credentialError);
+      expect(message, isNotEmpty);
+      expect(message, isNot(credentialError.message));
+      expect(message, professionalHomeText(locale, 'credentialRequired'));
+    }
+    const unrelatedForbidden = CarePointApiException('Authorization denied.', statusCode: 403);
+    const unauthenticated = CarePointApiException('Please sign in.', statusCode: 401);
+    expect(professionalHomeErrorText(CarePointLocale.en, unrelatedForbidden), 'Authorization denied.');
+    expect(professionalHomeErrorText(CarePointLocale.en, unauthenticated), 'Please sign in.');
+  });
+
+  testWidgets('expired credential blocks dashboard data with Spanish remediation', (tester) async {
+    final client = MockClient((request) async {
+      expect(request.url.path, endsWith('/provider/finance/dashboard'));
+      return http.Response(jsonEncode({
+        'message': 'Current verified provider credentials are required for this operation.',
+        'statusCode': 403,
+      }), 403, headers: {'content-type': 'application/json'});
+    });
+    final api = CarePointApi(
+      baseUrl: 'https://carepoint.test/api/v1',
+      client: client,
+      tokenStore: MemoryCarePointTokenStore(),
+    )..accessToken = 'test';
+    final controller = CarePointSessionUiController();
+    await tester.pumpWidget(MaterialApp(home: ProfessionalHomeLanding(
+      session: CarePointSession(account: {'role': 'OTHER_PROVIDER'}, api: api),
+      locale: CarePointLocale.es,
+      sessionUiController: controller,
+      accent: Colors.blue,
+      child: const SizedBox.shrink(),
+    )));
+    await tester.pumpAndSettle();
+    expect(find.text(professionalHomeText(CarePointLocale.es, 'credentialRequired')), findsOneWidget);
+    expect(find.text('Ingresos brutos cobrados'), findsNothing);
+    expect(find.byKey(const ValueKey('professional-open-workspace')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+
   testWidgets('doctor/provider Home loads scoped finance and switches period in Arabic RTL', (tester) async {
     final queries = <String>[];
     final client = MockClient((request) async {

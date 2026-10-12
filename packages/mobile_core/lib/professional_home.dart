@@ -42,7 +42,7 @@ class _ProfessionalHomeLandingState extends State<ProfessionalHomeLanding> {
       final value = await widget.session.api.providerProfessionalDashboard(period: period);
       if (mounted) setState(() => result = value);
     } catch (e) {
-      if (mounted) setState(() => error = e.toString());
+      if (mounted) setState(() => error = professionalHomeErrorText(widget.locale, e));
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -190,9 +190,21 @@ class _ProfessionalHomeLandingState extends State<ProfessionalHomeLanding> {
       currency + ' ' + (_integer(value) / 100).toStringAsFixed(2);
 }
 
+/// Keep the operational credential gate active; show its specific remediation
+/// rather than exposing a generic server error on the professional dashboard.
+String professionalHomeErrorText(CarePointLocale locale, Object error) {
+  if (error is CarePointApiException &&
+      error.statusCode == 403 &&
+      error.message.contains('Current verified provider credentials are required for this operation.')) {
+    return professionalHomeText(locale, 'credentialRequired');
+  }
+  return error.toString();
+}
+
 String professionalHomeText(CarePointLocale locale, String key) {
   const labels = <CarePointLocale, Map<String, String>>{
     CarePointLocale.en: {
+      'credentialRequired':'Professional access is restricted because a required credential is expired, missing, or awaiting verification. Submit updated documents for administrator review. Clinical and financial operations stay blocked until approval.',
       'home':'Home dashboard','workspace':'Open clinical workspace',
       'week':'Last 7 days','month':'Last 30 days','year':'Last 365 days',
       'visits':'Visits','completed':'Completed visits','next7':'Next 7 days','next30':'Next 30 days',
@@ -203,6 +215,7 @@ String professionalHomeText(CarePointLocale locale, String key) {
       'explainer':'Settled ledger data only. Available balance is lifetime; revenue covers the selected period. No fee percentage is invented when no platform-fee posting exists.',
     },
     CarePointLocale.es: {
+      'credentialRequired':'El acceso profesional está restringido porque falta una acreditación, ha caducado o está pendiente de verificación. Presenta los documentos actualizados para su revisión por el administrador. Las operaciones clínicas y financieras seguirán bloqueadas hasta su aprobación.',
       'home':'Inicio · Actividad','workspace':'Abrir espacio clínico',
       'week':'Últimos 7 días','month':'Últimos 30 días','year':'Últimos 365 días',
       'visits':'Visitas','completed':'Visitas completadas','next7':'Próximos 7 días','next30':'Próximos 30 días',
@@ -213,6 +226,7 @@ String professionalHomeText(CarePointLocale locale, String key) {
       'explainer':'Solo movimientos contabilizados. El saldo es histórico; los ingresos corresponden al período elegido. No se inventa la comisión si falta el asiento contable.',
     },
     CarePointLocale.fr: {
+      'credentialRequired':'L’accès professionnel est limité car un justificatif requis a expiré, manque ou attend une vérification. Soumettez les documents actualisés à l’administrateur. Les opérations cliniques et financières restent bloquées jusqu’à validation.',
       'home':'Accueil · Activité','workspace':'Ouvrir espace clinique',
       'week':'7 derniers jours','month':'30 derniers jours','year':'365 derniers jours',
       'visits':'Visites','completed':'Visites terminées','next7':'7 prochains jours','next30':'30 prochains jours',
@@ -223,6 +237,7 @@ String professionalHomeText(CarePointLocale locale, String key) {
       'explainer':'Écritures réglées uniquement. Solde cumulé, recettes par période. Aucune commission supposée sans écriture comptable.',
     },
     CarePointLocale.ar: {
+      'credentialRequired':'الوصول المهني مقيّد لأن اعتمادًا مطلوبًا منتهي الصلاحية أو مفقود أو قيد التحقق. قدّم المستندات المحدّثة لمراجعة المسؤول. تبقى العمليات السريرية والمالية محظورة حتى الموافقة.',
       'home':'الرئيسية · النشاط','workspace':'فتح مساحة العمل السريري',
       'week':'آخر 7 أيام','month':'آخر 30 يومًا','year':'آخر 365 يومًا',
       'visits':'الزيارات','completed':'الزيارات المكتملة','next7':'الأيام السبعة القادمة','next30':'الأيام الثلاثون القادمة',
