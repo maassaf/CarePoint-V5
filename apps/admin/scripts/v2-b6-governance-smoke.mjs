@@ -30,8 +30,11 @@ assert.match(shell, /V2 Governance/);
 assert.match(shell, /حوكمة V2/);
 assert.match(shell, /Gouvernance V2/);
 assert.match(shell, /Gobernanza V2/);
-assert.match(shell, /href="\/governance"/);
-assert.match(shell, /active === "12"/);
+// Navigation is now declarative: routes are held in navigationGroups, and
+// AppShell renders generic Link components using each item href and id.
+assert.match(shell, /id: "12", customLabel: v2GovernanceLabels, href: "\/governance"/);
+assert.match(shell, /href=\{item\.href\}/);
+assert.match(shell, /active === item\.id/);
 
 assert.match(center, /\bar:\s*\{/);
 assert.match(center, /\bfr:\s*\{/);

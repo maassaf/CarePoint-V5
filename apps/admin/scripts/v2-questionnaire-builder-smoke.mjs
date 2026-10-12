@@ -39,7 +39,8 @@ assert.match(service,/status: "RETIRED"/);
 assert.match(service,/QUESTIONNAIRE_VERSION_ACTIVATED/);
 assert.match(service,/questionnaireVersionId: item\.id/);
 assert.match(engine,/normalizeQuestionnaireSchema/);
-assert.match(shell,/href="\/questionnaires"/);
+assert.match(shell,/id: "22", customLabel: questionnaireBuilderLabels, href: "\/questionnaires"/);
+assert.match(shell,/href=\{item\.href\}/);
 
 console.log("ADM-074/ADM-075 Admin Questionnaire Builder and immutable versioning acceptance passed");
 
