@@ -23,7 +23,7 @@ TRUNCATE TABLE
  "PatientWaitlistEntry", "AppointmentLifecycleSignal", "AppointmentReminderSchedule",
  "InsuranceClaim", "InsuranceRemittance", "TransportOperationalEscalation",
  "TransportTrackingSession", "TransportTripMilestone", "TransportUnitTelemetry",
- "NotificationEvent", "AnalyticsFact"
+ "NotificationEvent", "AnalyticsFact", "ProviderWorkflowEvent"
  RESTART IDENTITY CASCADE;
 DO $$
 BEGIN
@@ -33,6 +33,7 @@ BEGIN
     OR (SELECT count(*) FROM "ProviderCredential") <> 166
     OR (SELECT count(*) FROM "AuthSession") <> 143
   THEN RAISE EXCEPTION 'SAFETY: identity/profile preservation failed'; END IF;
+  IF EXISTS(SELECT 1 FROM "ProviderWorkflowEvent") THEN RAISE EXCEPTION 'SAFETY: imported workflow rows remain'; END IF;
   IF EXISTS(SELECT 1 FROM "Appointment") OR EXISTS(SELECT 1 FROM "Invoice")
     OR EXISTS(SELECT 1 FROM "NotificationEvent") OR EXISTS(SELECT 1 FROM "AnalyticsFact")
     OR EXISTS(SELECT 1 FROM "MedicalTransportRequest")

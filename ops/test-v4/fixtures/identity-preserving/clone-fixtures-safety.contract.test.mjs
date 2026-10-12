@@ -35,7 +35,10 @@ test('payment and transport assertions prevent unsafe fixtures',()=>{
   assert.ok(sql.includes(text),text);
  }
  assert.ok(sql.includes('Fixture modalities must cover telemedicine, clinic, and home visits'));
- for(const table of ['InsuranceEligibilityCheck','PriorAuthorization','PaymentIntent','PaymentReceipt']) {
+ assert.ok(sql.includes('SYNTHETIC_HISTORY_ENCOUNTER_IMPORTED'));
+ assert.ok(sql.includes('Synthetic approved insurance must cover all three visit modalities'));
+ assert.ok(sql.includes('clinicalSignature'));
+  for(const table of ['InsuranceEligibilityCheck','PriorAuthorization','PaymentIntent','PaymentReceipt']) {
   assert.ok(sql.includes('INSERT INTO "'+table+'"'),table);
  }
 });

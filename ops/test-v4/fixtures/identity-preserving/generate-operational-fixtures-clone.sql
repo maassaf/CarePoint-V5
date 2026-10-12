@@ -145,7 +145,7 @@ FROM "Invoice" i JOIN "Appointment" a ON a.id=i."appointmentId"
 JOIN "InsuranceCoverage" c ON c."patientId"=i."patientId" AND c.status='ACTIVE'
  AND (c."effectiveFrom" IS NULL OR c."effectiveFrom"<=CURRENT_DATE)
  AND (c."effectiveUntil" IS NULL OR c."effectiveUntil">=CURRENT_DATE)
-WHERE a.status='CONFIRMED' AND a.modality='TELEMEDICINE'
+WHERE a.status='CONFIRMED'
 ORDER BY i.id,c.id;
 
 UPDATE "Invoice" i SET "insurerResponsibilityMinor"=i."totalMinor",
@@ -208,6 +208,21 @@ SELECT gen_random_uuid()::text,'RCT-REGEN-'||substr(md5(t.id),1,24),t."invoiceId
  t."patientId",t."providerId",t."amountMinor",t.currency,t."succeededAt"
 FROM "PaymentIntent" t;
 
+-- Imported episode markers are synthetic UAT fixtures, NOT evidence of
+-- signed provider completion, clinician consent or a finalized care plan.
+-- Never use the protected SERVICE_COMPLETION_CHECKLIST_CONFIRMED event name
+-- because the authenticated API requires a matching signed form response.
+INSERT INTO "ProviderWorkflowEvent"
+ ("id","providerId","patientId","contextType","contextId","eventType",
+  "evidence","idempotencyKey","actorId","occurredAt")
+SELECT gen_random_uuid()::text,a."providerId",a."patientId",'APPOINTMENT',a.id,
+ 'SYNTHETIC_HISTORY_ENCOUNTER_IMPORTED',
+ jsonb_build_object('synthetic',true,'source','V4_IDENTITY_PRESERVING_FIXTURES',
+                    'clinicalSignature',false,'appointmentStatus','COMPLETED',
+                    'modality',a.modality::text),
+ 'regen-history-visit-'||a.id,NULL,a."endsAt"
+FROM "Appointment" a WHERE a.status='COMPLETED';
+
 -- Rebuild a small balanced sample of mock planned transport requests.
 INSERT INTO "MedicalTransportRequest"
  ("id","patientId","mode","status","assistance","scheduledFor","pickupAddress","destinationAddress","clientRequestId","updatedAt")
@@ -258,6 +273,11 @@ BEGIN
  IF (SELECT count(DISTINCT modality) FROM "Appointment" WHERE status='CONFIRMED') <> 3 THEN
    RAISE EXCEPTION 'Fixture modalities must cover telemedicine, clinic, and home visits';
  END IF;
+ IF (SELECT count(DISTINCT a.modality) FROM "Invoice" i
+     JOIN "Appointment" a ON a.id=i."appointmentId"
+     WHERE i."insurerResponsibilityMinor">0 AND a.status='CONFIRMED') <> 3 THEN
+   RAISE EXCEPTION 'Synthetic approved insurance must cover all three visit modalities';
+ END IF;
  IF EXISTS (
  SELECT 1 FROM "Appointment" a JOIN "Appointment" b
  ON a.id < b.id AND a."startsAt"<b."endsAt" AND b."startsAt"<a."endsAt"
@@ -266,7 +286,23 @@ BEGIN
  ) THEN
   RAISE EXCEPTION 'Overlapping patient/provider appointments discovered';
  END IF;
- IF (SELECT count(*) FROM "User")<>513 OR (SELECT count(*) FROM "Provider")<>188 THEN
+ IF (SELECT count(*) FROM "ProviderWorkflowEvent"
+     WHERE "eventType"='SYNTHETIC_HISTORY_ENCOUNTER_IMPORTED')
+       <> (SELECT count(*) FROM "Appointment" WHERE status='COMPLETED') THEN
+   RAISE EXCEPTION 'Synthetic encounter evidence must match every completed appointment';
+ END IF;
+ IF EXISTS (
+   SELECT 1 FROM "ProviderWorkflowEvent" e
+   LEFT JOIN "Appointment" a ON a.id=e."contextId"
+   WHERE e."eventType"='SYNTHETIC_HISTORY_ENCOUNTER_IMPORTED'
+     AND (a.id IS NULL OR a."patientId"<>e."patientId"
+       OR a."providerId"<>e."providerId" OR a.status<>'COMPLETED'
+       OR e."actorId" IS NOT NULL OR
+       e.evidence->>'clinicalSignature'<>'false')
+ ) THEN
+   RAISE EXCEPTION 'Synthetic encounter history not aligned with its appointment';
+ END IF;
+  IF (SELECT count(*) FROM "User")<>513 OR (SELECT count(*) FROM "Provider")<>188 THEN
   RAISE EXCEPTION 'Identity mutation detected';
  END IF;
 END $$;
