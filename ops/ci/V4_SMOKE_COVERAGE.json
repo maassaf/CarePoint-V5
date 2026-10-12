@@ -1804,7 +1804,7 @@
     },
     {
       "file": "v2-rich-test-data-contract-smoke.mjs",
-      "sha256": "41deda885f61cee33097bbebe294f262120d7575f3cc74f498db69f019dacb55",
+      "sha256": "435d65291950a125952b12801f815beba994a75e397945729ebf5e8f9e14fdfb",
       "status": "SOURCE_ISOLATED_PASS",
       "prerequisites": []
     },
