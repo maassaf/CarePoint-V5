@@ -5,7 +5,7 @@
   const input = navigator.languages?.length ? [...navigator.languages] : [navigator.language];
   const canonical = (raw) => {
     const candidate = typeof raw === 'string'
-      ? raw.split('@', 1)[0].replace(/_/g, '-')
+      ? raw.split('@', 1)[0].split('.', 1)[0].replace(/_/g, '-')
       : '';
     try {
       return Intl.getCanonicalLocales(candidate)[0] || 'en-US';

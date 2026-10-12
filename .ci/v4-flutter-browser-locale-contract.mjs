@@ -23,6 +23,9 @@ let checked=0;
 for(const [input,langs,expected,expectedList,needsPatch] of [
  ['en-US@posix',['en-US@posix'],'en-US',['en-US'],true],
  ['es_ES@euro',['es_ES@euro'],'es-ES',['es-ES'],true],
+ ['ar_SA.UTF-8',['ar_SA.UTF-8'],'ar-SA',['ar-SA'],true],
+ ['fr_FR.UTF-8',['fr_FR.UTF-8'],'fr-FR',['fr-FR'],true],
+ ['es_ES.UTF-8',['es_ES.UTF-8'],'es-ES',['es-ES'],true],
  ['en-US',['en-US','fr-FR'],'en-US',['en-US','fr-FR'],false],
  ['es-ES',['es-ES','en-US'],'es-ES',['es-ES','en-US'],false],
  ['fr-FR',['fr-FR'],'fr-FR',['fr-FR'],false],
@@ -39,4 +42,4 @@ for(const [input,langs,expected,expectedList,needsPatch] of [
  if(patched!==needsPatch)throw Error('Valid locales must not be modified: '+input);
  checked++;
 }
-console.log('V4_FLUTTER_BROWSER_LOCALE_GUARD_PASS='+checked+'/7; all 4 Flutter portals include synchronous guard');
+console.log('V4_FLUTTER_BROWSER_LOCALE_GUARD_PASS='+checked+'/10; all 4 Flutter portals include synchronous guard');

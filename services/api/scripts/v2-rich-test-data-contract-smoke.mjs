@@ -58,6 +58,19 @@ assert.match(rich,/createClinicalData/);
 assert.match(rich,/futureAvailabilitySlots/);
 assert.doesNotMatch(rich,/take:patients\.length\*12/);
 assert.match(rich,/totalFutureAppointments=Math\.max\(1,patients\.length\*2\)/);
+// Updated UAT coverage: the current allocator spreads picks across the entire
+// available window rather than truncating to the earliest chronological slots.
+assert.doesNotMatch(rich,/take:patients\.length\*12/);
+assert.match(rich,/startOffset=\(\(appointmentOrdinal\+0\.5\)\*slots\.length\)\/totalFutureAppointments/);
+assert.match(rich,/providerBusy\.some\(existing=>overlaps\(existing,interval\)\)/);
+assert.match(rich,/patientBusy\.some\(existing=>overlaps\(existing,interval\)\)/);
+assert.match(rich,/code:"RICH-GROUND-001"/);
+assert.match(rich,/code:"RICH-AIR-001"/);
+assert.match(rich,/code:"RICH-EMERGENCY-001"/);
+assert.match(rich,/roles:\["PILOT","NURSE","PARAMEDIC","EMT","PILOT","NURSE"\]/);
+assert.match(rich,/transportCompanies\+\+/);
+assert.match(rich,/transportCrewMembers\+\+/);
+
 assert.match(rich,/appointmentOrdinal=patientIndex\*2\+future/);
 assert.match(rich,/transportCompany\.create/);
 assert.match(rich,/transportCrewMember\.create/);
