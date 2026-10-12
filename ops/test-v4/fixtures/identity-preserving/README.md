@@ -26,3 +26,11 @@ Before a future controlled V4 rollout, implement a parameterized but strictly au
 The 1,562 imported ProviderWorkflowEvent rows use event type SYNTHETIC_HISTORY_ENCOUNTER_IMPORTED. Each carries actorId NULL, clinicalSignature false and an exact appointment relationship. This is not clinician-signed completion evidence, not authorization to access medical records and not an executed medical consultation. The 300 existing encrypted ClinicalRecord rows, 14,700 Observation rows and 901 Consent rows are retained as longitudinal records and are not falsely attached to new appointment IDs. Real signed notes, orders and prescriptions must be generated using authenticated clinical application services.
 
 Approved insurance fixture cases cover all three modalities. No real insurer or payment gateway was contacted.
+
+## Future patient-preparation tasks
+The generator creates the same default task codes recognized by AppointmentContinuityService for future CONFIRMED appointments: PREPARE_QUESTIONS, REVIEW_DOCUMENTS, UPDATE_MEASUREMENTS, plus required DEVICE_CHECK only for TELEMEDICINE. All are PENDING with no fabricated completion actor, evidence, or clinical approval; REQUESTED appointments have no prep tasks until confirmed.
+
+## Read-only integrity and legacy audit report
+Run verify-isolated-clone.sql using psql -X -v ON_ERROR_STOP=1 against the clone after regeneration. It operates in a READ ONLY transaction, refuses any other database name and validates the pending preparation tasks, complete synthetic visit links, finance balances, automatic appointment signals and the pre-existing AuditIntegrityRecord hash sequence, head pointer and AuditEvent relationship.
+
+The earlier synthetic dataset produced 72 audit entries for now-superseded medical transport requests and one for a superseded appointment. These are explicitly classified as PRESERVED_LEGACY_AUDIT_REFERENCE; they are not orphaned new entities or permission to rewrite immutable audit records. Before activating a replacement dataset, verify that operational screens do not dereference historic source identifiers as if those were live entities.

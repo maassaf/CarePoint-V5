@@ -208,6 +208,23 @@ SELECT gen_random_uuid()::text,'RCT-REGEN-'||substr(md5(t.id),1,24),t."invoiceId
  t."patientId",t."providerId",t."amountMinor",t.currency,t."succeededAt"
 FROM "PaymentIntent" t;
 
+-- Create the same default preparation tasks as AppointmentContinuityService.
+-- Only CONFIRMED visits receive them; REQUESTED visits are not scheduled care.
+-- Leave all patient tasks PENDING, with no fabricated evidence or actor completion.
+INSERT INTO "AppointmentPrepTask"
+ ("id","appointmentId","patientId","providerId","code","taskType",
+  "required","status","dueAt","updatedAt")
+SELECT gen_random_uuid()::text,a.id,a."patientId",a."providerId",
+ task.code,task.task_type,task.required,'PENDING',a."startsAt",NOW()
+FROM "Appointment" a CROSS JOIN LATERAL (
+ VALUES ('PREPARE_QUESTIONS','QUESTIONS',false),
+        ('REVIEW_DOCUMENTS','DOCUMENT',false),
+        ('UPDATE_MEASUREMENTS','OBSERVATION',false),
+        ('DEVICE_CHECK','DEVICE_CHECK',true)
+) AS task(code,task_type,required)
+WHERE a.status='CONFIRMED'
+  AND (task.code<>'DEVICE_CHECK' OR a.modality='TELEMEDICINE');
+
 -- Imported episode markers are synthetic UAT fixtures, NOT evidence of
 -- signed provider completion, clinician consent or a finalized care plan.
 -- Never use the protected SERVICE_COMPLETION_CHECKLIST_CONFIRMED event name
@@ -285,6 +302,23 @@ BEGIN
  WHERE a.status NOT IN ('NO_SHOW','CANCELLED') AND b.status NOT IN ('NO_SHOW','CANCELLED')
  ) THEN
   RAISE EXCEPTION 'Overlapping patient/provider appointments discovered';
+ END IF;
+ IF (SELECT count(*) FROM "AppointmentPrepTask")
+     <> 3*(SELECT count(*) FROM "Appointment" WHERE status='CONFIRMED')
+        + (SELECT count(*) FROM "Appointment"
+           WHERE status='CONFIRMED' AND modality='TELEMEDICINE') THEN
+   RAISE EXCEPTION 'Preparation tasks must match confirmed visit modality and defaults';
+ END IF;
+ IF EXISTS (
+   SELECT 1 FROM "AppointmentPrepTask" p
+   LEFT JOIN "Appointment" a ON a.id=p."appointmentId"
+   WHERE a.id IS NULL OR a.status<>'CONFIRMED'
+     OR p."patientId"<>a."patientId" OR p."providerId"<>a."providerId"
+     OR p.status<>'PENDING' OR p."completedByActorId" IS NOT NULL
+     OR p."completedAt" IS NOT NULL
+     OR (p.code='DEVICE_CHECK' AND a.modality<>'TELEMEDICINE')
+ ) THEN
+   RAISE EXCEPTION 'Pending preparation tasks are inconsistent with active visits';
  END IF;
  IF (SELECT count(*) FROM "ProviderWorkflowEvent"
      WHERE "eventType"='SYNTHETIC_HISTORY_ENCOUNTER_IMPORTED')

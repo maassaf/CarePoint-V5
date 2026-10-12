@@ -36,9 +36,22 @@ test('payment and transport assertions prevent unsafe fixtures',()=>{
  }
  assert.ok(sql.includes('Fixture modalities must cover telemedicine, clinic, and home visits'));
  assert.ok(sql.includes('SYNTHETIC_HISTORY_ENCOUNTER_IMPORTED'));
+ assert.ok(sql.includes('Preparation tasks must match confirmed visit modality and defaults'));
  assert.ok(sql.includes('Synthetic approved insurance must cover all three visit modalities'));
  assert.ok(sql.includes('clinicalSignature'));
   for(const table of ['InsuranceEligibilityCheck','PriorAuthorization','PaymentIntent','PaymentReceipt']) {
   assert.ok(sql.includes('INSERT INTO "'+table+'"'),table);
  }
+});
+
+test('read-only database verifier preserves immutable audit-chain evidence',()=>{
+ const sql=read('verify-isolated-clone.sql');
+ assert.ok(sql.includes('BEGIN TRANSACTION READ ONLY'));
+ assert.ok(sql.includes("current_database()<>'carepoint_v4_regen_audit_20261012'"));
+ assert.ok(sql.includes('AuditIntegrityRecord'));
+ assert.ok(sql.includes('AuditIntegrityHead'));
+ assert.ok(sql.includes('lag("eventHash")'));
+ assert.ok(sql.includes('PRESERVED_LEGACY_AUDIT_REFERENCE'));
+ assert.ok(!sql.includes('TRUNCATE TABLE'));
+ assert.ok(!sql.includes('DELETE FROM'));
 });
