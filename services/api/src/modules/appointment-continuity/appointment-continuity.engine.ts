@@ -27,10 +27,15 @@ export function normalizeSourceRef(value: unknown): string | null {
   return value.trim();
 }
 
-export function readinessProjection(tasks: Array<{ code: string; required: boolean; status: string }>) {
+export function readinessProjection(tasks: Array<{ code: string; required: boolean; status: string; taskType?: string }>) {
   const required = tasks.filter((item) => item.required);
-  const complete = required.filter((item) => item.status === "COMPLETED" || item.status === "NOT_APPLICABLE");
-  const missing = required.filter((item) => item.status === "PENDING").map((item) => item.code).sort();
+  // A mandatory telemedicine device check cannot be waived as NOT_APPLICABLE.
+  // Other required preparation items retain the explicitly supported N/A semantics.
+  const satisfied = (item: { code: string; status: string; taskType?: string }) =>
+    item.status === "COMPLETED" ||
+    (item.status === "NOT_APPLICABLE" && item.code !== "DEVICE_CHECK" && item.taskType !== "DEVICE_CHECK");
+  const complete = required.filter(satisfied);
+  const missing = required.filter((item) => !satisfied(item)).map((item) => item.code).sort();
   return {
     ready: missing.length === 0,
     requiredCount: required.length,

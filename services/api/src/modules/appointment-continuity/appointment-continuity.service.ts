@@ -64,6 +64,9 @@ export class AppointmentContinuityService {
     const sourceRef = normalizeSourceRef(input?.sourceRef);
     const row = await this.prisma.appointmentPrepTask.findUnique({ where: { appointmentId_code: { appointmentId: appointment.id, code } } });
     if (!row || row.patientId !== appointment.patientId) throw new NotFoundException("Appointment preparation task not found.");
+    if (row.required && (row.code === "DEVICE_CHECK" || row.taskType === "DEVICE_CHECK") && status === "NOT_APPLICABLE") {
+      throw new BadRequestException("A required telemedicine device check must be completed.");
+    }
     if (status === "COMPLETED" && this.referenceRequired(row.taskType) && !sourceRef) {
       throw new BadRequestException("This preparation task requires sourceRef evidence.");
     }
