@@ -34,6 +34,7 @@ test('payment and transport assertions prevent unsafe fixtures',()=>{
   'Paid transactions missing receipts','Insufficient approved insurance/payment fixture coverage']) {
   assert.ok(sql.includes(text),text);
  }
+ assert.ok(sql.includes('Fixture modalities must cover telemedicine, clinic, and home visits'));
  for(const table of ['InsuranceEligibilityCheck','PriorAuthorization','PaymentIntent','PaymentReceipt']) {
   assert.ok(sql.includes('INSERT INTO "'+table+'"'),table);
  }

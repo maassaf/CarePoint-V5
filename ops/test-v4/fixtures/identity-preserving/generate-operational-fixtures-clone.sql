@@ -32,6 +32,11 @@ CREATE TEMP TABLE _services ON COMMIT DROP AS
  JOIN "ServiceModality" m ON m."serviceId"=s.id AND m.active=true
  WHERE s.active=true
  ORDER BY s."providerId",
+  CASE
+    WHEN (mod(abs(hashtext(s."providerId")::bigint),3)=0 AND m.modality='TELEMEDICINE')
+      OR (mod(abs(hashtext(s."providerId")::bigint),3)=1 AND m.modality='CLINIC')
+      OR (mod(abs(hashtext(s."providerId")::bigint),3)=2 AND m.modality='HOME_VISIT')
+    THEN 0 ELSE 1 END,
   CASE WHEN m.modality='TELEMEDICINE' THEN 0 WHEN m.modality='CLINIC' THEN 1 ELSE 2 END,
   s.id
  )q;
@@ -72,32 +77,49 @@ SELECT gen_random_uuid()::text,p.id,s."providerId",s."serviceId",
 FROM _patients p CROSS JOIN generate_series(0,5) v
 JOIN _services s ON s.sn=((p.rn - 1 + v*13)%(SELECT count(*) FROM _services))+1;
 
+-- Select slots by half-month AND modality, not a global sorted slot index:
+-- otherwise a fixed stride can accidentally select only one service modality.
 CREATE TEMP TABLE _slot_selection ON COMMIT DROP AS
 SELECT sl.id,sl."providerId",sl."serviceId",sl.modality,sl."startsAt",sl."endsAt",
  CASE WHEN ((sl."startsAt" AT TIME ZONE 'Asia/Beirut')::date-CURRENT_DATE)<=14 THEN 0 ELSE 1 END AS half,
  row_number() OVER(PARTITION BY
-   CASE WHEN ((sl."startsAt" AT TIME ZONE 'Asia/Beirut')::date-CURRENT_DATE)<=14 THEN 0 ELSE 1 END
+   CASE WHEN ((sl."startsAt" AT TIME ZONE 'Asia/Beirut')::date-CURRENT_DATE)<=14 THEN 0 ELSE 1 END,sl.modality
    ORDER BY sl."startsAt",sl."providerId",sl.id)::integer AS slotrank,
  count(*) OVER(PARTITION BY
-   CASE WHEN ((sl."startsAt" AT TIME ZONE 'Asia/Beirut')::date-CURRENT_DATE)<=14 THEN 0 ELSE 1 END)::integer AS total_slots
+   CASE WHEN ((sl."startsAt" AT TIME ZONE 'Asia/Beirut')::date-CURRENT_DATE)<=14 THEN 0 ELSE 1 END,sl.modality)::integer AS total_slots
 FROM "AvailabilitySlot" sl;
+
+CREATE TEMP TABLE _future_assignments ON COMMIT DROP AS
+SELECT p.id AS patient_id,p.rn,h.half,
+ CASE mod(p.rn+h.half,3) WHEN 0 THEN 'TELEMEDICINE'
+    WHEN 1 THEN 'CLINIC' ELSE 'HOME_VISIT' END::"AppointmentModality" AS target_modality,
+ row_number() OVER(PARTITION BY h.half,mod(p.rn+h.half,3) ORDER BY p.rn)::integer AS pick_index,
+ count(*) OVER(PARTITION BY h.half,mod(p.rn+h.half,3))::integer AS pick_count
+FROM _patients p CROSS JOIN (VALUES(0),(1)) AS h(half);
 
 DO $$
 BEGIN
- IF (SELECT min(total_slots) FROM _slot_selection) < (SELECT count(*) FROM _patients)*15 THEN
-   RAISE EXCEPTION 'Insufficient forward availability slots';
+ IF EXISTS(
+   SELECT 1 FROM _future_assignments f
+   LEFT JOIN (SELECT half,modality,max(total_slots) AS available FROM _slot_selection GROUP BY half,modality) sl
+   ON sl.half=f.half AND sl.modality=f.target_modality
+   WHERE sl.available IS NULL OR sl.available<f.pick_count*3
+ ) THEN
+   RAISE EXCEPTION 'Insufficient independent future slots per requested modality';
  END IF;
 END $$;
 
--- One future CONFIRMED visit plus a later REQUESTED visit per patient.
+-- One future CONFIRMED visit plus a later REQUESTED visit per patient,
+-- alternating the modality so clinic, telehealth and home visits are all tested.
 INSERT INTO "Appointment"
  ("id","patientId","providerId","serviceId","slotId","idempotencyKey","modality","status","startsAt","endsAt","updatedAt")
-SELECT gen_random_uuid()::text,p.id,sl."providerId",sl."serviceId",sl.id,
- 'regen-future-'||p.rn||'-'||sl.half,sl.modality,
+SELECT gen_random_uuid()::text,f.patient_id,sl."providerId",sl."serviceId",sl.id,
+ 'regen-future-'||f.rn||'-'||sl.half,sl.modality,
  CASE WHEN sl.half=0 THEN 'CONFIRMED' ELSE 'REQUESTED' END::"AppointmentStatus",
  sl."startsAt",sl."endsAt",NOW()
-FROM _patients p JOIN _slot_selection sl ON
- sl.slotrank=(1+((p.rn-1)*(sl.total_slots/p.total))) AND sl.half IN (0,1);
+FROM _future_assignments f JOIN _slot_selection sl
+  ON sl.half=f.half AND sl.modality=f.target_modality
+ AND sl.slotrank=1+((f.pick_index-1)*(sl.total_slots/f.pick_count));
 
 UPDATE "AvailabilitySlot" sl
 SET "bookedCount"=x.ct
@@ -165,7 +187,7 @@ SELECT id FROM (
  FROM "Invoice" i JOIN "Appointment" a ON a.id=i."appointmentId"
  LEFT JOIN _insured x ON x.invoice_id=i.id
  WHERE a.status='COMPLETED'
-   OR (a.status='CONFIRMED' AND a.modality='TELEMEDICINE' AND x.invoice_id IS NULL)
+   OR (a.status='CONFIRMED' AND x.invoice_id IS NULL)
 )q WHERE status='COMPLETED' OR rn%2=0;
 
 UPDATE "Invoice" i SET "amountPaidMinor"=i."totalMinor", "balanceDueMinor"=0,status='PAID'
@@ -232,6 +254,9 @@ BEGIN
  END IF;
  IF (SELECT count(*) FROM _insured)<10 OR (SELECT count(*) FROM _paid)<10 THEN
    RAISE EXCEPTION 'Insufficient approved insurance/payment fixture coverage';
+ END IF;
+ IF (SELECT count(DISTINCT modality) FROM "Appointment" WHERE status='CONFIRMED') <> 3 THEN
+   RAISE EXCEPTION 'Fixture modalities must cover telemedicine, clinic, and home visits';
  END IF;
  IF EXISTS (
  SELECT 1 FROM "Appointment" a JOIN "Appointment" b
