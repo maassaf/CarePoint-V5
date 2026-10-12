@@ -15,6 +15,7 @@ import { PrismaService } from "../../infrastructure/prisma/prisma.module";
 import { DatabaseAuditService } from "../../infrastructure/audit/audit.service";
 import { TelehealthEnvelopeService } from "./telehealth-envelope.service";
 import { TelehealthProviderService } from "./telehealth-provider.service";
+import { decideTelehealthFinancialClearance, type ClearanceDecision } from "./telehealth-financial-clearance.engine";
 
 const CONSENT_SCOPE = "TELEMEDICINE_SESSION";
 const CONSENT_VERSION = "telemedicine-v1";
@@ -96,6 +97,18 @@ export class TelehealthService {
     const isPatient = principal.role === "PATIENT";
     if (isPatient && !session.patientReadyAt) throw new ConflictException("Patient readiness check is required before joining.");
     if (!isPatient && !session.providerReadyAt) throw new ConflictException("Provider readiness check is required before joining.");
+
+    const financialClearance = await this.financialClearance(appointment);
+    if (!financialClearance.cleared) {
+      await this.audit.write({
+        actorId: principal.accountId, action: "TELEHEALTH_FINANCIAL_CLEARANCE_DENIED",
+        objectType: "TELEHEALTH_SESSION", objectId: session.id, result: "DENIED",
+        metadata: { appointmentId, reason: financialClearance.reason },
+      });
+      throw new ConflictException(
+        "Financial clearance is required before telemedicine access. Resolve payment, insurance eligibility, or prior authorization.",
+      );
+    }
 
     const key = await this.envelope.decryptSessionKey(this.toEnvelope(session));
     const participantIdentity = this.participantIdentity(session.id, principal.accountId);
@@ -192,8 +205,44 @@ export class TelehealthService {
     return this.prisma.telehealthSession.update({ where: { id: session.id }, data: { status: next } });
   }
 
-  private view(appointment: Awaited<ReturnType<TelehealthService["requireParticipant"]>>, session: TelehealthSession, principal: AuthPrincipal) {
-    const now = Date.now();
+  private async financialClearance(
+    appointment: Awaited<ReturnType<TelehealthService["requireParticipant"]>>,
+  ): Promise<ClearanceDecision> {
+    const [invoice, snapshot] = await Promise.all([
+      this.prisma.invoice.findUnique({ where: { appointmentId: appointment.id } }),
+      this.prisma.pricingSnapshot.findUnique({ where: { appointmentId: appointment.id } }),
+    ]);
+    const [receipts, eligibility] = await Promise.all([
+      invoice ? this.prisma.paymentReceipt.findMany({
+        where: { invoiceId: invoice.id },
+        select: { invoiceId: true, patientId: true, providerId: true, amountMinor: true, currency: true },
+      }) : Promise.resolve([]),
+      invoice?.insurerResponsibilityMinor
+        ? this.prisma.insuranceEligibilityCheck.findFirst({
+            where: { appointmentId: appointment.id },
+            orderBy: [{ checkedAt: "desc" }, { createdAt: "desc" }],
+          }) : Promise.resolve(null),
+    ]);
+    const [coverage, authorization] = eligibility
+      ? await Promise.all([
+          this.prisma.insuranceCoverage.findUnique({ where: { id: eligibility.coverageId } }),
+          this.prisma.priorAuthorization.findFirst({
+            where: { appointmentId: appointment.id, coverageId: eligibility.coverageId },
+            orderBy: { createdAt: "desc" },
+          }),
+        ])
+      : [null, null] as const;
+    return decideTelehealthFinancialClearance({
+      appointment: {
+        id: appointment.id, patientId: appointment.patientId, providerId: appointment.providerId,
+        serviceId: appointment.serviceId, modality: appointment.modality, status: appointment.status,
+      },
+      invoice, snapshot, receipts, eligibility, coverage, authorization, now: new Date(),
+    });
+  }
+
+  private async view(appointment: Awaited<ReturnType<TelehealthService["requireParticipant"]>>, session: TelehealthSession, principal: AuthPrincipal) {
+    const [financialClearance, now] = [await this.financialClearance(appointment), Date.now()];
     const joinOpensAt = new Date(appointment.startsAt.getTime() - JOIN_EARLY_MINUTES * 60_000);
     const joinClosesAt = new Date(appointment.endsAt.getTime() + JOIN_LATE_MINUTES * 60_000);
     const participantReady = principal.role === "PATIENT" ? Boolean(session.patientReadyAt) : Boolean(session.providerReadyAt);
@@ -206,12 +255,16 @@ export class TelehealthService {
       patientReady: Boolean(session.patientReadyAt),
       providerReady: Boolean(session.providerReadyAt),
       participantReady,
+      financialClearance,
       recordingEnabled: false,
       startsAt: appointment.startsAt.toISOString(),
       endsAt: appointment.endsAt.toISOString(),
       joinOpensAt: joinOpensAt.toISOString(),
       joinClosesAt: joinClosesAt.toISOString(),
-      canJoin: now >= joinOpensAt.getTime() && now <= joinClosesAt.getTime() && Boolean(session.consentId) && participantReady && session.status !== "ENDED" && session.status !== "CANCELLED",
+      canJoin: financialClearance.cleared &&
+        now >= joinOpensAt.getTime() && now <= joinClosesAt.getTime() &&
+        Boolean(session.consentId) && participantReady &&
+        session.status !== "ENDED" && session.status !== "CANCELLED",
       startedAt: session.startedAt?.toISOString() ?? null,
       endedAt: session.endedAt?.toISOString() ?? null,
     };
