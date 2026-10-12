@@ -115,7 +115,7 @@ jobs:
           printf 'sourceSha=%s\napp=%s\nplatform=android\nidentityNamespace=io.carepoint.validation\nsigning=debug-validation-only\nproductionReleaseEvidence=false\n' \
             "$CAREPOINT_MOBILE_SOURCE_SHA" "${{ matrix.app }}" > native-compat-evidence/metadata.txt
       - name: Upload Android compatibility evidence
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: https://code.forgejo.org/forgejo/upload-artifact@16871d9e8cfcf27ff31822cac382bbb5450f1e1e # Forgejo-patched v4, pinned SHA
         with:
           name: carepoint-native-compat-android-${{ matrix.app }}-${{ env.CAREPOINT_MOBILE_SOURCE_SHA }}
           path: apps/${{ matrix.app }}/native-compat-evidence

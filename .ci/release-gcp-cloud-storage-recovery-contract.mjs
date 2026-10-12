@@ -178,7 +178,7 @@ function validateWorkflow(source) {
     "id-token: write",
     "google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093",
     "google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db",
-    "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+    "https://code.forgejo.org/forgejo/upload-artifact@16871d9e8cfcf27ff31822cac382bbb5450f1e1e",
     "CLOUDSDK_API_ENDPOINT_OVERRIDES_STORAGE: https://storage.me-central2.rep.googleapis.com/",
     "CAREPOINT_DOCUMENT_BUCKET_REF",
     "CAREPOINT_DOCUMENT_STORAGE_KEY_REF",
