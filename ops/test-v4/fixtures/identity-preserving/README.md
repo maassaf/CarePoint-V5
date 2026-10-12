@@ -34,3 +34,13 @@ The generator creates the same default task codes recognized by AppointmentConti
 Run verify-isolated-clone.sql using psql -X -v ON_ERROR_STOP=1 against the clone after regeneration. It operates in a READ ONLY transaction, refuses any other database name and validates the pending preparation tasks, complete synthetic visit links, finance balances, automatic appointment signals and the pre-existing AuditIntegrityRecord hash sequence, head pointer and AuditEvent relationship.
 
 The earlier synthetic dataset produced 72 audit entries for now-superseded medical transport requests and one for a superseded appointment. These are explicitly classified as PRESERVED_LEGACY_AUDIT_REFERENCE; they are not orphaned new entities or permission to rewrite immutable audit records. Before activating a replacement dataset, verify that operational screens do not dereference historic source identifiers as if those were live entities.
+
+## Authenticated patient-preparation UAT runner
+
+`patient-prep-authenticated-uat.mjs` provides an actual HTTP regression against the separately deployed clone-backed API, not a substitute for complete platform UAT.
+
+The runner **refuses any API URL other than** `http://carepoint-v4-uat-api-20261012:4200/api/v1`; its configuration must include an explicit `CAREPOINT_UAT_TEST_CONFIRM=RUN_ISOLATED_V4_PREP_UAT`, the verified 40-character release SHA, the temporary synthetic-only `CAREPOINT_PILOT_FIXTURE_PASSWORD` and domain `uat.carepoint.test`, plus IDs for three intentionally created pilot appointments. Populate all values in a private external environment file outside Git; do not record tokens, passwords or synthetic patient IDs in CI logs.
+
+The runner validates correct login for two test patients, owner-only read for clinic and home visit prep, cross-patient read/write denial, evidence-required mutation rejection, own clinical order listing, and denial of access to the provider work queue. Its optional successful task update is **disabled by default** and requires `CAREPOINT_UAT_ALLOW_MUTATION=true`. Login itself still creates isolated test sessions and corresponding audit entries. All requests run within the private UAT Docker network; the API, DB and Redis have no published host ports.
+
+Observed with build SHA `7a8bb2464f79132ea3131abe0025599ef41a9405`: **12/12 PASS** for the default authenticated smoke. This proves a subset of patient/role APIs, not doctor MFA, signed orders, telehealth joining or insurance transaction UAT. The closed-pilot safety policy intentionally disables live payment/telehealth/emergency flows.

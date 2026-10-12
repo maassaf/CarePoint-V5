@@ -55,3 +55,13 @@ test('read-only database verifier preserves immutable audit-chain evidence',()=>
  assert.ok(!sql.includes('TRUNCATE TABLE'));
  assert.ok(!sql.includes('DELETE FROM'));
 });
+test('authenticated UAT script refuses public endpoints and requires external credentials',()=>{
+ const script=read('patient-prep-authenticated-uat.mjs');
+ assert.ok(script.includes("const BASE = 'http://carepoint-v4-uat-api-20261012:4200/api/v1'"));
+ assert.ok(script.includes("env.CAREPOINT_UAT_API_BASE !== BASE"));
+ assert.ok(script.includes('RUN_ISOLATED_V4_PREP_UAT'));
+ assert.ok(script.includes('CAREPOINT_UAT_EXPECTED_SHA'));
+ assert.ok(script.includes('CAREPOINT_PILOT_FIXTURE_PASSWORD'));
+ assert.ok(script.includes('CAREPOINT_UAT_ALLOW_MUTATION'));
+ assert.ok(!script.includes('https://forgejo.'));
+});
