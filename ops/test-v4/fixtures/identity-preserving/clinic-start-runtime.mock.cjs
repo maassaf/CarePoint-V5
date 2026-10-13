@@ -49,11 +49,13 @@ function fixture(options={}){
  let provider={id:'provider-test',status:'ACTIVE',class:'DOCTOR',...options.provider};
  let starts=[];
  let statements=[];
+ let priorRecords=options.priorRecords??0;
  let queue=Promise.resolve();
  const tx={
    async $queryRaw(){statements.push('LOCK_APPOINTMENT');return[{id:appointment.id}];},
    appointment:{async findUnique(){statements.push('READ_APPOINTMENT');return appointment;}},
    auditEvent:{async findFirst({where}={}){statements.push('READ_START_EVENT');return starts.find(e=>!where?.actorId||where.actorId===e.actorId)??null;}},
+   clinicalRecord:{async count(){statements.push('READ_PRIOR_CLINICAL_RECORDS');return priorRecords;}},
  };
  const prisma={
    provider:{async findUnique(){return provider;}},
@@ -76,7 +78,9 @@ function fixture(options={}){
    },
  };
  const service=new ClinicalService(prisma,audit,{},{}),principal={accountId:'doctor-test',role:'DOCTOR'};
- return {service,principal,starts,statements,appointment,provider};
+ return {service,principal,starts,statements,appointment,provider,
+  revokeFinancialClearance(){gateBlocked=true;},
+ };
 }
 const checkStatus=(code)=>(e)=>{assert.equal(e.getStatus?.(),code);return true;};
 
@@ -145,4 +149,37 @@ test('patient role is never permitted to start clinical service',async()=>{
  const v=fixture();
  await assert.rejects(()=>v.service.startClinicEncounter({accountId:'patient',role:'PATIENT'},v.appointment.id),checkStatus(403));
  assert.equal(v.starts.length,0);
+});
+
+
+test('legacy clinical notes prevent retroactive audited start',async()=>{
+ const v=fixture({priorRecords:1});
+ await assert.rejects(()=>v.service.startClinicEncounter(v.principal,v.appointment.id),checkStatus(409));
+ assert.equal(v.starts.length,0);
+ assert.ok(v.statements.includes('READ_PRIOR_CLINICAL_RECORDS'));
+ assert.ok(!v.statements.includes('AUDIT_APPEND'));
+});
+
+test('payment reversed after audited start blocks subsequent clinical documentation',async()=>{
+ const v=fixture();
+ await v.service.startClinicEncounter(v.principal,v.appointment.id);
+ v.revokeFinancialClearance();
+ await assert.rejects(
+  ()=>v.service.writeRecord(v.principal,v.appointment.id,{chiefComplaint:'Synthetic nonclinical note'}),
+  checkStatus(409)
+ );
+ assert.equal(v.starts.length,1);
+ assert.ok(!v.statements.includes('AUDIT_APPEND_CLINICAL_RECORD'));
+});
+
+test('insurance authorization revoked after audited start blocks finalization',async()=>{
+ const v=fixture();
+ await v.service.startClinicEncounter(v.principal,v.appointment.id);
+ v.revokeFinancialClearance();
+ await assert.rejects(
+  ()=>v.service.finalizeEncounter(v.principal,v.appointment.id),
+  checkStatus(409)
+ );
+ assert.equal(v.appointment.status,'CONFIRMED');
+ assert.equal(v.starts.length,1);
 });

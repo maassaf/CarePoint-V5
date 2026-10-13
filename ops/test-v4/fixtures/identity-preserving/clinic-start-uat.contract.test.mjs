@@ -48,6 +48,13 @@ test("start is idempotent using a persisted audited action", () => {
   assert.match(start, /writeClinicalInTransaction/);
   assert.match(start, /objectType: "APPOINTMENT"/);
 });
+test("initial audited start cannot be fabricated after legacy notes already exist", () => {
+  const prior = start.indexOf("tx.clinicalRecord.count(");
+  const event = start.indexOf('action: "CLINICAL_CARE_STARTED"',prior);
+  assert.ok(prior >= 0 && event > prior);
+  assert.match(start, /Existing clinical records require review before an audited clinic start/);
+});
+
 test("post-start clinical writing rechecks current finances and start evidence", () => {
   const a = write.indexOf("assertScheduledCareFinancialClearance(tx, locked)");
   const b = write.indexOf("assertClinicCareStarted(tx, locked.id, principal.accountId)");

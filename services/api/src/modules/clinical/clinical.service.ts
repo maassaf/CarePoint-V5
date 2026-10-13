@@ -66,6 +66,13 @@ export class ClinicalService {
         }
         return { startedAt: previous.occurredAt, alreadyStarted: true };
       }
+      // Do not allow an after-the-fact start event for legacy records.
+      // Existing clinical documentation requires a separate supervised
+      // reconciliation, rather than creating misleading audit history.
+      const priorRecords = await tx.clinicalRecord.count({ where: { encounterRef: locked.id } });
+      if (priorRecords > 0) {
+        throw new ConflictException("Existing clinical records require review before an audited clinic start.");
+      }
       await this.audit.writeClinicalInTransaction(tx, {
         actorId: principal.accountId,
         action: "CLINICAL_CARE_STARTED",

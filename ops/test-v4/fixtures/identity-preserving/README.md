@@ -327,3 +327,32 @@ clinical writing and completion require fresh clearance when enabled.
 This does not create a universal proof that a provider cannot begin
 care without using the app; a fully auditable start-of-care event and
 physical check-in integration remain release gates.
+
+## Financial clearance expiry after a clinic/home start
+
+The source-level clinic-start service refuses to fabricate a start audit event
+retroactively for appointments with existing clinical records. Under the
+opt-in financial gate, the scheduled-care clinic-write and
+encounter-finalization paths re-read the current billing/coverage state inside
+each serialized transaction, rather than trusting a once-cleared start event.
+
+`scheduled-financial-poststart.mock.test.mjs` applies **the actual** shared
+decision engine to 13 pure in-memory post-start transitions (full/partial
+refunds, payment reversal, missing/mismatched receipt, expired or inactive
+coverage, expired eligibility, rejected or reduced prior authorization,
+cancellation, zero-price void and home-visit refund). These are regressions
+against *decision behavior*, not evidence of actual card payments.
+
+The existing `clinic-start-runtime.mock.cjs` adds three separate real-service
+in-memory checks: refuse backdated starts for legacy clinical notes, deny
+further clinical writes after payment reversal, and deny encounter finalization
+after insurance revocation. Its injected gate models the finance-revoked
+response; no real patient identity, payment, API, database, or signing key is
+used. These checks must not be conflated with authenticated HTTP or actual
+PostgreSQL concurrent transaction tests.
+
+**Important release rule:** the historic appointment population must be
+reconciled before enabling the gate; a legacy clinical note with no
+CLINICAL_CARE_STARTED marker is intentionally blocked from a new first start,
+not silently backfilled. Emergency dispatch remains unaffected. Keep the gate
+off in Entorno-V4 pending approved real-service UAT and rollback rehearsal.

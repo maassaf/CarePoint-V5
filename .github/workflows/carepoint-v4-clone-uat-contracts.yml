@@ -57,5 +57,6 @@ jobs:
           node --experimental-strip-types --test
           ops/test-v4/fixtures/identity-preserving/telehealth-financial-clearance.mock.test.mjs
           ops/test-v4/fixtures/identity-preserving/scheduled-care-financial-clearance.mock.test.mjs
+          ops/test-v4/fixtures/identity-preserving/scheduled-financial-poststart.mock.test.mjs
       - name: Validate smoke inventory without executing pending integrations
         run: node .ci/v4-smoke-inventory-contract.mjs --self-test
