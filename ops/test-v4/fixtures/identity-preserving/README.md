@@ -143,3 +143,33 @@ the original 957-record audit prefix unchanged. Only
 \`clinical-orders-uat.contract.test.mjs\` executes inside Forgejo CI;
 the other three scripts require explicit isolated-clone confirmation and
 are not scheduled against active application deployments.
+
+## Completed synthetic encounter follow-up acceptance
+
+\`follow-up-isolated-uat.mjs\` creates one new **synthetic** doctor and
+historical completed clinic encounter in the separate working UAT database,
+then requires doctor MFA to create an encrypted DRAFT, revise version 1
+into RELEASED version 2 and confirm the assigned patient can read it.
+An unrelated patient must receive a denial, an unreleased draft must not be
+visible, and a stale \`expectedVersion\` must result in HTTP 409.
+The runner is **one-shot**: never run it twice against an enrolled actor or
+retarget it to active V4. It requires explicit
+\`CAREPOINT_UAT_FOLLOWUP_CONFIRM=CREATE_AND_RELEASE_SYNTHETIC_UAT_ONLY\`
+and fails closed on any DB/API identity mismatch. It logs status evidence,
+not patients' identifiers, passwords, access tokens, or TOTP seeds.
+
+\`verify-follow-up-storage-isolated.cjs\` is a repeatable read-only
+storage check. It confirms exactly two encrypted revisions with authors,
+version 2 RELEASED, decrypts them privately with UAT-only local keys and
+verifies two audit transitions. Run this checker inside the isolated
+Docker network with the isolated API environment; it never exports
+decrypted text.
+
+Observed 2026-10-13: draft created HTTP 201; patient draft access 404;
+release HTTP 201; correct-patient read HTTP 200; unrelated-patient read
+HTTP 404; stale revision HTTP 409. A final query in the one-shot runner
+initially used a Prisma relation not present in the schema and was fixed.
+The repeatable independent storage check passed 4/4 after that correction,
+without re-issuing the follow-up. The first 957 audit-entry hashes remained
+identical to the reference clone. CI runs only the four offline static
+contracts in \`follow-up-uat.contract.test.mjs\`, never the one-shot runner.
