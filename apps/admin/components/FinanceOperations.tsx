@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useI18n, type Locale } from "@/lib/i18n";
 import { AdminPagination, paginateItems } from "@/components/AdminPagination";
 import styles from "./FinanceOperations.module.css";
@@ -35,6 +36,13 @@ export const financePageCopy: Record<Locale, { title: string; eyebrow: string }>
   ar: { title: "عمليات المالية ودورة الإيرادات", eyebrow: "دورة الإيرادات · الرقابة المالية" },
   fr: { title: "Finance & opérations de revenus", eyebrow: "CYCLE DE REVENUS · CONTRÔLE FINANCIER" },
   es: { title: "Operaciones financieras e ingresos", eyebrow: "CICLO DE INGRESOS · CONTROL FINANCIERO" },
+};
+
+const refundLinkCopy: Record<Locale, string> = {
+  en: "Pending refund reconciliation",
+  es: "Conciliación de reembolsos pendientes",
+  fr: "Rapprochement des remboursements en attente",
+  ar: "تسوية المبالغ المستردة المعلقة",
 };
 
 type Queue = "INVOICES" | "PAYMENTS" | "CLAIMS" | "PAYOUTS";
@@ -115,6 +123,7 @@ export function FinanceOperations() {
   return <>
     <div className={styles.toolbar}>
       <div><span className={styles.live}>{c.live}</span>{workspace ? <small>{c.lastUpdated}: {dateTime(workspace.generatedAt, locale)}</small> : null}</div>
+      <Link className={styles.refresh} href="/finance/refund-reconciliation">{refundLinkCopy[locale]}</Link>
       <button className={styles.refresh} disabled={loading || mutating} onClick={() => void load()}>{loading ? c.refreshing : c.refresh}</button>
     </div>
     {workspace?.privacy.phiNeutral ? <div className={styles.privacy}>{c.privacy}</div> : null}

@@ -462,3 +462,29 @@ truncated queues, provider/doctor/patient denial, anomaly detection,
 and exact query constraints; the pure engine tests the flags. No
 UAT HTTP proof is claimed until this commit is rebuilt in the
 private API and approved authenticated testing is available.
+
+## Admin finance UI — pending refund review, four locales
+
+Finance now links to a dedicated
+\`/finance/refund-reconciliation\` screen, backed by the authenticated
+GET-only Next proxy at
+\`/api/admin/finance/refund-reconciliation\`. This view is **read-only**
+and has translated explanatory guidance and discrepancy flags in
+English, Spanish, French and Arabic (RTL). The server's
+\`totalPending\` and \`hasMore\` remain visible even when the 250-row
+backend cap truncates the list; client-side pagination uses a
+smaller selectable page size.
+
+No refund settlement, PSP request, bank-account editing or direct
+finance action exists on the page. The operator must independently
+verify the payment provider's authoritative refund outcome before
+any future manual recovery procedure. Existing Finance operations
+are not blocked when the new endpoint is unavailable on an older
+deployment: the page displays its own read-only error.
+
+Validation: new no-dependency UI source contracts, all four new
+TSX/TS files transpiled offline, existing Admin V2 layout smoke, and
+the isolated clone contract suite. **A full Admin Next.js typecheck
+and visual/UAT browser test remain release gates**: the API-only
+toolchain lacks Next.js/CSS typing dependencies. Do not mistake TSX
+transpilation for a complete frontend build.
