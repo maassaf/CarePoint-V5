@@ -8,6 +8,7 @@ const fs=require('node:fs');
 const Module=require('node:module');
 const ts=require('typescript');
 const {ConflictException}=require('@nestjs/common');
+const {Prisma}=require('@prisma/client');
 const servicePath='/app/services/api/src/modules/clinical/clinical.service.ts';
 let gateActive=true;
 let gateBlocked=false;
@@ -50,6 +51,9 @@ function fixture(options={}){
  let starts=[];
  let statements=[];
  let priorRecords=options.priorRecords??0;
+ let serializationFailures=options.serializationFailures??0;
+ let unexpectedFailure=options.unexpectedFailure??false;
+ let transactions=0;
  let queue=Promise.resolve();
  const tx={
    async $queryRaw(){statements.push('LOCK_APPOINTMENT');return[{id:appointment.id}];},
@@ -62,6 +66,16 @@ function fixture(options={}){
    appointment:{async findUnique(){return appointment;}},
    async $transaction(callback,{isolationLevel}){
      assert.equal(isolationLevel,'Serializable');
+     transactions++;
+     if(serializationFailures>0){
+       serializationFailures--;
+       throw new Prisma.PrismaClientKnownRequestError('Synthetic serializable conflict',{
+         code:'P2034',clientVersion:'7.0.0'
+       });
+     }
+     if(unexpectedFailure){
+       throw new Error('Unrelated infrastructure failure');
+     }
      const earlier=queue;let release;
      queue=new Promise(resolve=>{release=resolve;});
      await earlier;
@@ -79,6 +93,7 @@ function fixture(options={}){
  };
  const service=new ClinicalService(prisma,audit,{},{}),principal={accountId:'doctor-test',role:'DOCTOR'};
  return {service,principal,starts,statements,appointment,provider,
+  get transactions(){return transactions;},
   revokeFinancialClearance(){gateBlocked=true;},
  };
 }
@@ -182,4 +197,40 @@ test('insurance authorization revoked after audited start blocks finalization',a
  );
  assert.equal(v.appointment.status,'CONFIRMED');
  assert.equal(v.starts.length,1);
+});
+
+
+test('one P2034 serialization conflict transparently retries and audits once',async()=>{
+ const v=fixture({serializationFailures:1});
+ const result=await v.service.startClinicEncounter(v.principal,v.appointment.id);
+ assert.equal(result.status,'CARE_STARTED');
+ assert.equal(result.alreadyStarted,false);
+ assert.equal(v.transactions,2);
+ assert.equal(v.starts.length,1);
+});
+test('two P2034 serialization conflicts retry at most three transactions',async()=>{
+ const v=fixture({serializationFailures:2});
+ const result=await v.service.startClinicEncounter(v.principal,v.appointment.id);
+ assert.equal(result.alreadyStarted,false);
+ assert.equal(v.transactions,3);
+ assert.equal(v.starts.length,1);
+});
+test('three consecutive P2034 conflicts return controlled 409 with no audit',async()=>{
+ const v=fixture({serializationFailures:3});
+ await assert.rejects(()=>v.service.startClinicEncounter(v.principal,v.appointment.id),checkStatus(409));
+ assert.equal(v.transactions,3);
+ assert.equal(v.starts.length,0);
+});
+test('unexpected database failure is never retried or converted to clearance',async()=>{
+ const v=fixture({unexpectedFailure:true});
+ await assert.rejects(()=>v.service.startClinicEncounter(v.principal,v.appointment.id),
+   /Unrelated infrastructure failure/);
+ assert.equal(v.transactions,1);
+ assert.equal(v.starts.length,0);
+});
+test('explicit financial denial is never retried after first database transaction',async()=>{
+ const v=fixture({gateBlocked:true});
+ await assert.rejects(()=>v.service.startClinicEncounter(v.principal,v.appointment.id),checkStatus(409));
+ assert.equal(v.transactions,1);
+ assert.equal(v.starts.length,0);
 });

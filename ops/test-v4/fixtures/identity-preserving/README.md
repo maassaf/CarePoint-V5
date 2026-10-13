@@ -356,3 +356,22 @@ reconciled before enabling the gate; a legacy clinical note with no
 CLINICAL_CARE_STARTED marker is intentionally blocked from a new first start,
 not silently backfilled. Emergency dispatch remains unaffected. Keep the gate
 off in Entorno-V4 pending approved real-service UAT and rollback rehearsal.
+
+## Prisma serialization-conflict clinic-start handling
+
+\`startClinicEncounter\` now retries **the entire serializable transaction**
+only for Prisma \`PrismaClientKnownRequestError\` code \`P2034\`, up to three
+attempts. A recoverable conflict reruns the authorization, billing evidence,
+appointment lock, prior-note and idempotent-audit checks on a fresh
+transaction snapshot. After three conflicts it yields a controlled HTTP 409
+response, not a false successful start. Other database failures, rejected
+financial clearance and unauthorized principals are **never retried**.
+
+\`clinic-start-runtime.mock.cjs\` exercises single and double synthetic
+serialization conflicts, three failed conflicts, unrelated database failure
+and denied finances as well as existing start/idempotency and post-start
+reversal protections. This validates the behavior of the actual
+transpiled service with an in-memory Prisma-style transaction mock.
+**PostgreSQL-real concurrent start remains a separate UAT release gate**;
+the mock does not validate real database locking or payment processor
+atomicity. This modification does not enable the financial flag in active V4.

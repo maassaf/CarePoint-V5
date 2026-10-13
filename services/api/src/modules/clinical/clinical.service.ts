@@ -41,7 +41,8 @@ export class ClinicalService {
     const appointment = await this.requireAppointment(appointmentId);
     if (appointment.providerId !== provider.id) throw new ForbiddenException("Only the assigned clinician may start this visit.");
     if (appointment.modality !== "CLINIC") throw new ConflictException("Only clinic appointments may use this start endpoint.");
-    const outcome = await this.prisma.$transaction(async (tx) => {
+    const outcome = await this.retryClinicStartSerializationConflicts(() =>
+      this.prisma.$transaction(async (tx) => {
       // Avoid integrity-chain ordering inversions under Serializable.
       await this.audit.reserveIntegrityChainForSerializableTransaction(tx);
       await tx.$queryRaw(Prisma.sql`SELECT id FROM "Appointment" WHERE id = ${appointment.id} FOR UPDATE`);
@@ -89,7 +90,8 @@ export class ClinicalService {
       });
       if (!persisted) throw new ConflictException("Clinic start audit record not persisted.");
       return { startedAt: persisted.occurredAt, alreadyStarted: false };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }),
+    );
     return { appointmentId, status: "CARE_STARTED", ...outcome };
   }
   async writeRecord(principal: AuthPrincipal, appointmentId: string, input: ClinicalInput) {
@@ -268,6 +270,28 @@ export class ClinicalService {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
     return this.getEncounter(principal, appointmentId);
+  }
+
+  /**
+   * A conflicting serializable transaction can abort with Prisma P2034.
+   * Replay only that transient database conflict, never a denied financial
+   * decision, authorization error, or unexpected failure. The entire start
+   * transaction is retried so audit events cannot be committed twice.
+   */
+  private async retryClinicStartSerializationConflicts<T>(work: () => Promise<T>): Promise<T> {
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      try {
+        return await work();
+      } catch (error) {
+        if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2034") {
+          throw error;
+        }
+        if (attempt === 3) {
+          throw new ConflictException("Concurrent clinic start could not complete; please retry.");
+        }
+      }
+    }
+    throw new ConflictException("Concurrent clinic start could not complete; please retry.");
   }
 
   private async assertClinicCareStarted(tx: Prisma.TransactionClient, appointmentId: string, actorId: string): Promise<void> {

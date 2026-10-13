@@ -17,6 +17,14 @@ const start = sliceBetween(service, "async startClinicEncounter(", "async writeR
 const write = sliceBetween(service, "async writeRecord(", "async getEncounter(");
 const complete = sliceBetween(service, "async finalizeEncounter(", "private async assertClinicCareStarted(");
 
+test("start retries only bounded P2034 serializable conflicts", () => {
+  assert.match(start, /retryClinicStartSerializationConflicts/);
+  assert.match(service, /error instanceof Prisma\.PrismaClientKnownRequestError/);
+  assert.match(service, /error\.code !== "P2034"/);
+  assert.match(service, /attempt <= 3/);
+  assert.match(service, /attempt === 3/);
+});
+
 test("start route is protected, no-store and limited to clinical record writers", () => {
   assert.match(routes, /@Post\("appointments\/:appointmentId\/start"\)/);
   const startRoute = routes.indexOf('@Post("appointments/:appointmentId/start")');
