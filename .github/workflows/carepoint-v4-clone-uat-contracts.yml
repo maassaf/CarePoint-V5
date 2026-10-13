@@ -43,5 +43,9 @@ jobs:
           ops/test-v4/fixtures/identity-preserving/clinical-orders-uat.contract.test.mjs
           ops/test-v4/fixtures/identity-preserving/follow-up-uat.contract.test.mjs
           ops/test-v4/fixtures/identity-preserving/lab-result-lifecycle-uat.contract.test.mjs
+      - name: Synthetic telehealth payment and insurance decision regressions
+        run: >
+          node --experimental-strip-types --test
+          ops/test-v4/fixtures/identity-preserving/telehealth-financial-clearance.mock.test.mjs
       - name: Validate smoke inventory without executing pending integrations
         run: node .ci/v4-smoke-inventory-contract.mjs --self-test

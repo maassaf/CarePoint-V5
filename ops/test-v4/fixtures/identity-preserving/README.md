@@ -209,3 +209,22 @@ audit chain entries, zero broken hash links. This lifecycle runs on API
 SHA \`0f97c912040a8a82536c7335afea8a587db2ac0d\`; the latest PR
 adds **offline safety contracts only** to its CI. The one-shot script
 must not be rerun against an already MFA-enrolled test clinician.
+
+## Pure MOCK financial clearance for telemedicine (no paid transactions)
+
+The \`telehealth-financial-clearance.mock.test.mjs\` file executes the
+**actual financial decision engine**, not a copied policy, on eleven
+in-memory synthetic scenarios: verified patient receipt, unpaid patient
+balance, missing receipt, refund, approved insurance, missing prior
+authorization, expired policy, ineligible policy, missing invoice,
+unconfirmed appointment, and unsupported clinic modality. Run using
+\`node --experimental-strip-types --test .../telehealth-financial-clearance.mock.test.mjs\`
+on Node.js 22+. It makes no API, SQL, Stripe, insurance, transport or
+external calls, and does not bypass payment configuration.
+
+**Scope limitation:** the current engine specifically handles the
+telemedicine joining gate; a passing CLINIC rejection here does **not**
+establish that payments have been implemented for in-clinic, home-visit,
+medical-transport or emergency dispatch workflows. Those require
+separate workflow gates, financial confirmations and authorized E2E
+acceptance before claiming system-wide clearance.
