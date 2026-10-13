@@ -1,0 +1,42 @@
+name: CarePoint V4 Clone UAT Contracts
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    branches: [v4/development]
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-uat-contracts:
+    name: Isolated clone safety and HTTP denial contracts
+    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'ci-full')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Checkout pinned source revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Prepare pinned Node runtime
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Verify source identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$(git rev-parse HEAD)"
+          node --version
+      - name: Verify historic CI protection remains intact
+        run: node .ci/forgejo-pr-gate-contract.mjs
+      - name: Offline clone and authenticated HTTP adversarial contracts
+        run: >
+          node --test
+          ops/test-v4/fixtures/identity-preserving/clone-fixtures-safety.contract.test.mjs
+          ops/test-v4/fixtures/identity-preserving/device-check-http-gates.contract.test.mjs
+          ops/test-v4/fixtures/identity-preserving/http-gates-adversarial.contract.test.mjs
+      - name: Validate smoke inventory without executing pending integrations
+        run: node .ci/v4-smoke-inventory-contract.mjs --self-test

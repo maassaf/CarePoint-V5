@@ -68,3 +68,15 @@ adversarial tests alone constitute that live proof.
 
 These tests are not part of any production startup path. Avoid exposing
 UAT passwords or tokens in CI, Git history or downloaded documentation.
+
+## CI integration without modifying protected historical workflows
+
+The historical `.github/workflows/ci.yml` is pinned by the immutable
+`ops/ci/forgejo-pr-gate-manifest.json` baseline. **Do not change that
+manifest** to add fixture checks. The separate
+`.github/workflows/carepoint-v4-clone-uat-contracts.yml` runs the 22
+offline UAT/fixture/adversarial checks for same-repository pull requests
+into `v4/development` bearing the `ci-full` label. This workflow runs
+without database services, customer credentials, ports or external provider
+requests. The authenticated HTTP UAT itself must remain an intentionally
+separate, approval-controlled action against the isolated clone.
