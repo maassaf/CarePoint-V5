@@ -497,7 +497,13 @@ export class BillingService {
   }
 
   private async settleSuccessfulRefund(refundId: string, gatewayReference: string) {
-    return this.prisma.$transaction(async (tx) => {
+    // A committed clinic care-start may read this invoice in another
+    // serializable transaction. Retry only PostgreSQL P2034 conflicts,
+    // including the complete refund ledger, so an aborted transaction
+    // never leaves a partial finance settlement.
+    for (let attempt = 1; attempt <= FINANCIAL_RETRIES; attempt += 1) {
+      try {
+        return await this.prisma.$transaction(async (tx) => {
       const refund = await tx.paymentRefund.findUnique({ where: { id: refundId } });
       if (!refund) throw new NotFoundException("Refund not found.");
       if (refund.status === "SUCCEEDED") return refund;
@@ -519,7 +525,15 @@ export class BillingService {
         },
       });
       return tx.paymentRefund.findUniqueOrThrow({ where: { id: refund.id } });
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      } catch (error) {
+        if (!this.isPrismaError(error, "P2034")) throw error;
+        if (attempt === FINANCIAL_RETRIES) {
+          throw new ConflictException("Refund settlement could not complete because of concurrent financial activity.");
+        }
+      }
+    }
+    throw new ConflictException("Refund settlement could not complete because of concurrent financial activity.");
   }
 
   private async settlePaidPayout(payoutId: string, gatewayReference: string) {

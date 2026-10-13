@@ -375,3 +375,29 @@ transpiled service with an in-memory Prisma-style transaction mock.
 **PostgreSQL-real concurrent start remains a separate UAT release gate**;
 the mock does not validate real database locking or payment processor
 atomicity. This modification does not enable the financial flag in active V4.
+
+## Refund settlement under simultaneous clinic finance checks
+
+The billing transaction that settles a gateway-confirmed refund now
+retries **only** \`PrismaClientKnownRequestError P2034\`, up to three
+serializable attempts. The **complete** transaction is re-run, from
+checking the refund's idempotent SUCCEEDED state through claim,
+invoice update and negative provider-ledger entry. A third exhausted
+conflict returns HTTP 409, without interpreting it as a successful
+settlement. Unexpected database/authorization failures are not
+retried. No payment gateway call is repeated by this inner helper.
+
+\`billing-refund-concurrency.mock.cjs\` executes the actual TypeScript
+BillingService with eight synthetic mock-transaction cases, including
+one or two conflicts, exhausted conflicts, already-settled requests,
+two simultaneous calls, idempotent ledger posting and infrastructure
+failure. **It runs only in a no-network container**, with no real
+cards, patients or insurance sources. The light
+\`billing-refund-retry.contract.test.mjs\` runs in no-dependency CI and
+checks the real source-level safety boundaries.
+
+**Release limitation:** mock serialization is not an actual PostgreSQL
+\`Serializable\` test. Actual finance/clinic interleaving, mocked payment
+gateway reconciliation after exhausted retries and chargeback/dispute
+flows remain UAT gates; never enable scheduled-care finance on active
+V4 based solely on these offline PASS results.
