@@ -261,3 +261,30 @@ Design that ownership/link and its audit before connecting scheduled
 transport authorization. Do not apply financial blocks to emergency
 dispatch merely because a payment source is unavailable. This is an
 explicit release blocker for expanding scheduled care gates to transport.
+
+## Read-only impact audit against real synthetic UAT billing records
+
+\`audit-scheduled-care-clearance-isolated.mjs\` applies the **same**
+\`decideScheduledCareFinancialClearance\` policy to CONFIRMED CLINIC and
+HOME_VISIT appointments in the dedicated working-clone database.
+It fetches linked invoices, snapshots, receipts, coverage, eligibility,
+and prior authorizations and emits **aggregated counts only**, no
+patient IDs, insurer policy numbers or financial records. The runner
+requires the distinct synthetic-only database, explicit
+\`CAREPOINT_UAT_FINANCIAL_AUDIT_CONFIRM=READ_ONLY_SYNTHETIC_COUNTS\`,
+and a network-isolated one-time container. Only its static no-write
+contract runs in automated CI.
+
+Observed 2026-10-13 (read-only UAT, not active V4):
+- CLINIC: 112 confirmed; 65 cleared; 47 PATIENT_PAYMENT_PENDING.
+- HOME_VISIT: 108 confirmed; 71 cleared; 37 PATIENT_PAYMENT_PENDING.
+- Total 220 confirmed; 136 cleared; 84 pending.
+The 100 existing transport requests have **no canonical transport
+billing link** in the schema; they are not evaluated or implicitly
+marked cleared.
+
+These results quantify migration impact. They do NOT imply that the
+current service-start workflows enforce this decision. Do not
+automatically block emergency care or force a financial migration
+until the distinct pathways, refunds, exception review and
+rollback policy have independent E2E evidence.
