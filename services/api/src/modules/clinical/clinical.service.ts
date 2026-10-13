@@ -12,7 +12,7 @@ import { PrismaService } from "../../infrastructure/prisma/prisma.module";
 import { DatabaseAuditService } from "../../infrastructure/audit/audit.service";
 import { ClinicalEnvelopeService } from "./clinical-envelope.service";
 import { EncounterAddendaService } from "./encounter-addenda.service";
-import { assertScheduledCareFinancialClearance } from "../telehealth/scheduled-care-financial-gate";
+import { assertScheduledCareFinancialClearance, scheduledCareFinancialGateEnabled } from "../telehealth/scheduled-care-financial-gate";
 
 const CLINICAL_SCOPE = "CLINICAL_RECORD_READ";
 const CLINICAL_CONSENT_VERSION = "clinical-record-v1";
@@ -32,6 +32,59 @@ export class ClinicalService {
     private readonly addenda: EncounterAddendaService,
   ) {}
 
+  /** A transactionally serialized and auditable clinic start, opt-in only. */
+  async startClinicEncounter(principal: AuthPrincipal, appointmentId: string) {
+    if (!scheduledCareFinancialGateEnabled()) {
+      throw new ConflictException("Clinic start requires the scheduled financial gate to be enabled.");
+    }
+    const provider = await this.requireActiveProvider(principal);
+    const appointment = await this.requireAppointment(appointmentId);
+    if (appointment.providerId !== provider.id) throw new ForbiddenException("Only the assigned clinician may start this visit.");
+    if (appointment.modality !== "CLINIC") throw new ConflictException("Only clinic appointments may use this start endpoint.");
+    const outcome = await this.prisma.$transaction(async (tx) => {
+      // Avoid integrity-chain ordering inversions under Serializable.
+      await this.audit.reserveIntegrityChainForSerializableTransaction(tx);
+      await tx.$queryRaw(Prisma.sql`SELECT id FROM "Appointment" WHERE id = ${appointment.id} FOR UPDATE`);
+      const locked = await tx.appointment.findUnique({
+        where: { id: appointment.id },
+        select: { id: true, patientId: true, providerId: true, serviceId: true, modality: true, status: true },
+      });
+      if (!locked) throw new NotFoundException("Clinic appointment not found.");
+      if (locked.providerId !== provider.id) throw new ForbiddenException("Assigned clinician changed.");
+      if (locked.modality !== "CLINIC" || locked.status !== "CONFIRMED") {
+        throw new ConflictException("Only a confirmed clinic appointment can be started.");
+      }
+      await assertScheduledCareFinancialClearance(tx, locked);
+      const previous = await tx.auditEvent.findFirst({
+        where: { action: "CLINICAL_CARE_STARTED", objectType: "APPOINTMENT", objectId: locked.id, result: "SUCCESS" },
+        select: { id: true, actorId: true, occurredAt: true },
+        orderBy: { occurredAt: "asc" },
+      });
+      if (previous) {
+        if (previous.actorId !== principal.accountId) {
+          throw new ConflictException("Clinic care already started by another clinician; reassignment requires review.");
+        }
+        return { startedAt: previous.occurredAt, alreadyStarted: true };
+      }
+      await this.audit.writeClinicalInTransaction(tx, {
+        actorId: principal.accountId,
+        action: "CLINICAL_CARE_STARTED",
+        objectType: "APPOINTMENT",
+        objectId: locked.id,
+        purpose: "TREATMENT",
+        result: "SUCCESS",
+        metadata: { appointmentId: locked.id, patientId: locked.patientId, providerId: provider.id },
+      });
+      const persisted = await tx.auditEvent.findFirst({
+        where: { action: "CLINICAL_CARE_STARTED", objectType: "APPOINTMENT", objectId: locked.id, result: "SUCCESS" },
+        select: { occurredAt: true },
+        orderBy: { occurredAt: "asc" },
+      });
+      if (!persisted) throw new ConflictException("Clinic start audit record not persisted.");
+      return { startedAt: persisted.occurredAt, alreadyStarted: false };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    return { appointmentId, status: "CARE_STARTED", ...outcome };
+  }
   async writeRecord(principal: AuthPrincipal, appointmentId: string, input: ClinicalInput) {
     const provider = await this.requireActiveProvider(principal);
     const appointment = await this.requireAppointment(appointmentId);
@@ -53,6 +106,9 @@ export class ClinicalService {
       // Evaluate billing while the appointment is locked, before creating clinical data.
       if (locked.modality === "CLINIC" || locked.modality === "HOME_VISIT") {
         await assertScheduledCareFinancialClearance(tx, locked);
+      }
+      if (locked.modality === "CLINIC" && scheduledCareFinancialGateEnabled()) {
+        await this.assertClinicCareStarted(tx, locked.id, principal.accountId);
       }
 
       const revision = (await tx.clinicalRecord.count({ where: { encounterRef: locked.id } })) + 1;
@@ -150,6 +206,9 @@ export class ClinicalService {
       if (locked.modality === "CLINIC" || locked.modality === "HOME_VISIT") {
         await assertScheduledCareFinancialClearance(tx, locked);
       }
+      if (locked.modality === "CLINIC" && scheduledCareFinancialGateEnabled()) {
+        await this.assertClinicCareStarted(tx, locked.id, principal.accountId);
+      }
 
       const record = await tx.clinicalRecord.findFirst({
         where: { encounterRef: locked.id, providerId: provider.id },
@@ -204,6 +263,15 @@ export class ClinicalService {
     return this.getEncounter(principal, appointmentId);
   }
 
+  private async assertClinicCareStarted(tx: Prisma.TransactionClient, appointmentId: string, actorId: string): Promise<void> {
+    const started = await tx.auditEvent.findFirst({
+      where: { action: "CLINICAL_CARE_STARTED", objectType: "APPOINTMENT", objectId: appointmentId, actorId, result: "SUCCESS" },
+      select: { id: true },
+    });
+    if (!started) {
+      throw new ConflictException("Start clinic care after financial clearance before clinical documentation or finalization.");
+    }
+  }
   private async timelineForPatient(patientId: string, basis: ClinicalAccessBasis, providerId?: string) {
     const records = await this.prisma.clinicalRecord.findMany({ where: { patientId, ...(providerId ? { providerId } : {}) }, orderBy: { createdAt: "desc" }, take: 500 });
     const latest = new Map<string, ClinicalRecord>();

@@ -52,6 +52,13 @@ class ClinicalController {
   }
 
   @RequirePermissions("CLINICAL_RECORD_WRITE")
+  @Post("appointments/:appointmentId/start")
+  @Header("Cache-Control", "no-store")
+  startClinic(@CurrentPrincipal() principal: AuthPrincipal, @Param("appointmentId") appointmentId: string) {
+    return this.clinical.startClinicEncounter(principal, appointmentId);
+  }
+
+  @RequirePermissions("CLINICAL_RECORD_WRITE")
   @Post("appointments/:appointmentId/records")
   write(
     @CurrentPrincipal() principal: AuthPrincipal,
