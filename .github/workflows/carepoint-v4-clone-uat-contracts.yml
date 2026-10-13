@@ -38,5 +38,7 @@ jobs:
           ops/test-v4/fixtures/identity-preserving/clone-fixtures-safety.contract.test.mjs
           ops/test-v4/fixtures/identity-preserving/device-check-http-gates.contract.test.mjs
           ops/test-v4/fixtures/identity-preserving/http-gates-adversarial.contract.test.mjs
+          ops/test-v4/fixtures/identity-preserving/private-pilot-credential-types.contract.test.mjs
+          ops/test-v4/fixtures/identity-preserving/mfa-professional-uat.contract.test.mjs
       - name: Validate smoke inventory without executing pending integrations
         run: node .ci/v4-smoke-inventory-contract.mjs --self-test

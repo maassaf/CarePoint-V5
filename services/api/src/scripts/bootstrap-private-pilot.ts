@@ -74,7 +74,9 @@ async function doctorFixture(userId: string, suffix: string) {
     create: { doctorId: profile.id, specialtyId: specialty.id, primary: true },
     update: { primary: true },
   });
-  await ensureCredential(provider.id, `SYN-PILOT-DOC-${suffix}`);
+  // The runtime governance gate requires medical-license for DOCTOR.
+  // Keep any older professional-license fixtures intact; add the correct synthetic type.
+  await ensureCredential(provider.id, `SYN-PILOT-DOC-${suffix}-MED`, "medical-license");
   await ensureService(provider.id, `Synthetic Clinic Consultation ${suffix}`, "CLINIC");
 }
 
@@ -87,17 +89,17 @@ async function otherProviderFixture(userId: string, suffix: string) {
     create: { providerId: provider.id, categoryId: category.id },
     update: {},
   });
-  await ensureCredential(provider.id, `SYN-PILOT-OTH-${suffix}`);
+  await ensureCredential(provider.id, `SYN-PILOT-OTH-${suffix}`, "professional-license");
   await ensureService(provider.id, `Synthetic Home Visit ${suffix}`, "HOME_VISIT");
 }
 
-async function ensureCredential(providerId: string, number: string) {
-  const existing = await prisma.providerCredential.findFirst({ where: { providerId, number } });
+async function ensureCredential(providerId: string, number: string, type: "medical-license" | "professional-license") {
+  const existing = await prisma.providerCredential.findFirst({ where: { providerId, number, type } });
   if (existing) return;
   await prisma.providerCredential.create({
     data: {
       providerId,
-      type: "professional-license",
+      type,
       issuer: "SYNTHETIC",
       number,
       status: "VERIFIED",

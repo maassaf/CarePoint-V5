@@ -80,3 +80,29 @@ into `v4/development` bearing the `ci-full` label. This workflow runs
 without database services, customer credentials, ports or external provider
 requests. The authenticated HTTP UAT itself must remain an intentionally
 separate, approval-controlled action against the isolated clone.
+
+## Correct pilot provider credentials and professional MFA UAT
+
+Private pilot doctor fixtures must include \`medical-license\` with a valid,
+verified synthetic time window, because the runtime professional credential
+gate requires that exact type. Other-provider \`nursing\` fixtures still use
+\`professional-license\`. The corrected bootstrap is additive/idempotent by
+provider, type and synthetic number; it does not delete legacy credentials
+or alter any real onboarding records.
+
+The one-shot \`mfa-professional-isolated-uat.mjs\` is **never run in CI**:
+it requires explicit external confirmation, the private UAT URL, exact API
+SHA, a fresh synthetic \`pilot.doctor.b\` account with no enrolled MFA, and
+a confirmed clinic appointment ID from the isolated working database.
+Its TOTP enrollment secret and access token exist only in process memory;
+the runner logs outcome codes but never credentials. Once an account is
+enrolled the same one-shot test cannot run again; use a new synthetic
+actor and a deliberately reviewed harness update, rather than disabling MFA.
+It verifies replay denial, MFA-assured session identity, authorized
+provider readiness, and two role isolation denials.
+
+The 2026-10-13 isolated working-database run successfully completed 10/10
+HTTP assertions after adding verified, clearly synthetic \`medical-license\`
+records to two pilot doctors. Neither the reference clone nor active V4/V3
+was changed. The independent CI workflow runs only offline contracts,
+including checks of this harness and credential types.
