@@ -44,3 +44,27 @@ The runner **refuses any API URL other than** `http://carepoint-v4-uat-api-20261
 The runner validates correct login for two test patients, owner-only read for clinic and home visit prep, cross-patient read/write denial, evidence-required mutation rejection, own clinical order listing, and denial of access to the provider work queue. Its optional successful task update is **disabled by default** and requires `CAREPOINT_UAT_ALLOW_MUTATION=true`. Login itself still creates isolated test sessions and corresponding audit entries. All requests run within the private UAT Docker network; the API, DB and Redis have no published host ports.
 
 Observed with build SHA `7a8bb2464f79132ea3131abe0025599ef41a9405`: **12/12 PASS** for the default authenticated smoke. This proves a subset of patient/role APIs, not doctor MFA, signed orders, telehealth joining or insurance transaction UAT. The closed-pilot safety policy intentionally disables live payment/telehealth/emergency flows.
+
+## Offline adversarial validation for the HTTP UAT gates
+
+The paired files `http-gates-adversarial.mock.mjs` and
+`http-gates-adversarial.contract.test.mjs` intercept **all** fetch requests in
+child Node processes; they never contact the network or access credentials.
+Run `node --test ops/test-v4/fixtures/identity-preserving/http-gates-adversarial.contract.test.mjs`.
+
+Fifteen scenarios verify that the preflight and authenticated UAT gates both
+accept a correct isolated happy path **and refuse**: an old API SHA, missing
+PostgreSQL/Redis readiness, anonymous clinical information exposure, the
+active V4 hostname, cross-patient data disclosure, a missing mandatory device
+check, premature readiness, an accepted device waiver, or a waiver that
+returns HTTP 400 but still mutates the task. The synthetic offline password
+is a hardcoded mock string with no relationship to any UAT or active user.
+
+The separate *live* authenticated device-waiver proof ran against the
+private UAT API on source SHA `0f97c912040a8a82536c7335afea8a587db2ac0d`
+and verified the HTTP 400 response, `PENDING` follow-up state and absence
+of a `NOT_APPLICABLE` mandatory device row. Never claim the offline
+adversarial tests alone constitute that live proof.
+
+These tests are not part of any production startup path. Avoid exposing
+UAT passwords or tokens in CI, Git history or downloaded documentation.
