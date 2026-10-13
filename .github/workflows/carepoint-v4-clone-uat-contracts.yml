@@ -53,6 +53,7 @@ jobs:
           ops/test-v4/fixtures/identity-preserving/clinic-start-uat.contract.test.mjs
           ops/test-v4/fixtures/identity-preserving/clinic-start-http-safety.contract.test.mjs
           ops/test-v4/fixtures/identity-preserving/billing-refund-retry.contract.test.mjs
+          ops/test-v4/fixtures/identity-preserving/admin-refund-reconciliation.contract.test.mjs
       - name: Synthetic telehealth and scheduled-care financial decision regressions
         run: >
           node --experimental-strip-types --test

@@ -434,3 +434,31 @@ reconciliation, gateway reference durability, and safe re-drive
 workflow must be fully designed and tested before enabling production
 financial clearance. Do not silently retry an external payment request
 with a different idempotency key or mark it SUCCEEDED without evidence.
+
+## Admin pending-refund reconciliation inbox (no PSP side effects)
+
+\`GET /api/v1/admin/finance/refund-reconciliation\` is **read-only**,
+requires both finance operation permissions and an ADMIN principal, and
+lists a bounded 250-refund oldest-first reconciliation queue with
+\`totalPending\` and \`hasMore\` so the operator cannot mistake a
+truncated response for an empty backlog. It never invokes the external
+payment provider, changes invoice/refund state, posts ledger entries,
+or infers that a provider confirmed a refund.
+
+The triage engine flags absent PSP references, missing or refunded
+invoices while a refund remains PENDING, suspicious REFUND ledger
+entries, and PENDING refunds older than 30 minutes. Each row advises
+\`VERIFY_PSP_OUTCOME_BEFORE_SETTLEMENT\`; manual verification or a
+future provider-specific *read-only* status lookup is required before
+any future re-drive. Provider references are **not returned verbatim**,
+only a boolean indicating whether a reference is recorded. No patient
+names, contact information, payment tokens or gateway credentials
+appear in the response.
+
+The lightweight CI source contracts assert role/permission guards,
+bounded read-only queries, and absence of PSP or DB mutation calls.
+An isolated Node real-service mock tests populated, empty and
+truncated queues, provider/doctor/patient denial, anomaly detection,
+and exact query constraints; the pure engine tests the flags. No
+UAT HTTP proof is claimed until this commit is rebuilt in the
+private API and approved authenticated testing is available.

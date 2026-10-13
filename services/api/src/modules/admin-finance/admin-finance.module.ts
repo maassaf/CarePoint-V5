@@ -17,6 +17,7 @@ import { BillingModule } from "../billing/billing.module";
 import { BillingService } from "../billing/billing.service";
 import { ClaimsModule } from "../claims/claims.module";
 import { ClaimsService } from "../claims/claims.service";
+import { classifyPendingRefund } from "./refund-reconciliation.engine";
 
 const OUTSTANDING_INVOICE_STATUSES = ["OPEN", "PARTIALLY_PAID"] as const;
 const ACTIVE_PAYMENT_STATUSES = ["REQUIRES_ACTION", "PROCESSING", "FAILED", "SUCCEEDED"] as const;
@@ -279,6 +280,72 @@ class AdminFinanceService {
     };
   }
 
+  /**
+   * Read-only queue for unresolved refund settlements. Requires an Admin
+   * principal and FINANCE_OPERATE + REVENUE_CYCLE_OPERATE on the endpoint.
+   * No PSP call, no settlement, no audit write, no retry.
+   */
+  async refundReconciliation(principal: AuthPrincipal) {
+    this.requireAdmin(principal);
+    const generatedAt = new Date();
+    const where = { status: "PENDING" as const };
+    const [pending, totalPending] = await Promise.all([
+      this.prisma.paymentRefund.findMany({
+        where,
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        take: MAX_QUEUE,
+        select: {
+          id: true, invoiceId: true, paymentIntentId: true, providerId: true,
+          amountMinor: true, currency: true, gatewayRefundRef: true,
+          createdAt: true, updatedAt: true,
+        },
+      }),
+      this.prisma.paymentRefund.count({ where }),
+    ]);
+    const refundIds = pending.map((refund) => refund.id);
+    const invoiceIds = [...new Set(pending.map((refund) => refund.invoiceId))];
+    const [ledgerRows, invoices] = await Promise.all([
+      this.prisma.providerLedgerEntry.findMany({
+        where: { refundId: { in: refundIds }, type: "REFUND" },
+        select: { refundId: true },
+      }),
+      this.prisma.invoice.findMany({
+        where: { id: { in: invoiceIds } },
+        select: { id: true, status: true },
+      }),
+    ]);
+    const ledgerCounts = new Map<string, number>();
+    for (const ledger of ledgerRows) {
+      if (!ledger.refundId) continue;
+      ledgerCounts.set(ledger.refundId, (ledgerCounts.get(ledger.refundId) ?? 0) + 1);
+    }
+    const invoiceStatuses = new Map(invoices.map((invoice) => [invoice.id, invoice.status]));
+    return {
+      generatedAt: generatedAt.toISOString(),
+      totalPending,
+      returnedCount: pending.length,
+      hasMore: totalPending > pending.length,
+      readOnly: true,
+      rows: pending.map((refund) => ({
+        refundId: refund.id,
+        invoiceId: refund.invoiceId,
+        paymentIntentId: refund.paymentIntentId,
+        providerId: refund.providerId,
+        amountMinor: refund.amountMinor,
+        currency: refund.currency,
+        gatewayReferenceRecorded: Boolean(refund.gatewayRefundRef),
+        createdAt: refund.createdAt.toISOString(),
+        updatedAt: refund.updatedAt.toISOString(),
+        ...classifyPendingRefund({
+          createdAt: refund.createdAt, updatedAt: refund.updatedAt,
+          gatewayRefundRef: refund.gatewayRefundRef,
+          invoiceStatus: invoiceStatuses.get(refund.invoiceId) ?? null,
+          ledgerCount: ledgerCounts.get(refund.id) ?? 0,
+        }, generatedAt),
+      })),
+    };
+  }
+
   async act(principal: AuthPrincipal, body: FinanceActionBody) {
     this.requireAdmin(principal);
     const action = this.action(body.action);
@@ -422,6 +489,12 @@ class AdminFinanceController {
   @Get("workspace")
   workspace(@CurrentPrincipal() principal: AuthPrincipal) {
     return this.finance.workspace(principal);
+  }
+
+  @RequirePermissions("FINANCE_OPERATE", "REVENUE_CYCLE_OPERATE")
+  @Get("refund-reconciliation")
+  refundReconciliation(@CurrentPrincipal() principal: AuthPrincipal) {
+    return this.finance.refundReconciliation(principal);
   }
 
   @RequirePermissions("FINANCE_OPERATE", "REVENUE_CYCLE_OPERATE")
