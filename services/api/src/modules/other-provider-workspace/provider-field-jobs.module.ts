@@ -18,6 +18,7 @@ import { Prisma } from "@prisma/client";
 import { DatabaseAuditService } from "../../infrastructure/audit/audit.service";
 import { PrismaService } from "../../infrastructure/prisma/prisma.module";
 import { CurrentPrincipal, RequirePermissions } from "../../security/api-security.module";
+import { assertScheduledCareFinancialClearance } from "../telehealth/scheduled-care-financial-gate";
 
 const SOURCE_TYPES = new Set(["HOME_VISIT", "MEDICAL_TRANSPORT"]);
 const SIGNAL_EVENTS = new Set(["ACKNOWLEDGED", "ARRIVAL_CONFIRMED"]);
@@ -469,6 +470,14 @@ class ProviderFieldJobsService {
             throw new ConflictException("Home-visit service completion requires a confirmed appointment.");
           }
           if (locked.status === "CONFIRMED") {
+            const appointment = await tx.appointment.findUnique({
+              where: { id: locked.sourceId },
+              select: { id: true, patientId: true, providerId: true, serviceId: true, modality: true, status: true },
+            });
+            if (!appointment || appointment.providerId !== provider.id || appointment.modality !== "HOME_VISIT") {
+              throw new ConflictException("Home-visit source changed before financial verification.");
+            }
+            await assertScheduledCareFinancialClearance(tx, appointment);
             const changed = await tx.appointment.updateMany({
               where: { id: locked.sourceId, providerId: provider.id, modality: "HOME_VISIT", status: "CONFIRMED" },
               data: { status: "COMPLETED" },
@@ -553,6 +562,17 @@ class ProviderFieldJobsService {
         await this.audit.reserveIntegrityChainForSerializableTransaction(tx);
         const locked = await this.lockAndReload(tx, source.providerId, source);
         this.assertSignalAllowed(locked, eventType);
+        if (locked.sourceType === "HOME_VISIT" && eventType === "ARRIVAL_CONFIRMED") {
+          // Arrival is the earliest operational handoff to hands-on care.
+          const appointment = await tx.appointment.findUnique({
+            where: { id: locked.sourceId },
+            select: { id: true, patientId: true, providerId: true, serviceId: true, modality: true, status: true },
+          });
+          if (!appointment || appointment.providerId !== source.providerId || appointment.modality !== "HOME_VISIT") {
+            throw new ConflictException("Home-visit source changed before financial verification.");
+          }
+          await assertScheduledCareFinancialClearance(tx, appointment);
+        }
         await this.appendEventInTransaction(tx, principal, locked, eventType, idempotencyKey, requestDigest);
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     } catch (error) {

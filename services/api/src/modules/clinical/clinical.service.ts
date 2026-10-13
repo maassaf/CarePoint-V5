@@ -12,6 +12,7 @@ import { PrismaService } from "../../infrastructure/prisma/prisma.module";
 import { DatabaseAuditService } from "../../infrastructure/audit/audit.service";
 import { ClinicalEnvelopeService } from "./clinical-envelope.service";
 import { EncounterAddendaService } from "./encounter-addenda.service";
+import { assertScheduledCareFinancialClearance } from "../telehealth/scheduled-care-financial-gate";
 
 const CLINICAL_SCOPE = "CLINICAL_RECORD_READ";
 const CLINICAL_CONSENT_VERSION = "clinical-record-v1";
@@ -43,12 +44,16 @@ export class ClinicalService {
       await tx.$queryRaw(Prisma.sql`SELECT id FROM "Appointment" WHERE id = ${appointment.id} FOR UPDATE`);
       const locked = await tx.appointment.findUnique({
         where: { id: appointment.id },
-        select: { id: true, patientId: true, providerId: true, status: true },
+        select: { id: true, patientId: true, providerId: true, serviceId: true, modality: true, status: true },
       });
       if (!locked) throw new NotFoundException("Encounter not found.");
       if (locked.providerId !== provider.id) throw new ForbiddenException("Encounter provider changed.");
       if (locked.status === "COMPLETED") throw new ConflictException("A finalized clinical encounter is immutable.");
       if (locked.status !== "CONFIRMED") throw new ConflictException("Clinical documentation requires a confirmed appointment.");
+      // Evaluate billing while the appointment is locked, before creating clinical data.
+      if (locked.modality === "CLINIC" || locked.modality === "HOME_VISIT") {
+        await assertScheduledCareFinancialClearance(tx, locked);
+      }
 
       const revision = (await tx.clinicalRecord.count({ where: { encounterRef: locked.id } })) + 1;
       const payload: StoredClinicalPayload = { ...cleaned, schemaVersion: 1, revision, authoredAt: new Date().toISOString() };
@@ -135,12 +140,16 @@ export class ClinicalService {
       await tx.$queryRaw(Prisma.sql`SELECT id FROM "Appointment" WHERE id = ${appointment.id} FOR UPDATE`);
       const locked = await tx.appointment.findUnique({
         where: { id: appointment.id },
-        select: { id: true, patientId: true, providerId: true, status: true },
+        select: { id: true, patientId: true, providerId: true, serviceId: true, modality: true, status: true },
       });
       if (!locked) throw new NotFoundException("Encounter not found.");
       if (locked.providerId !== provider.id) throw new ForbiddenException("Encounter provider changed.");
       if (locked.status === "COMPLETED") return;
       if (locked.status !== "CONFIRMED") throw new ConflictException("Only a confirmed appointment can be finalized.");
+      // Recheck if billing was reversed since the clinical record was written.
+      if (locked.modality === "CLINIC" || locked.modality === "HOME_VISIT") {
+        await assertScheduledCareFinancialClearance(tx, locked);
+      }
 
       const record = await tx.clinicalRecord.findFirst({
         where: { encounterRef: locked.id, providerId: provider.id },

@@ -288,3 +288,42 @@ current service-start workflows enforce this decision. Do not
 automatically block emergency care or force a financial migration
 until the distinct pathways, refunds, exception review and
 rollback policy have independent E2E evidence.
+
+## Opt-in transactional clinic/home finance verification
+
+The new \`scheduled-care-financial-gate.ts\` uses the **same** policy as
+the pure, 21-case clinic/home decision engine, fetching invoice, snapshot,
+receipts, eligibility, coverage and authorization **inside the caller's
+database transaction after the appointment row has been locked**.
+It rejects missing or invalid clearance with HTTP 409. The checks
+are inserted ahead of clinical-record creation, encounter finalization
+and home-visit service-completion state change. These are defenses
+against carrying out or finalizing unauthorized booked visits, not a
+substitute for enforcing a genuine check-in/start-of-care endpoint.
+
+To preserve V4 and preexisting historical appointments the runtime
+requires \`CAREPOINT_SCHEDULED_FINANCIAL_GATE_ENABLED=true\`; it is
+**OFF** if absent. This flag must **not** be activated in active V4 until
+payment corrections, consent, clinical start coverage, reversals and
+rollback are tested against a verified clone. Emergency ambulance and
+transport dispatch are not affected by this gate; emergency clinical
+access needs explicit reviewed medical deferment and finance follow-up.
+
+Offline 8-case source contracts assert the calls occur under the
+transaction lock and before writes. The additional 12-case mock
+\`scheduled-care-transactional-gate.mock.cjs\` uses the actual TypeScript
+helper, Node TS transpilation and in-memory Prisma-style billing
+responses; it must be run in a locked-down Docker container with
+Node dependencies, and does not query a real database or initiate charges.
+It is not automatically executed by the lightweight no-dependency CI.
+Full service-start API E2E remains pending until the feature is safely
+enabled in a dedicated isolated clone with a build of this commit.
+
+The opt-in gate also runs at the **HOME_VISIT ARRIVAL_CONFIRMED**
+field-job event (before the event is persisted under the locked
+serializable transaction). Simple acknowledgement and checklist
+preparation remain available while payment is pending; arrival,
+clinical writing and completion require fresh clearance when enabled.
+This does not create a universal proof that a provider cannot begin
+care without using the app; a fully auditable start-of-care event and
+physical check-in integration remain release gates.
