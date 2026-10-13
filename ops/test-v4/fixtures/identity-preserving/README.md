@@ -228,3 +228,36 @@ establish that payments have been implemented for in-clinic, home-visit,
 medical-transport or emergency dispatch workflows. Those require
 separate workflow gates, financial confirmations and authorized E2E
 acceptance before claiming system-wide clearance.
+
+## Scheduled clinic/home financial policy: staged, **not yet enforced**
+
+\`decideScheduledCareFinancialClearance\` is an exported **pure decision
+function** sharing the reviewed telemedicine receipt/insurance algorithm.
+For now it permits only \`TELEMEDICINE\`, \`CLINIC\`, and \`HOME_VISIT\`
+modalities and requires exact patient/provider/service/modality agreement,
+matching invoice/pricing snapshot, verified receipts (or complete
+eligibility and prior authorization) and no refund. Explicitly zero-valued
+services must still have a consistent PAID invoice and matching snapshot.
+The old \`decideTelehealthFinancialClearance\` remains **telemedicine-only**,
+with unchanged API and no implicit broadening of join access.
+
+The new \`scheduled-care-financial-clearance.mock.test.mjs\` tests 21
+clinic/home/transport/emergency cases, in addition to 11 telemedicine
+cases. **Neither test makes real payments.**
+
+Do **not** claim clinic/home visit startup is blocked by this addition:
+the policy is not yet invoked from a transactional start-of-care
+controller. There are multiple completion paths (clinical encounter and
+provider field jobs) and they must not be confused with service start.
+Design an explicit pre-care/check-in/start gate, enforce authorizations
+transactionally before any clinical start, and test unauthorized retries,
+payment reversals and concurrent status changes. Preserve emergency
+clinical access and audit a reviewed emergency financial-deferment
+process instead of withholding lifesaving dispatch.
+
+Medical transport request currently has no canonical Invoice link;
+scheduled transport must not inherit clinic appointment receipt evidence.
+Design that ownership/link and its audit before connecting scheduled
+transport authorization. Do not apply financial blocks to emergency
+dispatch merely because a payment source is unavailable. This is an
+explicit release blocker for expanding scheduled care gates to transport.

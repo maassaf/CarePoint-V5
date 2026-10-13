@@ -60,9 +60,28 @@ function sameDayOrBefore(date: Date, now: Date): boolean {
   return date.getTime() <= Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
 }
 
+const CLINICAL_SCHEDULED_MODALITIES = new Set(["TELEMEDICINE", "CLINIC", "HOME_VISIT"]);
+
+/**
+ * Pure financial clearance policy. Keep the established telemedicine caller
+ * narrowly restricted to telemedicine; other modalities require their own
+ * authorized service-start integration and must never reuse a telemedicine
+ * room token as an access bypass.
+ */
 export function decideTelehealthFinancialClearance(e: ClearanceEvidence): ClearanceDecision {
+  return decideFinancialClearance(e, new Set(["TELEMEDICINE"]));
+}
+
+/** A policy-only decision for future clinic/home service-start boundaries.
+ * A positive result alone never starts a visit or modifies payment state.
+ */
+export function decideScheduledCareFinancialClearance(e: ClearanceEvidence): ClearanceDecision {
+  return decideFinancialClearance(e, CLINICAL_SCHEDULED_MODALITIES);
+}
+
+function decideFinancialClearance(e: ClearanceEvidence, allowedModalities: ReadonlySet<string>): ClearanceDecision {
   const { appointment: a, snapshot: s, invoice: i, now } = e;
-  if (a.status !== "CONFIRMED" || a.modality !== "TELEMEDICINE") return deny("APPOINTMENT_NOT_CONFIRMED");
+  if (a.status !== "CONFIRMED" || !allowedModalities.has(a.modality)) return deny("APPOINTMENT_NOT_CONFIRMED");
   if (!i || !s) return deny("BILLING_RECORD_MISSING");
   if (
     s.appointmentId !== a.id || i.appointmentId !== a.id ||
