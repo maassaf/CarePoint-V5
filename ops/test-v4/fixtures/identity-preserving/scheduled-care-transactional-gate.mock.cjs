@@ -42,6 +42,7 @@ function db(options={}){
   invoice:{findUnique:row('invoice',invoice)},
   pricingSnapshot:{findUnique:row('snapshot',snapshot)},
   paymentReceipt:{findMany:row('receipts',receipts)},
+  paymentRefund:{count:row('pendingRefundCount',0)},
   insuranceEligibilityCheck:{findFirst:row('eligibility',null)},
   insuranceCoverage:{findUnique:row('coverage',null)},
   priorAuthorization:{findFirst:row('authorization',null)},
@@ -68,6 +69,9 @@ async function caseRun(name,who,values,expectedReason){
  await caseRun('unpaid clinic',a,{invoice:{...invoice,amountPaidMinor:0,balanceDueMinor:1000},
    receipts:[]},'PATIENT_PAYMENT_PENDING');
  await caseRun('receipt missing',a,{receipts:[]},'PATIENT_PAYMENT_UNVERIFIED');
+ await caseRun('a pending refund blocks clinic start',a,{pendingRefundCount:1},'REFUND_REQUIRES_REVIEW');
+ await caseRun('pending refund blocks home arrival',{...a,modality:'HOME_VISIT'},
+   {snapshot:{...snapshot,modality:'HOME_VISIT'},pendingRefundCount:1},'REFUND_REQUIRES_REVIEW');
  await caseRun('missing invoice',a,{invoice:null},'BILLING_RECORD_MISSING');
  await caseRun('unconfirmed clinic',{...a,status:'REQUESTED'},{},'APPOINTMENT_NOT_CONFIRMED');
  await caseRun('transport not accepted',{...a,modality:'MEDICAL_TRANSPORT'},{},'cannot authorize this modality');

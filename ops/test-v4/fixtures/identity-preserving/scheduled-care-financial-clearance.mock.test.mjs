@@ -28,7 +28,7 @@ const receipt = {
  providerId:appointment.providerId,amountMinor: 20000,currency: 'USD',
 };
 const card = {
- now,appointment,snapshot,invoice,receipts:[receipt],
+ now,appointment,snapshot,invoice,receipts:[receipt],pendingRefundCount:0,
  coverage:null,eligibility:null,authorization:null,
 };
 const coverage = {

@@ -25,7 +25,7 @@ const receipt={
   amountMinor:10000,currency:'USD',
 };
 const card={
-  now,appointment,invoice,snapshot,receipts:[receipt],
+  now,appointment,invoice,snapshot,receipts:[receipt],pendingRefundCount:0,
   eligibility:null,coverage:null,authorization:null
 };
 const coverage={
@@ -83,3 +83,9 @@ for(const [name,evidence,cleared,reason] of cases){
     assert.deepEqual(result,{cleared,reason});
   });
 }
+
+
+test('telemedicine refuses join clearance while a refund is unresolved',()=>{
+ const result=decide({...card,pendingRefundCount:1});
+ assert.deepEqual(result,{cleared:false,reason:'REFUND_REQUIRES_REVIEW'});
+});

@@ -24,12 +24,20 @@ const modalities=['CLINIC','HOME_VISIT'];
   prisma.insuranceEligibilityCheck.findMany({where:{appointmentId:{in:ids}},orderBy:[{checkedAt:'desc'},{createdAt:'desc'}]}),
   prisma.priorAuthorization.findMany({where:{appointmentId:{in:ids}},orderBy:[{createdAt:'desc'}]}),
  ]);
- const receipts=await prisma.paymentReceipt.findMany({
-  where:{invoiceId:{in:invoices.map(row=>row.id)}},
-  select:{invoiceId:true,patientId:true,providerId:true,amountMinor:true,currency:true}
- });
+ const invoiceIds=invoices.map(row=>row.id);
+ const [receipts, pendingRefunds]=await Promise.all([
+  prisma.paymentReceipt.findMany({
+   where:{invoiceId:{in:invoiceIds}},
+   select:{invoiceId:true,patientId:true,providerId:true,amountMinor:true,currency:true}
+  }),
+  prisma.paymentRefund.groupBy({
+   by:['invoiceId'],where:{invoiceId:{in:invoiceIds},status:'PENDING'},
+   _count:{_all:true},
+  }),
+ ]);
  const coveredIds=eligibilities.map(row=>row.coverageId);
  const coverage=await prisma.insuranceCoverage.findMany({where:{id:{in:coveredIds}}});
+ const pendingRefundMap=new Map(pendingRefunds.map(r=>[r.invoiceId,r._count._all]));
  const invoiceMap=new Map(invoices.map(r=>[r.appointmentId,r]));
  const snapshotMap=new Map(snapshots.map(r=>[r.appointmentId,r]));
  const eligibilityMap=new Map();
@@ -55,6 +63,7 @@ const modalities=['CLINIC','HOME_VISIT'];
    invoice,
    snapshot:snapshotMap.get(a.id)??null,
    receipts:receiptMap.get(invoice?.id)??[],
+   pendingRefundCount:pendingRefundMap.get(invoice?.id)??0,
    eligibility,
    coverage:eligibility?covMap.get(eligibility.coverageId)??null:null,
    authorization:eligibility?authMap.get(a.id+':'+eligibility.coverageId)??null:null,

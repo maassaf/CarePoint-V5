@@ -30,7 +30,7 @@ export async function assertScheduledCareFinancialClearance(
     tx.invoice.findUnique({ where: { appointmentId: appointment.id } }),
     tx.pricingSnapshot.findUnique({ where: { appointmentId: appointment.id } }),
   ]);
-  const [receipts, eligibility] = await Promise.all([
+  const [receipts, eligibility, pendingRefundCount] = await Promise.all([
     invoice
       ? tx.paymentReceipt.findMany({
           where: { invoiceId: invoice.id },
@@ -43,6 +43,9 @@ export async function assertScheduledCareFinancialClearance(
           orderBy: [{ checkedAt: "desc" }, { createdAt: "desc" }],
         })
       : Promise.resolve(null),
+    invoice
+      ? tx.paymentRefund.count({ where: { invoiceId: invoice.id, status: "PENDING" } })
+      : Promise.resolve(0),
   ]);
   const [coverage, authorization] = eligibility
     ? await Promise.all([
@@ -59,6 +62,7 @@ export async function assertScheduledCareFinancialClearance(
     snapshot,
     invoice,
     receipts,
+    pendingRefundCount,
     eligibility,
     coverage,
     authorization,

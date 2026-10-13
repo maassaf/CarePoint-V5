@@ -16,7 +16,7 @@ const i={id:'synthetic-invoice',appointmentId:a.id,patientId:a.patientId,
 const r={invoiceId:i.id,patientId:a.patientId,providerId:a.providerId,
  currency:'USD',amountMinor:10000};
 const base={now,appointment:a,snapshot:s,invoice:i,
- receipts:[r],coverage:null,eligibility:null,authorization:null};
+ receipts:[r],pendingRefundCount:0,coverage:null,eligibility:null,authorization:null};
 const cov={id:'uat-coverage',patientId:a.patientId,status:'ACTIVE',
  effectiveFrom:new Date('2026-01-01T00:00:00Z'),
  effectiveUntil:new Date('2027-10-12T00:00:00Z')};
@@ -105,4 +105,24 @@ test('paid home visit: subsequent refund blocks field-service continuation too',
  expectClear(h,'home visit eligible');
  expectBlocked({...h,invoice:{...i,status:'REFUNDED',amountRefundedMinor:10000}},
   'INVOICE_NOT_PAYABLE','home-visit refund');
+});
+
+
+test('pending gateway refund blocks further clinic care before refund settlement',()=>{
+ expectClear(base,'initial paid state');
+ expectBlocked({...base,pendingRefundCount:1},'REFUND_REQUIRES_REVIEW',
+  'gateway may have succeeded while invoice still looks paid');
+});
+test('pending refund blocks insured care, even with valid prior authorization',()=>{
+ expectClear(insured,'initial covered state');
+ expectBlocked({...insured,pendingRefundCount:2},'REFUND_REQUIRES_REVIEW',
+  'pending insurer-related refund review');
+});
+test('missing refund count is a billing evidence error, not implicit clearance',()=>{
+ expectBlocked({...base,pendingRefundCount:undefined},'BILLING_INCONSISTENT',
+  'never authorize with incomplete refund evidence');
+});
+test('negative refund count cannot pass validation',()=>{
+ expectBlocked({...base,pendingRefundCount:-1},'BILLING_INCONSISTENT',
+  'malformed refund evidence');
 });

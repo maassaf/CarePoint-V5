@@ -5,6 +5,7 @@ const samples=readFileSync(process.argv[2],'utf8').trim().split('\n').map(line=>
 const dates=(obj,keys)=>{if(!obj)return null;const result={...obj};for(const key of keys)if(result[key])result[key]=new Date(result[key]);return result;};
 const toEvidence=r=>({
  appointment:r.appointment,snapshot:r.snapshot,invoice:r.invoice,receipts:r.receipts,
+ pendingRefundCount:r.pendingRefundCount??0,
  coverage:dates(r.coverage,['effectiveFrom','effectiveUntil']),
  eligibility:dates(r.eligibility,['expiresAt']),
  authorization:dates(r.authorization,['validUntil']),

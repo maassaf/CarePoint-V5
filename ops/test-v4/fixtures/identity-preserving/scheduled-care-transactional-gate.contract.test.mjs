@@ -6,6 +6,7 @@ const repo=(relative)=>readFileSync(new URL('../../../../'+relative,import.meta.
 const gate=repo('services/api/src/modules/telehealth/scheduled-care-financial-gate.ts');
 const clinical=repo('services/api/src/modules/clinical/clinical.service.ts');
 const field=repo('services/api/src/modules/other-provider-workspace/provider-field-jobs.module.ts');
+const telehealth=repo('services/api/src/modules/telehealth/telehealth.service.ts');
 function method(source,start,end){
  const a=source.indexOf(start),b=source.indexOf(end,a+start.length);
  assert.ok(a>=0&&b>a,'Expected method signature and boundary');
@@ -21,6 +22,18 @@ test('scheduled-care finance gate rejects unsupported emergency and transport mo
  assert.match(gate,/cannot authorize this modality/);
  assert.doesNotMatch(gate,/EMERGENCY_BYPASS|TRANSPORT_BYPASS/);
 });
+test('telemedicine gateway also counts pending refunds before admitting a patient',()=>{
+ assert.match(telehealth,/paymentRefund\.count/);
+ assert.match(telehealth,/status: "PENDING"/);
+ assert.match(telehealth,/pendingRefundCount/);
+});
+
+test('scheduled-care gate checks pending refunds inside the caller transaction',()=>{
+ assert.match(gate,/tx\.paymentRefund\.count/);
+ assert.match(gate,/status: "PENDING"/);
+ assert.match(gate,/pendingRefundCount/);
+});
+
 test('transactional gate reads billing, receipts, eligibility and authorization from the transaction only',()=>{
  for(const name of ['invoice.findUnique','pricingSnapshot.findUnique','paymentReceipt.findMany',
  'insuranceEligibilityCheck.findFirst','insuranceCoverage.findUnique','priorAuthorization.findFirst'])

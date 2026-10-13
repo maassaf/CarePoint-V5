@@ -24,6 +24,13 @@ test('finance UAT auditor only aggregates clinic and home without exposing recor
  assert.match(source,/Object\.entries/);
  assert.doesNotMatch(source,/console\.log\([^)]*(?:email|password|patientId|providerId|policyNumber|secret|accessToken)/i);
 });
+test('impact auditor counts pending refunds before financial clearance',()=>{
+ assert.match(source,/paymentRefund\.groupBy/);
+ assert.match(source,/status:'PENDING'/);
+ assert.match(source,/pendingRefundMap/);
+ assert.match(source,/pendingRefundCount/);
+});
+
 test('audit path remains read-only and never alters active payment or medical records',()=>{
  const mutationPattern=/\.(?:create|createMany|update|updateMany|upsert|delete|deleteMany|executeRaw|queryRawUnsafe)\s*\(/;
  assert.doesNotMatch(source,mutationPattern);

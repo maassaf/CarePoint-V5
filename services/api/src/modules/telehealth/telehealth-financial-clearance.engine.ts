@@ -44,6 +44,8 @@ export type ClearanceEvidence = {
   snapshot: Snapshot | null;
   invoice: Invoice | null;
   receipts: readonly Receipt[];
+  /** Number of unresolved refund requests for this exact invoice. Required fail-closed input. */
+  pendingRefundCount: number;
   coverage: Coverage | null;
   eligibility: Eligibility | null;
   authorization: Authorization | null;
@@ -97,7 +99,10 @@ function decideFinancialClearance(e: ClearanceEvidence, allowedModalities: Reado
     i.balanceDueMinor !== i.patientResponsibilityMinor - i.amountPaidMinor
   ) return deny("BILLING_INCONSISTENT");
   if (i.status === "VOID" || i.status === "REFUNDED") return deny("INVOICE_NOT_PAYABLE");
-  if (i.amountRefundedMinor !== 0) return deny("REFUND_REQUIRES_REVIEW");
+  if (!Number.isSafeInteger(e.pendingRefundCount) || e.pendingRefundCount < 0) return deny("BILLING_INCONSISTENT");
+  // A gateway refund may have succeeded before invoice/ledger settlement.
+  // Never let an otherwise PAID invoice conceal an unresolved refund.
+  if (e.pendingRefundCount > 0 || i.amountRefundedMinor !== 0) return deny("REFUND_REQUIRES_REVIEW");
   if (i.balanceDueMinor !== 0 || i.amountPaidMinor !== i.patientResponsibilityMinor) {
     return deny("PATIENT_PAYMENT_PENDING");
   }

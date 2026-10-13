@@ -212,7 +212,7 @@ export class TelehealthService {
       this.prisma.invoice.findUnique({ where: { appointmentId: appointment.id } }),
       this.prisma.pricingSnapshot.findUnique({ where: { appointmentId: appointment.id } }),
     ]);
-    const [receipts, eligibility] = await Promise.all([
+    const [receipts, eligibility, pendingRefundCount] = await Promise.all([
       invoice ? this.prisma.paymentReceipt.findMany({
         where: { invoiceId: invoice.id },
         select: { invoiceId: true, patientId: true, providerId: true, amountMinor: true, currency: true },
@@ -222,6 +222,9 @@ export class TelehealthService {
             where: { appointmentId: appointment.id },
             orderBy: [{ checkedAt: "desc" }, { createdAt: "desc" }],
           }) : Promise.resolve(null),
+      invoice ? this.prisma.paymentRefund.count({
+        where: { invoiceId: invoice.id, status: "PENDING" },
+      }) : Promise.resolve(0),
     ]);
     const [coverage, authorization] = eligibility
       ? await Promise.all([
@@ -237,7 +240,7 @@ export class TelehealthService {
         id: appointment.id, patientId: appointment.patientId, providerId: appointment.providerId,
         serviceId: appointment.serviceId, modality: appointment.modality, status: appointment.status,
       },
-      invoice, snapshot, receipts, eligibility, coverage, authorization, now: new Date(),
+      invoice, snapshot, receipts, pendingRefundCount, eligibility, coverage, authorization, now: new Date(),
     });
   }
 

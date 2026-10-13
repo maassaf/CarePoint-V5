@@ -401,3 +401,36 @@ checks the real source-level safety boundaries.
 gateway reconciliation after exhausted retries and chargeback/dispute
 flows remain UAT gates; never enable scheduled-care finance on active
 V4 based solely on these offline PASS results.
+
+## Unsettled refund safety on every scheduled-care clearance check
+
+Financial evidence now **requires** a nonnegative \`pendingRefundCount\`;
+absence or malformed count is \`BILLING_INCONSISTENT\`, not permission.
+Any \`PENDING\` refund for the exact invoice returns
+\`REFUND_REQUIRES_REVIEW\` even while the invoice still says \`PAID\`,
+because an external payment service may already have executed the
+refund before serializable local settlement finishes.
+
+The **telemedicine** authorization query and the opt-in **clinic/home**
+transactional query fetch pending refunds directly from their
+corresponding Prisma client/transaction. The aggregate private UAT
+auditor groups pending refund counts by exact invoice; it remains
+read-only. All cases are repeated across positive card/insurer
+scenarios, post-start refunds, missing-evidence negatives, and
+transaction-level mocks. Pending refunds do not automatically trigger
+a provider request, payment reversal, or emergency transport gate.
+
+Observed read-only on 2026-10-13, **working private clone only**:
+CLINIC 114 confirmed (66 CLEARED, 48 PATIENT_PAYMENT_PENDING);
+HOME_VISIT 108 confirmed (71 CLEARED, 37 pending);
+combined 222 confirmed, 137 cleared, 85 pending.
+These figures include two new synthetic clinic fixtures compared to
+the previous 220-row baseline. They are not active V4 counts.
+
+**Recovery gap (P0):** if the external PSP confirms a refund but the
+local settlement exhausts three database attempts, the refund may stay
+PENDING. This financial hold is intentional; operator-mediated PSP
+reconciliation, gateway reference durability, and safe re-drive
+workflow must be fully designed and tested before enabling production
+financial clearance. Do not silently retry an external payment request
+with a different idempotency key or mark it SUCCEEDED without evidence.
