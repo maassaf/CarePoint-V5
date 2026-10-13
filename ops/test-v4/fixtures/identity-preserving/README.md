@@ -173,3 +173,39 @@ The repeatable independent storage check passed 4/4 after that correction,
 without re-issuing the follow-up. The first 957 audit-entry hashes remained
 identical to the reference clone. CI runs only the four offline static
 contracts in \`follow-up-uat.contract.test.mjs\`, never the one-shot runner.
+
+## Synthetic laboratory result lifecycle: private authenticated UAT
+
+The one-shot preparer \`provision-lab-result-uat-fixture.mjs\` creates a
+**new test-only clinician with verified medical-license** and a clinic
+appointment owned by an existing synthetic patient. Its search for a
+non-overlapping future appointment slot prevents PostgreSQL exclusion
+constraint violations. The first fixed-slot attempt was atomically rolled
+back and left no partial user or appointment; the slot-aware retrial passed.
+
+\`lab-result-lifecycle-isolated-uat.mjs\` requires an exact internal URL,
+specific deployment SHA, external test password and explicit one-time
+\`CAREPOINT_UAT_LAB_CONFIRM=PERFORM_SYNTHETIC_LAB_LIFECYCLE_ONLY\`.
+It signs a synthetic laboratory order via MFA-assured doctor API,
+enters an entirely nonclinical result and tests the sequence:
+SIGNED -> ENTERED -> VALIDATED -> RELEASED/FULFILLED.
+Before release, the correct patient sees state only and **no result data**.
+After release, that patient can read the test marker; another patient
+is denied. Premature validation/release, duplicate writes, patient
+authorship and repeated release are rejected. The script does not
+request specimens, contact external providers, issue real prescriptions
+or modify active deployments.
+
+\`verify-lab-result-storage-isolated.cjs\` is **repeatable and read-only**:
+inside the private API image, it verifies AES-256-GCM encrypted persisted
+result, HMAC-SHA256 validation signature, rejection of tampered signed
+order ID, private decryption using the UAT-only key and exact sequence of
+ENTERED / VALIDATED / RELEASED audit events. Never expose encrypted key
+material, TOTP seeds, patient identifiers or tokens in CI evidence.
+
+Observed on 2026-10-13: authenticated lifecycle **20/20 HTTP PASS**;
+persisted decryption, signature, tamper and audit **3/3 PASS**; 1,051
+audit chain entries, zero broken hash links. This lifecycle runs on API
+SHA \`0f97c912040a8a82536c7335afea8a587db2ac0d\`; the latest PR
+adds **offline safety contracts only** to its CI. The one-shot script
+must not be rerun against an already MFA-enrolled test clinician.
