@@ -106,3 +106,40 @@ HTTP assertions after adding verified, clearly synthetic \`medical-license\`
 records to two pilot doctors. Neither the reference clone nor active V4/V3
 was changed. The independent CI workflow runs only offline contracts,
 including checks of this harness and credential types.
+
+## Synthetic signed clinical orders acceptance (UAT)
+
+\`provision-signed-orders-uat-fixture.mjs\` creates a **new synthetic-only**
+doctor \`pilot.doctor.clinical@uat.carepoint.test\` with a verified
+\`medical-license\` and a \`CONFIRMED\` clinic visit assigned to the existing
+synthetic Patient B. It refuses any database name other than
+\`carepoint_v4_uat_20261012\`, requires the private-pilot confirmation and
+never replaces existing patients or clinicians.
+
+\`signed-clinical-orders-isolated-uat.mjs\` is a **one-shot**, explicitly
+confirmed private-network workflow. It enrolls this new test doctor in
+MFA, issues one mock-only prescription and one mock-only laboratory order
+via the actual authenticated APIs, retries each idempotency key, and verifies
+the patient's access and the other patient's denials. All clinical text
+contains \`UAT TEST ONLY\` or \`Synthetic\`. It does **not** prescribe
+medicines for a real patient, collect laboratory specimens, or perform
+real financial transactions. Rerunning the one-shot test after enrollment
+is intentionally unsupported; choose a freshly provisioned synthetic
+actor with a deliberate review if another full MFA test is needed.
+
+\`verify-signed-orders-storage-isolated.cjs\` is a repeatable **read-only**
+check run from the API image's \`/app/services/api\` directory, inside the
+private UAT Docker network and with the distinct isolated API environment.
+It confirms two \`SIGNED\` rows with AES-256-GCM encrypted payloads, verifies
+their HMAC-SHA256 signatures, rejects altered signed encounter metadata,
+checks the synthetic plaintext only after authenticated local decryption
+and confirms the two corresponding audit events. It never prints the
+payload, encryption key, signing secret or test actor identifiers.
+
+Observed on 2026-10-13 with API source SHA \`0f97c912\`: authenticated
+clinical orders **17/17 HTTP PASS**, persisted encryption, signatures,
+tamper rejection and audit **2/2 PASS**. The 2026-10-13 clone retained
+the original 957-record audit prefix unchanged. Only
+\`clinical-orders-uat.contract.test.mjs\` executes inside Forgejo CI;
+the other three scripts require explicit isolated-clone confirmation and
+are not scheduled against active application deployments.
