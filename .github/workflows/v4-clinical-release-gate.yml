@@ -104,7 +104,7 @@ jobs:
     - name: Verify source, disposable boundary and isolation regression
       run: |-
         test "$(git rev-parse HEAD)" = "$CAREPOINT_EXPECTED_SOURCE_SHA"
-        node --test .ci/v4-clinical-policy.test.mjs
+        node --test .ci/v4-clinical-policy.test.mjs .ci/v4-clinical-observation.test.mjs
         node .ci/v4-clinical-runtime.mjs --check
         node .ci/forgejo-pr-gate-contract.mjs
     - name: Use repository npm toolchain
@@ -115,7 +115,12 @@ jobs:
       run: node .ci/verify-npm-lock.mjs
     - name: Install verified dependency graph
       run: npm ci
-    - run: npm run build
+    - name: Build backend and its workspace dependencies
+      run: |
+        npm run build --workspace @carepoint/contracts
+        npm run build --workspace @carepoint/identity
+        npm run build --workspace @carepoint/security
+        npm run build --workspace @carepoint/api
     - name: Run repository regression with legacy gate OFF
       run: CAREPOINT_SCHEDULED_FINANCIAL_GATE_ENABLED=false npm run test
     - run: npm run db:deploy

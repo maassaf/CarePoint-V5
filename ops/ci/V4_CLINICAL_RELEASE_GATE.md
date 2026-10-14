@@ -21,3 +21,7 @@ Reports contain case names, outcome, source SHA and bounded error codes only. Th
 - PostgreSQL clients pinned to16 to match disposable server16.
 - Ruling: recovery claims persisted billing status and record/audit counts, not decrypted clinical readability — matches this bounded recovery scope; if that scope is insufficient, a separate authenticated read/decryption probe is still required.
 - Runtime, backup/restore and artifact: pending actual execution; no functional PASS claimed yet.
+
+- First run1079:17 clinical exercise cases PASS, stopped on the too-strict concurrent refund expectation. API log did not contain P2002. Corrected run1084 still stopped in the concurrent-refund case; it is not accepted. Added bounded per-case HTTP status/known state observations and a unique-constraint boolean to diagnose the exact boundary. No request/response body, URL identifiers, tokens or raw API logs enter the artifact. Sanitizer regression:3 RED ->3 GREEN.
+
+- Build scope ruling: this backend-only lane builds contracts/identity/security/API and still runs the complete root npm test command with the legacy gate OFF. Admin/Flutter are outside this clinical lane and retain their separate release checks. This avoids rebuilding an unused Admin server on every diagnostic run.
