@@ -1,0 +1,188 @@
+name: CarePoint V4 Disposable Clinical Release Gate
+'on':
+  workflow_dispatch: {}
+  push:
+    branches:
+    - ci/v4-clinical-release-gate-20261014
+permissions:
+  contents: read
+concurrency:
+  group: v4-clinical-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  clinical-release-gate:
+    name: Disposable clinical release acceptance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    if: ${{ github.repository == 'netctc/CarePoint-V4' && (github.ref == 'refs/heads/ci/v4-clinical-release-gate-20261014'
+      || github.ref == 'refs/heads/v4/development') }}
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: carepoint_ci
+          POSTGRES_PASSWORD: ci-disposable-only
+          POSTGRES_DB: carepoint_v4_clinical_ci
+        options: --health-cmd="pg_isready -U carepoint_ci -d carepoint_v4_clinical_ci" --health-interval=10s --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7-alpine
+        options: --health-cmd="redis-cli ping" --health-interval=10s --health-timeout=5s --health-retries=5
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://carepoint_ci:ci-disposable-only@postgres:5432/carepoint_v4_clinical_ci?schema=public
+      REDIS_URL: redis://redis:6379/0
+      CAREPOINT_CI_SERVICE_DNS_MODE: service
+      ALLOWED_ORIGINS: http://localhost:3000
+      CAREPOINT_API_URL: http://127.0.0.1:4000/api/v1
+      CAREPOINT_ADMIN_URL: http://localhost:3000
+      TRANSPORT_MODULE_ENABLED: 'true'
+      MFA_KEY_PROVIDER: local
+      MFA_ENVELOPE_KEY_ID: ci-mfa-kek-v1
+      MFA_ENVELOPE_KEY_BASE64: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      TELEHEALTH_PROVIDER: mock
+      TELEHEALTH_KEY_PROVIDER: local
+      TELEHEALTH_ENVELOPE_KEY_ID: ci-telehealth-kek-v1
+      TELEHEALTH_ENVELOPE_KEY_BASE64: AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
+      TELEHEALTH_MOCK_SIGNING_SECRET: carepoint-ci-mock-signing-secret
+      CLINICAL_KEY_PROVIDER: local
+      CLINICAL_ENVELOPE_KEY_ID: ci-clinical-kek-v1
+      CLINICAL_ENVELOPE_KEY_BASE64: AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
+      ORDER_KEY_PROVIDER: local
+      ORDER_ENVELOPE_KEY_ID: ci-orders-kek-v1
+      ORDER_ENVELOPE_KEY_BASE64: AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=
+      ORDER_SIGNING_PROVIDER: local
+      ORDER_SIGNING_KEY_ID: ci-orders-signing-v1
+      ORDER_SIGNING_SECRET_BASE64: AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=
+      DOCUMENT_STORAGE_PROVIDER: local
+      DOCUMENT_STORAGE_LOCAL_ROOT: /tmp/carepoint-documents
+      DOCUMENT_KEY_PROVIDER: local
+      DOCUMENT_ENVELOPE_KEY_ID: ci-documents-kek-v1
+      DOCUMENT_ENVELOPE_KEY_BASE64: BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ=
+      DOCUMENT_SIGNING_PROVIDER: local
+      DOCUMENT_SIGNING_KEY_ID: ci-documents-signing-v1
+      DOCUMENT_SIGNING_SECRET_BASE64: BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU=
+      PAYMENT_GATEWAY_PROVIDER: mock
+      INSURANCE_GATEWAY_PROVIDER: mock
+      CLAIMS_GATEWAY_PROVIDER: mock
+      CLAIMS_MOCK_DENIAL_THRESHOLD_MINOR: 100000
+      MESSAGING_KEY_PROVIDER: local
+      MESSAGING_ENVELOPE_KEY_ID: ci-messaging-kek-v1
+      MESSAGING_ENVELOPE_KEY_BASE64: BgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgY=
+      NOTIFICATION_GATEWAY_PROVIDER: mock
+      APPOINTMENT_NOTIFICATION_WORKER_ENABLED: 'false'
+      APPOINTMENT_NOTIFICATION_POLL_MS: '200'
+      APPOINTMENT_NOTIFICATION_BATCH_SIZE: '100'
+      APPOINTMENT_REMINDER_OFFSETS_MINUTES: '60'
+      SLICE6_DOCTOR_PASSWORD: CarePoint-Doctor#2026
+      SLICE6_PATIENT_PASSWORD: CarePoint-Patient#2026
+      BOOTSTRAP_ADMIN_EMAIL: admin-ci@carepoint.test
+      BOOTSTRAP_ADMIN_PASSWORD: CarePoint-CI-Admin#2026
+      REGISTRATION_OTP_DELIVERY_MODE: display
+      REGISTRATION_OTP_PEPPER: ci-registration-otp-pepper-2026-at-least-32-characters
+      CI: 'true'
+      PORT: '4000'
+      DOCUMENT_SCAN_PROVIDER: mock
+      DICOMWEB_PROVIDER: mock
+      DICOMWEB_BASE_URL: https://pacs.carepoint.test/dicomweb/
+      CAREPOINT_EXPECTED_SOURCE_SHA: ${{ github.sha }}
+      CAREPOINT_RELEASE_SHA: ${{ github.sha }}
+      CAREPOINT_RELEASE_VERSION: 0.9.0-ci-clinical
+      CAREPOINT_SCHEDULED_FINANCIAL_GATE_ENABLED: 'true'
+      CAREPOINT_CLINICAL_CI_CONFIRM: CI_DISPOSABLE_CLINICAL_GATE
+      CAREPOINT_TEST_ENFORCE_PRIVILEGED_MFA: 'true'
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: package-lock.json
+    - name: Verify source, disposable boundary and isolation regression
+      run: |-
+        test "$(git rev-parse HEAD)" = "$CAREPOINT_EXPECTED_SOURCE_SHA"
+        node --test .ci/v4-clinical-policy.test.mjs
+        node .ci/v4-clinical-runtime.mjs --check
+        node .ci/forgejo-pr-gate-contract.mjs
+    - name: Use repository npm toolchain
+      run: |
+        npm install --global npm@10.9.2
+        test "$(npm --version)" = "10.9.2"
+    - name: Phase C2 verify canonical dependency graph
+      run: node .ci/verify-npm-lock.mjs
+    - name: Install verified dependency graph
+      run: npm ci
+    - run: npm run build
+    - name: Run repository regression with legacy gate OFF
+      run: CAREPOINT_SCHEDULED_FINANCIAL_GATE_ENABLED=false npm run test
+    - run: npm run db:deploy
+    - run: npm run db:bootstrap
+    - name: Start isolated API with clinical gate ON
+      run: |-
+        node services/api/dist/main.js > /tmp/v4-clinical-api.private.log 2>&1 &
+        echo $! > /tmp/v4-clinical-api.pid
+        for i in $(seq 1 60); do
+          if curl -fsS http://127.0.0.1:4000/api/v1/health/ready >/dev/null; then exit 0; fi
+          sleep 1
+        done
+        echo 'Disposable API did not become ready'; exit 1
+    - name: Clinical HTTP, MFA, real PostgreSQL concurrency and mock reversal
+      run: node .ci/v4-clinical-runtime.mjs --exercise
+    - name: Restart isolated API
+      run: |-
+        set -euo pipefail
+        pid=$(cat /tmp/v4-clinical-api.pid)
+        kill "$pid"
+        for i in $(seq 1 30); do
+          if ! kill -0 "$pid" 2>/dev/null || [[ "$(ps -o stat= -p "$pid")" == Z* ]]; then break; fi
+          sleep 1
+        done
+        if kill -0 "$pid" 2>/dev/null && [[ "$(ps -o stat= -p "$pid")" != Z* ]]; then echo 'Previous disposable API remains live'; exit 1; fi
+        node services/api/dist/main.js > /tmp/v4-clinical-api.private.log 2>&1 &
+        echo $! > /tmp/v4-clinical-api.pid
+        for i in $(seq 1 60); do
+          if curl -fsS http://127.0.0.1:4000/api/v1/health/ready >/dev/null; then exit 0; fi
+          sleep 1
+        done
+        echo 'Disposable API did not become ready'; exit 1
+    - name: Verify recovery through fresh authentication and persisted state
+      run: node .ci/v4-clinical-runtime.mjs --recover
+    - name: Install PostgreSQL restore client
+      run: |-
+        if ! command -v pg_dump >/dev/null; then
+          if [ "$(id -u)" -eq 0 ]; then apt-get update -qq && apt-get install -y -qq postgresql-client-16;
+          else sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-16; fi
+        fi
+        pg_dump --version
+    - name: Quiesce, snapshot and restore only disposable databases
+      env:
+        PGPASSWORD: ci-disposable-only
+      run: |-
+        set -euo pipefail
+        pid=$(cat /tmp/v4-clinical-api.pid)
+        kill "$pid"
+        for i in $(seq 1 30); do
+          if ! kill -0 "$pid" 2>/dev/null || [[ "$(ps -o stat= -p "$pid")" == Z* ]]; then break; fi
+          sleep 1
+        done
+        if kill -0 "$pid" 2>/dev/null && [[ "$(ps -o stat= -p "$pid")" != Z* ]]; then echo 'Previous disposable API remains live'; exit 1; fi
+        node .ci/v4-clinical-runtime.mjs --check
+        node .ci/v4-clinical-runtime.mjs --snapshot
+        pg_dump -h postgres -U carepoint_ci -d carepoint_v4_clinical_ci -Fc -f /tmp/v4-clinical.private.dump
+        createdb -h postgres -U carepoint_ci carepoint_v4_clinical_ci_restore
+        pg_restore --exit-on-error --no-owner --no-privileges -h postgres -U carepoint_ci -d carepoint_v4_clinical_ci_restore /tmp/v4-clinical.private.dump
+        node .ci/v4-clinical-runtime.mjs --restore
+    - name: Require all clinical gates
+      if: ${{ always() }}
+      run: node .ci/v4-clinical-runtime.mjs --summarize
+    - name: Preserve sanitized clinical evidence
+      if: ${{ always() }}
+      uses: https://code.forgejo.org/forgejo/upload-artifact@16871d9e8cfcf27ff31822cac382bbb5450f1e1e
+      with:
+        name: v4-clinical-gate-${{ github.sha }}
+        path: ci-results/clinical/*.json
+        if-no-files-found: error
+        retention-days: 14
