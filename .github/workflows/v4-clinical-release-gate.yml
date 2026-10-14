@@ -152,11 +152,11 @@ jobs:
       run: node .ci/v4-clinical-runtime.mjs --recover
     - name: Install PostgreSQL restore client
       run: |-
-        if ! command -v pg_dump >/dev/null; then
+        if ! /usr/lib/postgresql/16/bin/pg_dump --version >/dev/null 2>&1; then
           if [ "$(id -u)" -eq 0 ]; then apt-get update -qq && apt-get install -y -qq postgresql-client-16;
           else sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-16; fi
         fi
-        pg_dump --version
+        /usr/lib/postgresql/16/bin/pg_dump --version
     - name: Quiesce, snapshot and restore only disposable databases
       env:
         PGPASSWORD: ci-disposable-only
@@ -171,9 +171,9 @@ jobs:
         if kill -0 "$pid" 2>/dev/null && [[ "$(ps -o stat= -p "$pid")" != Z* ]]; then echo 'Previous disposable API remains live'; exit 1; fi
         node .ci/v4-clinical-runtime.mjs --check
         node .ci/v4-clinical-runtime.mjs --snapshot
-        pg_dump -h postgres -U carepoint_ci -d carepoint_v4_clinical_ci -Fc -f /tmp/v4-clinical.private.dump
-        createdb -h postgres -U carepoint_ci carepoint_v4_clinical_ci_restore
-        pg_restore --exit-on-error --no-owner --no-privileges -h postgres -U carepoint_ci -d carepoint_v4_clinical_ci_restore /tmp/v4-clinical.private.dump
+        /usr/lib/postgresql/16/bin/pg_dump -h postgres -U carepoint_ci -d carepoint_v4_clinical_ci -Fc -f /tmp/v4-clinical.private.dump
+        /usr/lib/postgresql/16/bin/createdb -h postgres -U carepoint_ci carepoint_v4_clinical_ci_restore
+        /usr/lib/postgresql/16/bin/pg_restore --exit-on-error --no-owner --no-privileges -h postgres -U carepoint_ci -d carepoint_v4_clinical_ci_restore /tmp/v4-clinical.private.dump
         node .ci/v4-clinical-runtime.mjs --restore
     - name: Require all clinical gates
       if: ${{ always() }}

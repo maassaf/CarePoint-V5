@@ -17,4 +17,7 @@ Reports contain case names, outcome, source SHA and bounded error codes only. Th
 - Baseline: existing isolation/parser19/19 PASS on clean289a5d86.
 - New boundary regression: red16 rejection assertions failed with empty policy; green17/17 PASS after implementation.
 - Workflow YAML and all shell blocks parse correctly.
-- Runtime, backup/restore, artifact and whole-branch review: pending actual execution; no functional PASS claimed yet.
+- Whole-branch independent review: one Important test-contract finding fixed. Actual refund response predicate RED rejected a valid pending duplicate; GREEN accepts PENDING/SUCCEEDED while retaining final settled retry, exact identity, one-row and refunded-invoice requirements. HTTP500/FAILED/UNKNOWN remain rejected.
+- PostgreSQL clients pinned to16 to match disposable server16.
+- Ruling: recovery claims persisted billing status and record/audit counts, not decrypted clinical readability — matches this bounded recovery scope; if that scope is insufficient, a separate authenticated read/decryption probe is still required.
+- Runtime, backup/restore and artifact: pending actual execution; no functional PASS claimed yet.
