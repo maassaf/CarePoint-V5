@@ -1,0 +1,374 @@
+name: CarePoint V4 Remaining Integration Completion
+'on':
+  workflow_dispatch: {}
+  push:
+    branches:
+    - ci/v4-remaining-integration-20261014
+permissions:
+  contents: read
+concurrency:
+  group: v4-remaining-integration-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  remaining-integrations:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: carepoint_ci
+          POSTGRES_PASSWORD: ci-disposable-only
+          POSTGRES_DB: carepoint_v4_integration_remaining
+        options: --health-cmd="pg_isready -U carepoint_ci -d carepoint_v4_integration_remaining" --health-interval=10s --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7-alpine
+        options: --health-cmd="redis-cli ping" --health-interval=10s --health-timeout=5s --health-retries=5
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://carepoint_ci:ci-disposable-only@postgres:5432/carepoint_v4_integration_remaining?schema=public
+      REDIS_URL: redis://redis:6379/0
+      CAREPOINT_CI_SERVICE_DNS_MODE: service
+      ALLOWED_ORIGINS: http://localhost:3000
+      CAREPOINT_API_URL: http://127.0.0.1:4000/api/v1
+      CAREPOINT_ADMIN_URL: http://localhost:3000
+      TRANSPORT_MODULE_ENABLED: 'true'
+      MFA_KEY_PROVIDER: local
+      MFA_ENVELOPE_KEY_ID: ci-mfa-kek-v1
+      MFA_ENVELOPE_KEY_BASE64: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      TELEHEALTH_PROVIDER: mock
+      TELEHEALTH_KEY_PROVIDER: local
+      TELEHEALTH_ENVELOPE_KEY_ID: ci-telehealth-kek-v1
+      TELEHEALTH_ENVELOPE_KEY_BASE64: AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
+      TELEHEALTH_MOCK_SIGNING_SECRET: carepoint-ci-mock-signing-secret
+      CLINICAL_KEY_PROVIDER: local
+      CLINICAL_ENVELOPE_KEY_ID: ci-clinical-kek-v1
+      CLINICAL_ENVELOPE_KEY_BASE64: AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
+      ORDER_KEY_PROVIDER: local
+      ORDER_ENVELOPE_KEY_ID: ci-orders-kek-v1
+      ORDER_ENVELOPE_KEY_BASE64: AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=
+      ORDER_SIGNING_PROVIDER: local
+      ORDER_SIGNING_KEY_ID: ci-orders-signing-v1
+      ORDER_SIGNING_SECRET_BASE64: AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=
+      DOCUMENT_STORAGE_PROVIDER: local
+      DOCUMENT_STORAGE_LOCAL_ROOT: /tmp/carepoint-documents
+      DOCUMENT_KEY_PROVIDER: local
+      DOCUMENT_ENVELOPE_KEY_ID: ci-documents-kek-v1
+      DOCUMENT_ENVELOPE_KEY_BASE64: BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ=
+      DOCUMENT_SIGNING_PROVIDER: local
+      DOCUMENT_SIGNING_KEY_ID: ci-documents-signing-v1
+      DOCUMENT_SIGNING_SECRET_BASE64: BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU=
+      PAYMENT_GATEWAY_PROVIDER: mock
+      INSURANCE_GATEWAY_PROVIDER: mock
+      CLAIMS_GATEWAY_PROVIDER: mock
+      CLAIMS_MOCK_DENIAL_THRESHOLD_MINOR: 100000
+      MESSAGING_KEY_PROVIDER: local
+      MESSAGING_ENVELOPE_KEY_ID: ci-messaging-kek-v1
+      MESSAGING_ENVELOPE_KEY_BASE64: BgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgY=
+      NOTIFICATION_GATEWAY_PROVIDER: mock
+      APPOINTMENT_NOTIFICATION_WORKER_ENABLED: 'true'
+      APPOINTMENT_NOTIFICATION_POLL_MS: '200'
+      APPOINTMENT_NOTIFICATION_BATCH_SIZE: '100'
+      APPOINTMENT_REMINDER_OFFSETS_MINUTES: '60'
+      SLICE6_DOCTOR_PASSWORD: CarePoint-Doctor#2026
+      SLICE6_PATIENT_PASSWORD: CarePoint-Patient#2026
+      BOOTSTRAP_ADMIN_EMAIL: admin-ci@carepoint.test
+      BOOTSTRAP_ADMIN_PASSWORD: CarePoint-CI-Admin#2026
+      REGISTRATION_OTP_DELIVERY_MODE: display
+      REGISTRATION_OTP_PEPPER: ci-registration-otp-pepper-2026-at-least-32-characters
+      SMART_ISSUER_URL: http://127.0.0.1:4000/api/v1
+      SMART_FHIR_BASE_URL: http://127.0.0.1:4000/api/v1/fhir/R4
+      SMART_PUBLIC_CLIENTS_JSON: '[{"clientId":"slice106-public-client","name":"Slice 10.6 SMART Test App","redirectUris":["https://smart-app.carepoint.test/callback"],"allowedScopes":["launch/patient","patient/Patient.r","patient/Appointment.rs"]},{"clientId":"slice107-browser-client","name":"Slice
+        10.7 SMART Browser Test App","redirectUris":["https://smart-browser.carepoint.test/callback"],"allowedScopes":["launch/patient","openid","fhirUser","patient/Patient.r","patient/Appointment.rs"]},{"clientId":"slice108-offline-client","name":"Slice
+        10.8 SMART Offline Test App","redirectUris":["https://smart-offline.carepoint.test/callback"],"allowedScopes":["launch/patient","openid","fhirUser","offline_access","patient/Patient.r","patient/Appointment.rs"]}]'
+      BULK_EXPORT_STORAGE_PROVIDER: local
+      BULK_EXPORT_STORAGE_LOCAL_ROOT: /tmp/carepoint-bulk-export
+      BULK_EXPORT_WORKER_POLL_MS: 500
+      BULK_EXPORT_WORKER_LEASE_SECONDS: 30
+      BULK_EXPORT_WORKER_BATCH_SIZE: 10
+      BULK_EXPORT_MAX_ATTEMPTS: 3
+      BULK_EXPORT_RETRY_BASE_SECONDS: 1
+      BULK_EXPORT_CLEANUP_INTERVAL_SECONDS: 5
+      BULK_EXPORT_CLEANUP_BATCH_SIZE: 25
+      BULK_EXPORT_REDIS_COMPAT_WRITE: 'true'
+      CI: 'true'
+      PORT: '4000'
+      DOCUMENT_SCAN_PROVIDER: mock
+      DICOMWEB_PROVIDER: mock
+      DICOMWEB_BASE_URL: https://pacs.carepoint.test/dicomweb/
+      CAREPOINT_V4_INTEGRATION_CONFIRM: CI_DISPOSABLE_REMAINING_22
+      CAREPOINT_EXPECTED_SOURCE_SHA: ${{ github.sha }}
+      CAREPOINT_RELEASE_SHA: ${{ github.sha }}
+      CAREPOINT_RELEASE_VERSION: 0.9.0-ci-integration
+      CAREPOINT_SCHEDULED_FINANCIAL_GATE_ENABLED: 'false'
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: package-lock.json
+    - name: Verify exact source and fail-closed CI integration guard
+      run: |
+        test "$(git rev-parse HEAD)" = "$CAREPOINT_EXPECTED_SOURCE_SHA"
+        node --test .ci/v4-remaining-integration.test.mjs
+        node .ci/v4-remaining-integration.mjs --check
+        node .ci/forgejo-pr-gate-contract.mjs
+        node .ci/v4-integration-matrix-contract.mjs
+    - name: Use repository npm toolchain
+      run: |
+        npm install --global npm@10.9.2
+        test "$(npm --version)" = "10.9.2"
+    - name: Phase C2 verify canonical dependency graph
+      run: node .ci/verify-npm-lock.mjs
+    - name: Install verified dependency graph
+      run: npm ci
+    - run: npm run build
+    - name: Phase C1 production KMS preflight acceptance
+      run: npm --workspace @carepoint/api run c1:kms-preflight
+    - run: npm run test
+    - run: npm run db:deploy
+    - run: npm run db:bootstrap
+    - name: Configure Slice 10.9+ SMART backend test clients
+      run: |
+        node <<'NODE'
+        const { generateKeyPairSync } = require('node:crypto');
+        const fs = require('node:fs');
+        const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048, publicExponent: 0x10001 });
+        const publicJwk = publicKey.export({ format: 'jwk' });
+        publicJwk.kid = 'slice109-backend-key';
+        publicJwk.alg = 'RS384';
+        publicJwk.use = 'sig';
+        publicJwk.key_ops = ['verify'];
+        const privatePem = privateKey.export({ format: 'pem', type: 'pkcs8' }).toString();
+        const legacySystemScopes = ['system/Patient.rs', 'system/Appointment.rs'];
+        const clinicalSystemScopes = [
+          ...legacySystemScopes,
+          'system/Encounter.rs',
+          'system/Observation.rs',
+          'system/MedicationRequest.rs',
+          'system/ServiceRequest.rs',
+          'system/DiagnosticReport.rs',
+        ];
+        const clients = [
+          {
+            clientId: 'slice109-backend-client',
+            name: 'Slice 10.9 SMART Backend Test Client',
+            allowedScopes: legacySystemScopes,
+            jwks: { keys: [publicJwk] },
+          },
+          {
+            clientId: 'slice1010-other-client',
+            name: 'Slice 10.10 Isolation Test Client',
+            allowedScopes: legacySystemScopes,
+            jwks: { keys: [publicJwk] },
+          },
+          {
+            clientId: 'slice1012-clinical-client',
+            name: 'Slice 10.12 Clinical Bulk Export Test Client',
+            allowedScopes: clinicalSystemScopes,
+            jwks: { keys: [publicJwk] },
+          },
+          {
+            clientId: 'slice1013-durable-client',
+            name: 'Slice 10.13 Durable Bulk Export Test Client',
+            allowedScopes: legacySystemScopes,
+            jwks: { keys: [publicJwk] },
+          },
+        ];
+        fs.appendFileSync(process.env.GITHUB_ENV, `SMART_BACKEND_PRIVATE_KEY_B64=${Buffer.from(privatePem).toString('base64')}\n`);
+        fs.appendFileSync(process.env.GITHUB_ENV, `SMART_BACKEND_CLIENTS_JSON=${JSON.stringify(clients)}\n`);
+        NODE
+    - name: Start API
+      run: |
+        node services/api/dist/main.js > /tmp/carepoint-api.log 2>&1 &
+        echo $! > /tmp/carepoint-api.pid
+        for i in $(seq 1 30); do
+          if curl -fsS http://127.0.0.1:4000/api/v1/health > /dev/null; then exit 0; fi
+          sleep 1
+        done
+        cat /tmp/carepoint-api.log
+        exit 1
+    - name: IAM persistence smoke test
+      run: |
+        node <<'NODE'
+        const base = 'http://127.0.0.1:4000/api/v1';
+        async function json(path, init = {}) {
+          const response = await fetch(base + path, { ...init, headers: { 'content-type': 'application/json', ...(init.headers || {}) } });
+          const body = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(`${init.method || 'GET'} ${path} -> ${response.status} ${JSON.stringify(body)}`);
+          return body;
+        }
+        const health = await json('/health');
+        if (health.status !== 'ok') throw new Error('health probe failed');
+        const otp = await json('/iam/register/otp/start', {
+          method: 'POST',
+          body: JSON.stringify({ kind: 'PATIENT', firstName: 'CI', lastName: 'Patient', phone: '+966555000001' }),
+        });
+        if (!otp.challengeId || !otp.testOtp || otp.deliveryMode !== 'display') throw new Error('test registration OTP was not issued');
+        const verified = await json('/iam/register/otp/verify', {
+          method: 'POST',
+          body: JSON.stringify({ challengeId: otp.challengeId, code: otp.testOtp }),
+        });
+        if (!verified.registrationToken) throw new Error('registration OTP verification did not return a completion token');
+        const registered = await json('/iam/register/patient', {
+          method: 'POST',
+          body: JSON.stringify({
+            challengeId: otp.challengeId,
+            registrationToken: verified.registrationToken,
+            email: 'patient-ci@carepoint.test',
+            username: 'patient-ci',
+            password: 'CarePoint-Patient#2026',
+            dateOfBirth: '1990-01-15',
+            sex: 'PREFER_NOT_TO_SAY',
+          }),
+        });
+        if (!registered.accessToken) throw new Error('registration did not return an access token');
+        const login = await json('/iam/login', { method: 'POST', body: JSON.stringify({ email: 'patient-ci@carepoint.test', password: 'CarePoint-Patient#2026' }) });
+        if (!login.accessToken) throw new Error('login did not return an access token');
+        const me = await json('/iam/accounts/me', { headers: { authorization: `Bearer ${login.accessToken}` } });
+        if (me.email !== 'patient-ci@carepoint.test') throw new Error('authenticated account mismatch');
+        const denied = await fetch(base + '/iam/accounts/me');
+        if (denied.status !== 401) throw new Error(`expected 401 without bearer token, got ${denied.status}`);
+        NODE
+    - name: R6 privileged MFA production-policy acceptance
+      run: |
+        set -e
+        PORT=4001 CAREPOINT_TEST_ENFORCE_PRIVILEGED_MFA=true node services/api/dist/main.js > /tmp/carepoint-api-mfa-policy.log 2>&1 &
+        MFA_PID=$!
+        trap 'kill $MFA_PID 2>/dev/null || true' EXIT
+        for i in $(seq 1 30); do
+          if curl -fsS http://127.0.0.1:4001/api/v1/health > /dev/null; then break; fi
+          if ! kill -0 "$MFA_PID" 2>/dev/null; then
+            cat /tmp/carepoint-api-mfa-policy.log
+            exit 1
+          fi
+          sleep 1
+        done
+        curl -fsS http://127.0.0.1:4001/api/v1/health > /dev/null || { cat /tmp/carepoint-api-mfa-policy.log; exit 1; }
+        CAREPOINT_MFA_POLICY_URL=http://127.0.0.1:4001/api/v1 node services/api/scripts/r6-privileged-mfa-policy-smoke.mjs || { cat /tmp/carepoint-api-mfa-policy.log; exit 1; }
+    - name: Release 1 booking/status reminder orchestration acceptance
+      run: node services/api/scripts/release1-appointment-reminders-smoke.mjs
+    - name: Release 1 discovery scheduling and visit-context acceptance
+      run: node services/api/scripts/release1-scheduling-context-smoke.mjs
+    - name: Start Admin Web
+      run: |
+        npm --workspace @carepoint/admin run start > /tmp/carepoint-admin.log 2>&1 &
+        echo $! > /tmp/carepoint-admin.pid
+        for i in $(seq 1 30); do
+          if curl -fsS http://127.0.0.1:3000/login > /dev/null; then exit 0; fi
+          sleep 1
+        done
+        cat /tmp/carepoint-admin.log
+        exit 1
+    - name: Phase B1-B5 Admin acceptance
+      run: node services/api/scripts/admin-b1-smoke.mjs
+    - name: Phase B6 Admin revenue cycle and finance acceptance
+      run: node services/api/scripts/admin-b6-smoke.mjs
+    - name: Phase B7 Admin security and audit acceptance
+      run: node services/api/scripts/admin-b7-smoke.mjs
+    - name: Phase B8 Admin telehealth and care delivery acceptance
+      run: node services/api/scripts/admin-b8-smoke.mjs
+    - name: Phase B9 Admin analytics and operational intelligence acceptance
+      run: node services/api/scripts/admin-b9-smoke.mjs
+    - name: Other Provider O1 access foundation acceptance
+      run: node services/api/scripts/other-provider-o1-smoke.mjs
+    - name: Other Provider O2 capability enforcement acceptance
+      run: node services/api/scripts/other-provider-o2-smoke.mjs
+    - name: Slice 2 scheduling and concurrency smoke test
+      run: node services/api/scripts/slice2-smoke.mjs
+    - name: Slice 3 secure telemedicine smoke test
+      run: node services/api/scripts/slice3-smoke.mjs
+    - name: Slice 3.1 encrypted clinical record smoke test
+      run: node services/api/scripts/slice31-smoke.mjs
+    - name: Slice 4 clinical orders and laboratory smoke test
+      run: node services/api/scripts/slice4-smoke.mjs
+    - name: Slice 5 encrypted clinical documents smoke test
+      run: node services/api/scripts/slice5-smoke.mjs
+    - name: Slice 6 payments insurance and financial operations smoke test
+      run: node services/api/scripts/slice6-smoke.mjs
+    - name: Slice 6.2 claims EOB and revenue cycle smoke test
+      run: node services/api/scripts/slice62-smoke.mjs
+    - name: Slice 7 secure messaging notifications and care coordination smoke test
+      run: node services/api/scripts/slice7-smoke.mjs
+    - name: Slice 8 medical transport and emergency dispatch smoke test
+      run: node services/api/scripts/slice8-smoke.mjs
+    - name: Slice 9 production security resilience and observability smoke test
+      run: node services/api/scripts/slice9-smoke.mjs
+    - name: R6 adversarial authorization and PHI-leakage acceptance
+      run: node services/api/scripts/r6-adversarial-authorization-smoke.mjs
+    - name: R9 provider current-credential enforcement acceptance
+      run: node services/api/scripts/r9-provider-credential-validity-live-smoke.mjs
+    - name: Baseline integration prerequisites completed
+      id: baseline
+      run: test "$(git rev-parse HEAD)" = "$CAREPOINT_EXPECTED_SOURCE_SHA"
+    - name: Run nine remaining application integrations
+      if: ${{ always() && steps.baseline.outcome == 'success' }}
+      continue-on-error: true
+      run: node .ci/v4-remaining-integration.mjs --application
+    - name: Restart disposable API for structured DICOM references
+      id: fhir_api
+      if: ${{ always() && steps.baseline.outcome == 'success' }}
+      run: |
+        set -euo pipefail
+        pid=$(cat /tmp/carepoint-api.pid)
+        kill "$pid"
+        for i in $(seq 1 30); do
+          if ! kill -0 "$pid" 2>/dev/null; then break; fi
+          sleep 1
+        done
+        if kill -0 "$pid" 2>/dev/null; then echo 'Previous test API did not exit'; exit 1; fi
+        DICOMWEB_PROVIDER=dicomweb node services/api/dist/main.js > /tmp/carepoint-api-dicomweb.log 2>&1 &
+        echo $! > /tmp/carepoint-api.pid
+        for i in $(seq 1 60); do
+          if curl -fsS http://127.0.0.1:4000/api/v1/health/ready >/dev/null; then exit 0; fi
+          sleep 1
+        done
+        exit 1
+    - name: Run twelve remaining FHIR integrations without rewriting test assertions
+      if: ${{ always() && steps.fhir_api.outcome == 'success' }}
+      continue-on-error: true
+      env:
+        DICOMWEB_PROVIDER: dicomweb
+      run: node .ci/v4-remaining-integration.mjs --fhir
+    - name: Restore mock-only API profile for final retention test
+      id: retention_api
+      if: ${{ always() && steps.baseline.outcome == 'success' }}
+      run: |
+        set -euo pipefail
+        pid=$(cat /tmp/carepoint-api.pid)
+        kill "$pid"
+        for i in $(seq 1 30); do
+          if ! kill -0 "$pid" 2>/dev/null; then break; fi
+          sleep 1
+        done
+        if kill -0 "$pid" 2>/dev/null; then echo 'Previous test API did not exit'; exit 1; fi
+        DICOMWEB_PROVIDER=mock node services/api/dist/main.js > /tmp/carepoint-api-mock.log 2>&1 &
+        echo $! > /tmp/carepoint-api.pid
+        for i in $(seq 1 60); do
+          if curl -fsS http://127.0.0.1:4000/api/v1/health/ready >/dev/null; then exit 0; fi
+          sleep 1
+        done
+        exit 1
+    - name: Run remaining data-retention integration last in disposable database
+      if: ${{ always() && steps.retention_api.outcome == 'success' }}
+      continue-on-error: true
+      run: node .ci/v4-remaining-integration.mjs --retention
+    - name: Require complete source-pinned 22 of 22 integration report
+      if: ${{ always() }}
+      run: node .ci/v4-remaining-integration.mjs --summarize
+    - name: Preserve sanitized per-script integration results
+      if: ${{ always() }}
+      uses: https://code.forgejo.org/forgejo/upload-artifact@16871d9e8cfcf27ff31822cac382bbb5450f1e1e
+      with:
+        name: v4-remaining-integration-${{ github.sha }}
+        path: ci-results/remaining/*.json
+        if-no-files-found: error
+        retention-days: 14
+    name: Disposable database integration completion
+    timeout-minutes: 90
+    if: ${{ github.repository == 'netctc/CarePoint-V4' && (github.ref == 'refs/heads/ci/v4-remaining-integration-20261014'
+      || github.ref == 'refs/heads/v4/development') }}
