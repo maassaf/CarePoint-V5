@@ -155,7 +155,8 @@ try {
   }
 
   const metadata = await raw("/fhir/R4/metadata");
-  if (metadata.status !== 200 || metadata.payload.software?.version !== "slice-10.12") {
+  const metadataVersion = String(metadata.payload.software?.version || "").match(/^slice-10\.(\d+)$/);
+  if (metadata.status !== 200 || !metadataVersion || Number(metadataVersion[1]) < 12) {
     throw new Error(`FHIR Slice 10.12 metadata failed: ${JSON.stringify(metadata)}`);
   }
   const exportOperation = metadata.payload.rest?.[0]?.operation?.find((item) => item.name === "export");

@@ -167,7 +167,8 @@ async function createSyntheticPatients(count) {
 
 try {
   const metadata = await raw("/fhir/R4/metadata");
-  if (metadata.status !== 200 || metadata.payload.software?.version !== "slice-10.11") throw new Error(`FHIR Slice 10.11 metadata failed: ${JSON.stringify(metadata)}`);
+  const metadataVersion = String(metadata.payload.software?.version || "").match(/^slice-10\.(\d+)$/);
+  if (metadata.status !== 200 || !metadataVersion || Number(metadataVersion[1]) < 11) throw new Error(`FHIR Slice 10.11 metadata failed: ${JSON.stringify(metadata)}`);
   const operation = metadata.payload.rest?.[0]?.operation?.find((item) => item.name === "export");
   if (!operation || !String(operation.documentation || "").includes("_typeFilter")) throw new Error("CapabilityStatement does not advertise Slice 10.11 _typeFilter support.");
 

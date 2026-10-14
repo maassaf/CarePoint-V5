@@ -6,7 +6,7 @@ import {resolve,join} from 'node:path';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const groups={
- application:['admin-b2','admin-b3','admin-b4','admin-b5','doctor-d1','doctor-d2','patient-p1','release1-web05-clinical-workspace','slice51'],
+ application:['admin-b2','admin-b3','admin-b4','admin-b5','doctor-d1','doctor-d2','patient-p1','slice51','release1-web05-clinical-workspace'],
  fhir:['slice10','slice103','slice104','slice105','slice106','slice107','slice108','slice109','slice1010','slice1011','slice1012','slice1013'],
  retention:['release1-data-governance-lifecycle'],
 };

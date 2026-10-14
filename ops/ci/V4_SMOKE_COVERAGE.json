@@ -758,7 +758,7 @@
     },
     {
       "file": "slice1011-smoke.mjs",
-      "sha256": "8e727e58652e77d9477e363ddc8a46f671aecc8ee40ebb592e4f98c2f0d24b35",
+      "sha256": "cd61e58538e1ff0f87a240fadc0bf8c168e2527ce11c3760cfd66baa505778ad",
       "status": "INTEGRATION_PENDING",
       "prerequisites": [
         "credentials-or-environment",
@@ -768,7 +768,7 @@
     },
     {
       "file": "slice1012-smoke.mjs",
-      "sha256": "dcbd397862a8d99a9f6a4a0c980af7c20ac2d7f6368383e00ec75ca27b8103f7",
+      "sha256": "463622781a5b83fd7f46589ed675350b9145516f8573dd93a659cd0eabe0fe85",
       "status": "INTEGRATION_PENDING",
       "prerequisites": [
         "credentials-or-environment",
