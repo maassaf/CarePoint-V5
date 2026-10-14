@@ -104,7 +104,7 @@ jobs:
     - name: Verify source, disposable boundary and isolation regression
       run: |-
         test "$(git rev-parse HEAD)" = "$CAREPOINT_EXPECTED_SOURCE_SHA"
-        node --test .ci/v4-clinical-policy.test.mjs .ci/v4-clinical-observation.test.mjs
+        node --test .ci/v4-clinical-policy.test.mjs .ci/v4-clinical-observation.test.mjs .ci/v4-refund-claim-race.test.mjs
         node .ci/v4-clinical-runtime.mjs --check
         node .ci/forgejo-pr-gate-contract.mjs
     - name: Use repository npm toolchain

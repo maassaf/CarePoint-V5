@@ -134,18 +134,28 @@ export class BillingService {
     const reason = input.reason?.trim();
     if (reason && reason.length > 500) throw new BadRequestException("reason cannot exceed 500 characters.");
 
-    const refund = await this.prisma.paymentRefund.create({
-      data: {
-        invoiceId: intent.invoiceId,
-        paymentIntentId: intent.id,
-        providerId: intent.providerId,
-        amountMinor: input.amountMinor,
-        currency: intent.currency,
-        ...(reason ? { reason } : {}),
-        idempotencyKey,
-        status: "PENDING",
-      },
-    });
+    let refund;
+    try {
+      refund = await this.prisma.paymentRefund.create({
+        data: {
+          invoiceId: intent.invoiceId,
+          paymentIntentId: intent.id,
+          providerId: intent.providerId,
+          amountMinor: input.amountMinor,
+          currency: intent.currency,
+          ...(reason ? { reason } : {}),
+          idempotencyKey,
+          status: "PENDING",
+        },
+      });
+    } catch (error) {
+      // A simultaneous retry can lose the unique-key claim before PSP work.
+      if (!this.isPrismaError(error, "P2002")) throw error;
+      const concurrent = await this.prisma.paymentRefund.findUnique({ where: { idempotencyKey } });
+      if (!concurrent) throw error;
+      if (concurrent.paymentIntentId !== intent.id) throw new ConflictException("idempotencyKey is already in use.");
+      return concurrent;
+    }
     const gateway = await this.payments.refund({
       idempotencyKey,
       paymentReference: intent.gatewayIntentRef,

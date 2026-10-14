@@ -2,7 +2,7 @@
 
 Bounded design approved by the user's continue instruction on 2026-10-14. Base development: 289a5d86283a6e67b59cda75d76eb9c15ecee57c.
 
-The new independent CI workflow creates fresh PostgreSQL/Redis services, with no published ports, no live clone and no imported application credentials. The previous one-shot private HTTP runner remains untouched and is not invoked. No production code, historical workflows, application deployments or release branch is changed by this test harness.
+The new independent CI workflow creates fresh PostgreSQL/Redis services, with no published ports, no live clone and no imported application credentials. The previous one-shot private HTTP runner remains untouched and is not invoked. Historical workflows, application deployments and release branches remain unchanged. Runtime evidence exposed a concurrent refund claim error; the branch now also includes the narrow production correction documented below.
 
 The guard requires the exact repository, reviewed CI/development refs, full source identity, literal disposable database/Redis/API endpoints, all mock external providers and explicit confirmation. The scheduled financial gate and enforced privileged MFA are enabled only inside this job. Historical repository regression runs with its legacy gate OFF; the dedicated clinical tests run with it ON.
 
@@ -25,3 +25,9 @@ Reports contain case names, outcome, source SHA and bounded error codes only. Th
 - First run1079:17 clinical exercise cases PASS, stopped on the too-strict concurrent refund expectation. API log did not contain P2002. Corrected run1084 still stopped in the concurrent-refund case; it is not accepted. Added bounded per-case HTTP status/known state observations and a unique-constraint boolean to diagnose the exact boundary. No request/response body, URL identifiers, tokens or raw API logs enter the artifact. Sanitizer regression:3 RED ->3 GREEN.
 
 - Build scope ruling: this backend-only lane builds contracts/identity/security/API and still runs the complete root npm test command with the legacy gate OFF. Admin/Flutter are outside this clinical lane and retain their separate release checks. This avoids rebuilding an unused Admin server on every diagnostic run.
+
+## Refund claim race correction
+
+The diagnostic run on2d230088 recorded one concurrent refund HTTP500 and one201SUCCEEDED. The actual refundPayment method's unique-key race was then reproduced deterministically: two creators both miss the initial lookup; the losing create raises P2002 before the PSP call. Five method-level boundary tests initially had2 failures/3 passes. The fix catches only P2002 at that create, reloads the winning key, validates the same payment intent, and returns that existing row. A different intent stays409; a missing winner or unrelated database error is rethrown. The winning call alone continues to PSP and settlement. No payment/refund amounts, permissions, settlement rules or financial-gate rollout flags changed.
+
+After the fix, five race tests plus20 policy/sanitizer tests and five existing settlement contracts passed30/30. Full repository regression, live PostgreSQL HTTP concurrency and all recovery/restore outcomes remain pending a new exact-SHA CI run.
