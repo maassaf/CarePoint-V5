@@ -8,7 +8,8 @@ import {compositePhases} from './v4-composite-results.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const groups={
  admin:['admin-b2','admin-b3','admin-b4','admin-b5'],
- application:['doctor-d1','doctor-d2','patient-p1','slice51','release1-web05-clinical-workspace'],
+ documents:['slice51','release1-web05-clinical-workspace'],
+ application:['doctor-d1','doctor-d2','patient-p1'],
  fhir:['slice10','slice103','slice104','slice105','slice106','slice107','slice108','slice109','slice1010','slice1011','slice1012','slice1013'],
  retention:['release1-data-governance-lifecycle'],
 };
@@ -66,7 +67,7 @@ try{
  profile(process.env);
  if(arg==='--check')console.log('Remaining integration isolation PASS');
  else{
-  check(['--admin','--application','--fhir','--retention','--summarize'].includes(arg),'Use --check, --admin, --application, --fhir, --retention or --summarize');
+  check(['--admin','--documents','--application','--fhir','--retention','--summarize'].includes(arg),'Use --check, --admin, --documents, --application, --fhir, --retention or --summarize');
   const head=spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'});
   check(head.status===0&&head.stdout.trim()===process.env.CAREPOINT_EXPECTED_SOURCE_SHA,'Checkout provenance mismatch');
   check(spawnSync('git',['diff','--quiet','HEAD','--','services/api/scripts','.ci','.github/workflows','ops/ci','package-lock.json'],{cwd:root}).status===0,'Tracked validation source changed during job');

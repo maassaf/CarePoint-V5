@@ -286,10 +286,8 @@ jobs:
       run: node services/api/scripts/slice31-smoke.mjs
     - name: Slice 4 clinical orders and laboratory smoke test
       run: node services/api/scripts/slice4-smoke.mjs
-    - name: Clinical document fixtures without retention cleanup
-      run: |
-        node services/api/scripts/slice51-smoke.mjs
-        node services/api/scripts/release1-web05-clinical-workspace-smoke.mjs
+    - name: Record clinical document cases once without retention cleanup
+      run: node .ci/v4-remaining-integration.mjs --documents
     - name: Slice 6 payments insurance and financial operations smoke test
       run: node services/api/scripts/slice6-smoke.mjs
     - name: Slice 6.2 claims EOB and revenue cycle smoke test
@@ -307,7 +305,7 @@ jobs:
     - name: Baseline integration prerequisites completed
       id: baseline
       run: test "$(git rev-parse HEAD)" = "$CAREPOINT_EXPECTED_SOURCE_SHA"
-    - name: Run five remaining application integrations
+    - name: Run three remaining application integrations
       if: ${{ always() && steps.baseline.outcome == 'success' }}
       continue-on-error: true
       run: node .ci/v4-remaining-integration.mjs --application
