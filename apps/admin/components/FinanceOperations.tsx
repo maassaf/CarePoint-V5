@@ -100,7 +100,8 @@ export function FinanceOperations() {
     if (raw === null) return;
     const amountMinor = Number(raw);
     if (!Number.isInteger(amountMinor) || amountMinor <= 0 || amountMinor > item.refundableMinor) { setError(c.invalidAmount); return; }
-    const reason = window.prompt(c.refundReasonPrompt, "ADMIN_FINANCE") ?? "";
+    const reason = window.prompt(c.refundReasonPrompt, "ADMIN_FINANCE");
+    if (reason === null) return;
     await action({ action: "REFUND_PAYMENT", resourceId: item.paymentIntentId, amountMinor, reason, idempotencyKey: `admin-refund-${crypto.randomUUID()}` });
   }
 
