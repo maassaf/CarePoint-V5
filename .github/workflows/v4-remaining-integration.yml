@@ -114,7 +114,7 @@ jobs:
     - name: Verify exact source and fail-closed CI integration guard
       run: |
         test "$(git rev-parse HEAD)" = "$CAREPOINT_EXPECTED_SOURCE_SHA"
-        node --test .ci/v4-remaining-integration.test.mjs
+        node --test .ci/v4-remaining-integration.test.mjs .ci/v4-composite-results.test.mjs
         node .ci/v4-remaining-integration.mjs --check
         node .ci/forgejo-pr-gate-contract.mjs
         node .ci/v4-integration-matrix-contract.mjs
@@ -265,7 +265,7 @@ jobs:
         cat /tmp/carepoint-admin.log
         exit 1
     - name: Phase B1-B5 Admin acceptance
-      run: node services/api/scripts/admin-b1-smoke.mjs
+      run: node .ci/v4-remaining-integration.mjs --admin
     - name: Phase B6 Admin revenue cycle and finance acceptance
       run: node services/api/scripts/admin-b6-smoke.mjs
     - name: Phase B7 Admin security and audit acceptance
@@ -307,7 +307,7 @@ jobs:
     - name: Baseline integration prerequisites completed
       id: baseline
       run: test "$(git rev-parse HEAD)" = "$CAREPOINT_EXPECTED_SOURCE_SHA"
-    - name: Run nine remaining application integrations
+    - name: Run five remaining application integrations
       if: ${{ always() && steps.baseline.outcome == 'success' }}
       continue-on-error: true
       run: node .ci/v4-remaining-integration.mjs --application
@@ -319,10 +319,10 @@ jobs:
         pid=$(cat /tmp/carepoint-api.pid)
         kill "$pid"
         for i in $(seq 1 30); do
-          if ! kill -0 "$pid" 2>/dev/null; then break; fi
+          if ! kill -0 "$pid" 2>/dev/null || [[ "$(ps -o stat= -p "$pid")" == Z* ]]; then break; fi
           sleep 1
         done
-        if kill -0 "$pid" 2>/dev/null; then echo 'Previous test API did not exit'; exit 1; fi
+        if kill -0 "$pid" 2>/dev/null && [[ "$(ps -o stat= -p "$pid")" != Z* ]]; then echo 'Previous test API did not exit'; exit 1; fi
         DICOMWEB_PROVIDER=dicomweb node services/api/dist/main.js > /tmp/carepoint-api-dicomweb.log 2>&1 &
         echo $! > /tmp/carepoint-api.pid
         for i in $(seq 1 60); do
@@ -344,10 +344,10 @@ jobs:
         pid=$(cat /tmp/carepoint-api.pid)
         kill "$pid"
         for i in $(seq 1 30); do
-          if ! kill -0 "$pid" 2>/dev/null; then break; fi
+          if ! kill -0 "$pid" 2>/dev/null || [[ "$(ps -o stat= -p "$pid")" == Z* ]]; then break; fi
           sleep 1
         done
-        if kill -0 "$pid" 2>/dev/null; then echo 'Previous test API did not exit'; exit 1; fi
+        if kill -0 "$pid" 2>/dev/null && [[ "$(ps -o stat= -p "$pid")" != Z* ]]; then echo 'Previous test API did not exit'; exit 1; fi
         DICOMWEB_PROVIDER=mock node services/api/dist/main.js > /tmp/carepoint-api-mock.log 2>&1 &
         echo $! > /tmp/carepoint-api.pid
         for i in $(seq 1 60); do

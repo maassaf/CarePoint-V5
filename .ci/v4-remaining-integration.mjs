@@ -3,10 +3,12 @@ import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {resolve,join} from 'node:path';
+import {compositePhases} from './v4-composite-results.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const groups={
- application:['admin-b2','admin-b3','admin-b4','admin-b5','doctor-d1','doctor-d2','patient-p1','slice51','release1-web05-clinical-workspace'],
+ admin:['admin-b2','admin-b3','admin-b4','admin-b5'],
+ application:['doctor-d1','doctor-d2','patient-p1','slice51','release1-web05-clinical-workspace'],
  fhir:['slice10','slice103','slice104','slice105','slice106','slice107','slice108','slice109','slice1010','slice1011','slice1012','slice1013'],
  retention:['release1-data-governance-lifecycle'],
 };
@@ -49,12 +51,22 @@ async function ready(){
  check(d.status==='ready'&&d.dependencies?.postgres===true&&d.dependencies?.redis===true,'CI dependencies not ready');
  check(d.release?.sha===process.env.CAREPOINT_EXPECTED_SOURCE_SHA,'Running API source differs from checkout');
 }
+async function resetRateLimits(){
+ // Clear only rate buckets between cases, never during a security assertion.
+ // profile() has already required the disposable Redis service and DB zero.
+ const {default:Redis}=await import('ioredis');
+ const redis=new Redis(process.env.REDIS_URL,{lazyConnect:true,enableOfflineQueue:false,maxRetriesPerRequest:1});
+ try{
+  await redis.connect();let cursor='0';
+  do{const result=await redis.scan(cursor,'MATCH','carepoint:rl:*','COUNT',100);cursor=result[0];if(result[1].length)await redis.del(...result[1]);}while(cursor!=='0');
+ }finally{await redis.quit().catch(()=>undefined);}
+}
 const arg=process.argv[2];
 try{
  profile(process.env);
  if(arg==='--check')console.log('Remaining integration isolation PASS');
  else{
-  check(['--application','--fhir','--retention','--summarize'].includes(arg),'Use --check, --application, --fhir, --retention or --summarize');
+  check(['--admin','--application','--fhir','--retention','--summarize'].includes(arg),'Use --check, --admin, --application, --fhir, --retention or --summarize');
   const head=spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'});
   check(head.status===0&&head.stdout.trim()===process.env.CAREPOINT_EXPECTED_SOURCE_SHA,'Checkout provenance mismatch');
   check(spawnSync('git',['diff','--quiet','HEAD','--','services/api/scripts','.ci','.github/workflows','ops/ci','package-lock.json'],{cwd:root}).status===0,'Tracked validation source changed during job');
@@ -77,8 +89,24 @@ try{
    const group=arg.slice(2);
    check(process.env.DICOMWEB_PROVIDER===(group==='fhir'?'dicomweb':'mock'),'Wrong DICOM profile for group');
    await ready();const cases=[];
-   for(const name of groups[group]){
+   if(group==='admin'){
+    const name='admin-b1-smoke.mjs';const path=join(root,'services/api/scripts',name);
+    const manifest=JSON.parse(readFileSync(join(root,'ops/ci/V4_SMOKE_COVERAGE.json'),'utf8'));
+    check(createHash('sha256').update(readFileSync(path)).digest('hex')===manifest.scripts.find(x=>x.file===name)?.sha256,'Composite source drift');
+    const source=readFileSync(path,'utf8');
+    for(const item of groups.admin)check(source.includes('await import("./'+item+'-smoke.mjs");'),'Missing native Admin composite import');
+    await resetRateLimits();const start=Date.now();
+    const r=spawnSync(process.execPath,[path],{cwd:root,env:process.env,encoding:'utf8',timeout:180000,maxBuffer:4*1024*1024});
+    writeFileSync(join(output,'admin-composite.private.log'),(r.stdout||'')+'\n'+(r.stderr||''),{mode:0o600});
+    const phases=compositePhases(r.stdout||'');
+    const complete=JSON.stringify(phases)===JSON.stringify(['B1','B2','B3','B4','B5']);
+    for(const name of groups.admin){
+     const script=name+'-smoke.mjs';const item={script,sha256:entries.get(script).hash,invocation:'admin-b1-smoke.mjs',status:r.status===0&&!r.error&&complete?'PASS':'FAIL',exitCode:r.status,signal:r.signal??null,errorCode:r.error?.code??null,elapsedMs:Date.now()-start};
+     cases.push(item);console.log(item.status+' '+script+' via native Admin composite');
+    }
+   }else for(const name of groups[group]){
     const script=name+'-smoke.mjs';const entry=entries.get(script);const start=Date.now();
+    await resetRateLimits();
     const r=spawnSync(process.execPath,[entry.path],{cwd:root,env:process.env,encoding:'utf8',timeout:180000,maxBuffer:4*1024*1024});
     // Raw output may contain synthetic tokens/identifiers: keep it local to the disposable job, never upload it.
     writeFileSync(join(output,name+'.private.log'),(r.stdout||'')+'\n'+(r.stderr||''),{mode:0o600});

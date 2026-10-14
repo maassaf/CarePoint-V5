@@ -2,7 +2,7 @@
 
 Approved bounded design, 2026-10-14. Base: development `83b84987`.
 
-This independent workflow closes the execution gap between the historical 44-script integration catalog and the 22 scripts explicitly invoked by the successful primary CI. It does not alter the historical workflows or their workflow integrity manifest. The source catalog and execution matrix retain their historical statuses; only the hashes of the two compatibility fixes described below are updated.
+This independent workflow records individual evidence for the 22 catalog scripts not directly invoked by primary CI. Source tracing shows ten already run through native composite imports (B1, B9 and Slice 5), so the successful primary CI covers 32 of 44 catalog scripts transitively; the twelve FHIR scripts are the actual execution gap. It does not alter the historical workflows or their workflow integrity manifest. The source catalog and execution matrix retain their historical statuses; only the hashes of the two compatibility fixes described below are updated.
 
 ## Disposable CI boundary
 
@@ -14,7 +14,11 @@ This independent workflow closes the execution gap between the historical 44-scr
 
 ## Execution and acceptance
 
-The existing CI setup establishes the synthetic baseline required by later scripts. Its composite Slice 5 wrapper is expanded into the document and clinical-workspace scripts so retention is not imported during setup. The new runner then executes nine application scripts, twelve FHIR scripts and the data-retention script last. All scripts are hash-checked against the source catalog; this workflow never rewrites assertions at runtime. The Slice 10.11 and 10.12 source checks accept their minimum version or a later version in the same Slice 10 family, matching the earlier FHIR smoke convention. Their capability and functional assertions remain intact; incompatible families, older versions, malformed versions and non-200 responses remain rejected.
+The existing CI setup establishes the synthetic baseline required by later scripts. B1 is invoked once through the guarded runner; its native B2–B5 imports are accepted only if the complete process exits zero and exactly one ordered, complete JSON success summary exists for each phase B1–B5. The four cases identify the shared B1 invocation and retain each imported script's source hash. They are not rerun, because their historical cleanup leaves related fixtures. The composite Slice 5 wrapper is expanded into document and clinical-workspace scripts so retention is not imported during setup.
+
+The other groups execute five application scripts, twelve FHIR scripts and the data-retention script last, for 22 individually recorded outcomes. Slice 5.1 precedes its clinical-workspace consumer. Rate-limit keys (`carepoint:rl:*`) are cleared only between cases in the guarded disposable Redis DB; limits remain active within every security test. Sessions and other Redis state are preserved.
+
+All scripts are hash-checked against the source catalog; this workflow never rewrites assertions at runtime. The Slice 10.11 and 10.12 source checks accept their minimum version or a later version in the same Slice 10 family, matching the earlier FHIR smoke convention. Their capability and functional assertions remain intact; incompatible families, older versions, malformed versions and non-200 responses remain rejected.
 
 Per-group steps retain failures and continue only to collect the remaining results. The final aggregator independently requires all 22 expected scripts, matching source/script hashes and 22 PASS results. A missing group, timeout, failed script or upload failure cannot yield an accepted run.
 
@@ -25,7 +29,7 @@ The artifact contains JSON case outcomes and hashes only. Raw script output is r
 Local isolation regression:
 
 ```sh
-node --test .ci/v4-remaining-integration.test.mjs
+node --test .ci/v4-remaining-integration.test.mjs .ci/v4-composite-results.test.mjs
 ```
 
 Workflow: `.github/workflows/v4-remaining-integration.yml`.
