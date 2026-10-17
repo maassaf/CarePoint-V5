@@ -101,17 +101,22 @@ export class NotificationOutboxStoreService {
     });
     const locale = preference?.locale ?? "en";
 
-    if (item.notification.entityType === "APPOINTMENT" && item.notification.safeBodyKey === APPOINTMENT_REMINDER_BODY_KEY) {
+    if (item.notification.entityType === "APPOINTMENT") {
+      // Never deliver a notification for an appointment removed by the
+      // synthetic operational rebaseline, even for non-reminder templates.
+      // Immutable notification event/binding rows remain available for audit.
       const appointment = await this.prisma.appointment.findUnique({
         where: { id: item.notification.entityId },
         select: { status: true, startsAt: true, updatedAt: true },
       });
-      const currentGeneration = appointment ? `:${appointment.updatedAt.getTime()}` : "";
-      const stale = !appointment
-        || appointment.status !== "CONFIRMED"
-        || appointment.startsAt.getTime() <= Date.now()
-        || !item.notification.dedupeKey.endsWith(currentGeneration);
-      if (stale) return { enabled: false, locale };
+      if (!appointment) return { enabled: false, locale };
+      if (item.notification.safeBodyKey === APPOINTMENT_REMINDER_BODY_KEY) {
+        const currentGeneration = `:${appointment.updatedAt.getTime()}`;
+        const stale = appointment.status !== "CONFIRMED"
+          || appointment.startsAt.getTime() <= Date.now()
+          || !item.notification.dedupeKey.endsWith(currentGeneration);
+        if (stale) return { enabled: false, locale };
+      }
     }
 
     const enabled = item.channel === "IN_APP"
