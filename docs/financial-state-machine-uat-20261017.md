@@ -37,3 +37,12 @@ Isolated branch `fix/v4-financial-state-machine-20261017` starts from the exact 
 4. Pin V4 API release and health/ready checks; stop UAT writes during reset; selective reset with explicit environment protection and full audit; keep identities/catalogs unchanged.
 5. Regenerate synthetic operational data from the new workflow, not by manufacturing CONFIRMED invoices with unpaid balances.
 6. Re-execute all 234 UAT steps, keeping BLOCKED until actual evidence exists, then promote through Forgejo gates and update V4.
+
+
+## Additional controlled regression evidence (continued 17-10-2026)
+- Six shadow PostgreSQL denial tests PASS and fully rolled back: missing payment receipt; partially settled balance; wrong receipt currency; denied insurer authorization; expired prior authorization; cancelled appointment. Test script stored under the backup folder as `shadow-financial-denial-regressions.cjs`.
+- Existing policy and telehealth contractual tests remain **17/17 PASS**, and latest branch TypeScript check **PASS**.
+- Eligibility and prior authorization now re-run financial confirmation on **idempotent replay** of already-persisted positive evidence. This allows recovering if the request persisted insurance evidence before an interrupted confirmation step.
+- Critical independent transport gap identified: `services/api/src/modules/transport/transport.module.ts` allows transport request assignment by updating `MedicalTransportRequest.status` to `ASSIGNED` without an explicit payment/insurance clearance check. This is not the same model as appointment invoicing and MUST be designed/validated before autonomous paid transport dispatch is permitted. Do not claim the general medical financial fix covers transport.
+- Pending operational lifecycle gap: unpaid REQUESTED appointment retains capacity until cancellation; expiration and released-slot lifecycle need explicit policy and regression coverage. Zero-priced appointments also need tested policy for immediate financial confirmation (there were zero active zero-price modalities in the current V4 fixture).
+- Forgejo write-token not yet stored in Gateway under `forgejo-carepoint-write-token`; publication remains blocked by missing authorization. The branch is committed locally and recoverable through a Git bundle. No attempt to bypass protected branches.

@@ -375,6 +375,10 @@ export class BillingService {
     const duplicate = await this.prisma.insuranceEligibilityCheck.findUnique({ where: { idempotencyKey } });
     if (duplicate) {
       if (duplicate.appointmentId !== appointment.id || duplicate.coverageId !== coverage.id) throw new ConflictException("idempotencyKey is already in use.");
+      // If an earlier attempt persisted the insurer response but crashed before
+      // promotion, retrying the same idempotent request must reconcile state.
+      if (duplicate.status === "ELIGIBLE")
+        await this.confirmAfterInsuranceChange(appointment.id, principal.accountId);
       return duplicate;
     }
     const gateway = await this.insurance.checkEligibility({
@@ -433,6 +437,8 @@ export class BillingService {
     const duplicate = await this.prisma.priorAuthorization.findUnique({ where: { idempotencyKey } });
     if (duplicate) {
       if (duplicate.appointmentId !== appointment.id || duplicate.coverageId !== coverage.id) throw new ConflictException("idempotencyKey is already in use.");
+      if (["APPROVED", "NOT_REQUIRED"].includes(duplicate.status))
+        await this.confirmAfterInsuranceChange(appointment.id, principal.accountId);
       return duplicate;
     }
     let eligibilityReference: string | undefined;
