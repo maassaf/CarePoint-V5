@@ -56,7 +56,12 @@ export class BillingService {
     const duplicate = await this.prisma.paymentIntent.findUnique({ where: { idempotencyKey } });
     if (duplicate) {
       if (duplicate.patientId !== patient.id || duplicate.invoiceId !== invoice.id) throw new ConflictException("idempotencyKey is already in use.");
-      return this.presentIntent(duplicate);
+      // Idempotent payment replay must return the SAME durable receipt, never
+      // invoke the payment gateway again or create a second receipt.
+      const receipt = duplicate.status === "SUCCEEDED"
+        ? await this.prisma.paymentReceipt.findUnique({ where: { paymentIntentId: duplicate.id } })
+        : null;
+      return { ...this.presentIntent(duplicate), ...(receipt ? { receipt } : {}) };
     }
     const amountMinor = input.amountMinor ?? invoice.balanceDueMinor;
     if (!Number.isInteger(amountMinor) || amountMinor <= 0 || amountMinor > invoice.balanceDueMinor) throw new BadRequestException("amountMinor must be a positive integer not exceeding the invoice balance.");
@@ -116,7 +121,11 @@ export class BillingService {
     const intent = await this.prisma.paymentIntent.findUnique({ where: { id: intentId } });
     if (!intent) throw new NotFoundException("Payment intent not found.");
     await this.requirePaymentIntentAccess(principal, intent.patientId);
-    if (intent.status === "SUCCEEDED" || intent.status === "FAILED" || intent.status === "CANCELLED") return this.presentIntent(intent);
+    if (intent.status === "SUCCEEDED") {
+      const receipt = await this.prisma.paymentReceipt.findUnique({ where: { paymentIntentId: intent.id } });
+      return { ...this.presentIntent(intent), ...(receipt ? { receipt } : {}) };
+    }
+    if (intent.status === "FAILED" || intent.status === "CANCELLED") return this.presentIntent(intent);
     if (!intent.gatewayIntentRef) throw new ConflictException("Payment intent has no gateway reference yet.");
     const gateway = await this.payments.retrieveIntent(intent.gatewayIntentRef);
     if (gateway.status === "SUCCEEDED") {

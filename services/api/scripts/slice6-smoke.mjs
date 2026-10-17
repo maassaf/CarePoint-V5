@@ -84,6 +84,11 @@ async function main() {
   if (payment.status !== 'SUCCEEDED' || !payment.receipt?.id) throw new Error('Payment did not settle through mock PSP.');
   const paymentRetry = await request(`/billing/invoices/${invoice.id}/payment-intents`, { method: 'POST', token: patientToken, body: paymentInput });
   if (paymentRetry.id !== payment.id || paymentRetry.receipt?.id !== payment.receipt.id) throw new Error('Payment idempotency retry returned a different settlement.');
+  const paymentRefresh = await request(`/billing/payment-intents/${payment.id}/refresh`, {
+    method: 'POST', token: patientToken,
+  });
+  if (paymentRefresh.id !== payment.id || paymentRefresh.receipt?.id !== payment.receipt.id)
+    throw new Error('Completed payment refresh did not return the original durable receipt.');
 
   const storedPayment = await prisma.paymentIntent.findUnique({ where: { id: payment.id } });
   const storedReceipt = await prisma.paymentReceipt.findUnique({ where: { paymentIntentId: payment.id } });
