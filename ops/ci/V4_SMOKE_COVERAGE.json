@@ -916,7 +916,7 @@
     },
     {
       "file": "slice6-smoke.mjs",
-      "sha256": "c6deecd59afde168a7353ad954e5fd8f05c7498d44b771e668ea3ca4549dde22",
+      "sha256": "7b53ffd3cd1619419c32448b28497e3aad349000f844d84bbfb14594f4f4cb2b",
       "status": "INTEGRATION_PENDING",
       "prerequisites": [
         "credentials-or-environment",

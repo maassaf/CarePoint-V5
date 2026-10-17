@@ -32,10 +32,10 @@ async function main() {
   if (!doctor?.provider?.id) throw new Error('Slice 2 doctor provider fixture missing.');
 
   const appointment = await prisma.appointment.findFirst({
-    where: { providerId: doctor.provider.id, status: 'CONFIRMED', modality: 'CLINIC', startsAt: { gte: new Date('2030-01-07T00:00:00.000Z'), lt: new Date('2030-01-08T00:00:00.000Z') } },
+    where: { providerId: doctor.provider.id, status: 'REQUESTED', modality: 'CLINIC', startsAt: { gte: new Date('2030-01-07T00:00:00.000Z'), lt: new Date('2030-01-08T00:00:00.000Z') } },
     orderBy: { createdAt: 'desc' },
   });
-  if (!appointment) throw new Error('Slice 2 confirmed appointment fixture missing.');
+  if (!appointment) throw new Error('Slice 2 provisional REQUESTED appointment fixture missing.');
   const patient = await prisma.patientProfile.findUnique({ where: { id: appointment.patientId }, include: { user: true } });
   if (!patient?.user?.email) throw new Error('Booked patient account missing.');
   const patientToken = await login(patient.user.email, patientPassword);
@@ -89,6 +89,8 @@ async function main() {
   const storedReceipt = await prisma.paymentReceipt.findUnique({ where: { paymentIntentId: payment.id } });
   if (!storedPayment || Object.keys(storedPayment).some((key) => ['pan', 'cvv', 'cardNumber', 'paymentMethodToken'].includes(key))) throw new Error('Payment persistence contains a prohibited card credential field.');
   if (!storedReceipt?.number.endsWith(payment.id.replace(/-/g, '').toUpperCase())) throw new Error('Receipt number is not deterministically derived from the complete payment UUID.');
+  const confirmedAfterPayment = await prisma.appointment.findUniqueOrThrow({ where: { id: appointment.id } });
+  if (confirmedAfterPayment.status !== 'CONFIRMED') throw new Error('Insurance/coplay payment did not confirm the provisional appointment.');
   const paidInvoice = await prisma.invoice.findUnique({ where: { id: invoice.id } });
   if (!paidInvoice || paidInvoice.status !== 'PAID' || paidInvoice.amountPaidMinor !== 2250 || paidInvoice.balanceDueMinor !== 0) throw new Error('Invoice was not marked paid after settlement.');
 
