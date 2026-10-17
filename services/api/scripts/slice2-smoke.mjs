@@ -163,7 +163,11 @@ const rebook = await request("/bookings", {
   token: loser.token,
   body: { slotId, idempotencyKey: `${loser.input.idempotencyKey}-retry` },
 });
-if (rebook.status !== "CONFIRMED") throw new Error("Slot inventory was not reusable after cancellation.");
+if (rebook.status !== "REQUESTED") throw new Error("Rebooked slot must be held as REQUESTED until financial clearance.");
+const rebookSlot = await prisma.availabilitySlot.findUniqueOrThrow({ where: { id: slotId } });
+if (rebookSlot.bookedCount !== 1) throw new Error("Slot inventory was not released and reserved again exactly once.");
+const cancelledOriginal = await prisma.appointment.findUniqueOrThrow({ where: { id: winner.payload.id } });
+if (cancelledOriginal.status !== "CANCELLED") throw new Error("First appointment was not cancelled.");
 
 const agenda = await request("/provider/appointments?from=2030-01-07T00%3A00%3A00.000Z&to=2030-01-08T00%3A00%3A00.000Z", { token: doctorToken });
 if (!Array.isArray(agenda) || agenda.length < 2) throw new Error("Provider agenda does not contain Slice 2 booking history.");
