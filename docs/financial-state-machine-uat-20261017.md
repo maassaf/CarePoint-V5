@@ -53,3 +53,9 @@ Isolated branch `fix/v4-financial-state-machine-20261017` starts from the exact 
 - Updated `ADM-076` smoke contract asserts `REQUESTED` at booking, absence of pre-payment dispatch, and presence of dispatch in BillingService following `confirmRequestedAppointmentIfCleared`.
 - Tested `node scripts/v2-questionnaire-trigger-rules-smoke.mjs` and `node scripts/v2-questionnaire-engine-smoke.mjs` inside the isolated API build image: both passed, including ADM-076/ADM-077, DOC-084, PAT-107, PAT-095.
 - The full CI must be re-run on the new pushed SHA before merging. Do not interpret old SHA CI as approving a new commit or a skipped SAST step as actual security coverage.
+
+## Follow-up PR CI finding, 17 October
+- PR #38 at commit `566022fb`: `CarePoint V4 Clone UAT Contracts` failed after 53s because `.ci/v4-smoke-inventory-contract.mjs` detected the updated `v2-questionnaire-trigger-rules-smoke.mjs` SHA no longer matched `ops/ci/V4_SMOKE_COVERAGE.json`.
+- The modified ADM-076 acceptance had already passed in the compiled staging image. Updated only its SHA-256 entry from `984adaee...` to verified `2ce6d6bc...`, preserving `COMPILED_PASS` status and all 273 inventory records.
+- `node .ci/v4-smoke-inventory-contract.mjs --self-test` PASS. The local `--run-compiled` sweep was not valid as a full pass without all built dependencies (21/113 in that host run); use CI's fully built environment for authoritative full-suite verification.
+- No change to payment policy, database schema, any active V4 service, or V3.
