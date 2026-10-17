@@ -59,3 +59,12 @@ Isolated branch `fix/v4-financial-state-machine-20261017` starts from the exact 
 - The modified ADM-076 acceptance had already passed in the compiled staging image. Updated only its SHA-256 entry from `984adaee...` to verified `2ce6d6bc...`, preserving `COMPILED_PASS` status and all 273 inventory records.
 - `node .ci/v4-smoke-inventory-contract.mjs --self-test` PASS. The local `--run-compiled` sweep was not valid as a full pass without all built dependencies (21/113 in that host run); use CI's fully built environment for authoritative full-suite verification.
 - No change to payment policy, database schema, any active V4 service, or V3.
+
+
+## Booking/payment test harmonization — 17 October 2026
+- On commit `61bef421`, CI Node progressed into API integration and failed in `release1-appointment-reminders-smoke.mjs`: expected immediate `CONFIRMED` but received the correct provisional `REQUESTED`.
+- Updated this test to validate a prepayment `requested` notification, no false prepayment `confirmed` notification, a persisted mock payment receipt, and then the `CONFIRMED` event and reminder/reschedule/cancel lifecycle.
+- Updated `slice3-smoke.mjs` to require unpaid join/consent denial, pay through the mock gateway, then request consent/readiness and exercise LiveKit.
+- Updated `slice31-smoke.mjs` and `r6-adversarial-authorization-smoke.mjs` to settle verified invoices before accessing clinical record flows.
+- Recorded SHA-256 for exactly four changed smoke scripts in `ops/ci/V4_SMOKE_COVERAGE.json`; all remain INTEGRATION_PENDING. `node --check` PASS for all four and `node .ci/v4-smoke-inventory-contract.mjs --self-test` PASS (273 classified).
+- The four full HTTP integration scripts are not yet validated in a fresh CI run; do not claim an end-to-end pass until Forgejo reports it.

@@ -179,7 +179,27 @@ try {
 
   const bookingInput = { slotId: slot.id, idempotencyKey: "release1-reminder-booking-0001" };
   const booking = await request("/bookings", { method: "POST", token: patientToken, body: bookingInput });
-  assert.equal(booking.status, "CONFIRMED", "Release 1 reminder booking was not confirmed.");
+  assert.equal(booking.status, "REQUESTED", "Unpaid reminder booking must remain REQUESTED.");
+
+  const patientRequested = await settledNotification(patientUser.id, booking.id, "notification.appointment.requested.body");
+  const doctorRequested = await settledNotification(doctorUser.id, booking.id, "notification.appointment.requested.body");
+  assertPatientDelivery(patientRequested, "provisional booking");
+  assertOptedOutDelivery(doctorRequested, "provisional booking");
+  assert.equal(await prisma.notificationEvent.count({
+    where: { entityId: booking.id, safeBodyKey: "notification.appointment.confirmed.body" },
+  }), 0, "Unpaid booking emitted a false confirmed notification.");
+
+  const invoice = await prisma.invoice.findUnique({ where: { appointmentId: booking.id } });
+  assert(invoice?.balanceDueMinor === 1000, "Provisional reminder booking must carry an unpaid invoice.");
+  const paid = await request(`/billing/invoices/${invoice.id}/payment-intents`, {
+    method: "POST",
+    token: patientToken,
+    body: { idempotencyKey: "release1-reminder-payment-0001", amountMinor: invoice.balanceDueMinor },
+  });
+  assert.equal(paid.status, "SUCCEEDED", "Reminder payment must succeed through the mock gateway.");
+  assert(paid.receipt?.id, "Reminder payment must persist a receipt.");
+  const confirmedBooking = await prisma.appointment.findUniqueOrThrow({ where: { id: booking.id } });
+  assert.equal(confirmedBooking.status, "CONFIRMED", "Paid reminder booking must transition to CONFIRMED.");
 
   const patientConfirmed = await settledNotification(patientUser.id, booking.id, "notification.appointment.confirmed.body");
   const doctorConfirmed = await settledNotification(doctorUser.id, booking.id, "notification.appointment.confirmed.body");
@@ -317,6 +337,8 @@ try {
   console.log(JSON.stringify({
     status: "passed",
     phase: "Release 1 FR-NTF-001",
+    provisionalBookingBeforeFinancialClearance: true,
+    verifiedPaymentBeforeConfirmation: true,
     bookingConfirmation: true,
     idempotentLifecycleNotifications: true,
     reminderTimingPolicyConfigurable: true,

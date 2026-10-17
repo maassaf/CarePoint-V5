@@ -75,18 +75,15 @@ try {
   const denied = await raw(`/telehealth/appointments/${appointment.id}`, { token: intruderToken });
   if (denied.status !== 403) throw new Error(`Expected nonparticipant 403, got ${denied.status}`);
 
-  const preConsentJoin = await raw(`/telehealth/appointments/${appointment.id}/join`, { method: "POST", token: patientToken, body: {} });
-  if (preConsentJoin.status !== 409) throw new Error(`Expected consent-gated join 409, got ${preConsentJoin.status}`);
-
-  await request(`/telehealth/appointments/${appointment.id}/consent`, { method: "POST", token: patientToken, body: { version: "telemedicine-v1" } });
-  await request(`/telehealth/appointments/${appointment.id}/readiness`, { method: "POST", token: patientToken, body: { camera: true, microphone: true, network: true } });
-  const ready = await request(`/telehealth/appointments/${appointment.id}/readiness`, { method: "POST", token: doctorToken, body: { camera: true, microphone: true, network: true } });
-  if (ready.status !== "READY" || ready.patientReady !== true || ready.providerReady !== true) throw new Error(`Expected READY state: ${JSON.stringify(ready)}`);
-
-  // Payment/insurance must be verified before an access token can be issued.
-  // Keep the fail-closed rule enabled; exercise the real mock-gateway settlement.
+  if (appointment.status !== "REQUESTED") throw new Error("Telemedicine booking must be provisional until paid.");
   const unpaidJoin = await raw(`/telehealth/appointments/${appointment.id}/join`, { method: "POST", token: patientToken, body: {} });
   if (unpaidJoin.status !== 409) throw new Error(`Expected unpaid visit to reject join with 409, got ${unpaidJoin.status}`);
+  const prepaymentConsent = await raw(`/telehealth/appointments/${appointment.id}/consent`, {
+    method: "POST", token: patientToken, body: { version: "telemedicine-v1" },
+  });
+  if (prepaymentConsent.status !== 409) throw new Error("Unconfirmed telemedicine booking allowed consent before payment.");
+
+  // Perform settlement before granting consent/readiness and starting a visit.
   const invoice = await prisma.invoice.findUnique({ where: { appointmentId: appointment.id } });
   if (!invoice || invoice.patientResponsibilityMinor !== 6000 || invoice.insurerResponsibilityMinor !== 0) {
     throw new Error("Expected unfinanced 6000-minor-unit synthetic invoice before telemedicine join.");
@@ -100,6 +97,15 @@ try {
   if (invoiceAfterPayment?.status !== "PAID" || invoiceAfterPayment.balanceDueMinor !== 0) {
     throw new Error("Telemedicine invoice was not fully settled.");
   }
+  const confirmed = await prisma.appointment.findUniqueOrThrow({ where: { id: appointment.id } });
+  if (confirmed.status !== "CONFIRMED") throw new Error("Paid telehealth booking was not confirmed.");
+  const preConsentJoin = await raw(`/telehealth/appointments/${appointment.id}/join`, { method: "POST", token: patientToken, body: {} });
+  if (preConsentJoin.status !== 409) throw new Error("Expected consent-gated join 409 after payment.");
+  await request(`/telehealth/appointments/${appointment.id}/consent`, { method: "POST", token: patientToken, body: { version: "telemedicine-v1" } });
+  await request(`/telehealth/appointments/${appointment.id}/readiness`, { method: "POST", token: patientToken, body: { camera: true, microphone: true, network: true } });
+  const ready = await request(`/telehealth/appointments/${appointment.id}/readiness`, { method: "POST", token: doctorToken, body: { camera: true, microphone: true, network: true } });
+  if (ready.status !== "READY" || !ready.patientReady || !ready.providerReady) throw new Error(`Expected READY state: ${JSON.stringify(ready)}`);
+
   const patientJoin = await request(`/telehealth/appointments/${appointment.id}/join`, { method: "POST", token: patientToken, body: {} });
   const doctorJoin = await request(`/telehealth/appointments/${appointment.id}/join`, { method: "POST", token: doctorToken, body: {} });
   if (!patientJoin.participantToken || !doctorJoin.participantToken || patientJoin.participantToken === doctorJoin.participantToken) throw new Error("Participant tokens are invalid.");
