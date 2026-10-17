@@ -21,6 +21,8 @@ import { DatabaseAuditService } from "../../infrastructure/audit/audit.service";
 import { PaymentGatewayService } from "./payment-gateway.service";
 import { InsuranceGatewayService } from "./insurance-gateway.service";
 import { dashboardFinancials, dashboardPeriod, DASHBOARD_PERIOD_DAYS } from "./professional-dashboard.engine";
+import { confirmRequestedAppointmentIfCleared } from "./appointment-financial-confirmation";
+import { QuestionnaireTriggerService } from "../questionnaire-triggers/questionnaire-trigger.service";
 
 const FINANCIAL_RETRIES = 3;
 
@@ -31,6 +33,7 @@ export class BillingService {
     private readonly audit: DatabaseAuditService,
     private readonly payments: PaymentGatewayService,
     private readonly insurance: InsuranceGatewayService,
+    private readonly questionnaireTriggers: QuestionnaireTriggerService,
   ) {}
 
   async patientBilling(principal: AuthPrincipal) {
@@ -83,6 +86,13 @@ export class BillingService {
       });
       if (gateway.status === "SUCCEEDED") {
         const settled = await this.settleSuccessfulPayment(intent.id, gateway.reference);
+        if (settled.confirmation.changed) await this.audit.write({
+          actorId: principal.accountId, action: "APPOINTMENT_FINANCIALLY_CONFIRMED",
+          objectType: "APPOINTMENT", objectId: invoice.appointmentId, result: "SUCCESS",
+          metadata: { source: "PAYMENT", clearance: settled.confirmation.reason },
+        });
+        if (settled.confirmation.changed)
+          await this.questionnaireTriggers.safeDispatchAppointmentConfirmed(invoice.appointmentId);
         await this.audit.write({ actorId: principal.accountId, action: "PAYMENT_SUCCEEDED", objectType: "PAYMENT_INTENT", objectId: intent.id, result: "SUCCESS", metadata: { invoiceId: invoice.id, amountMinor, currency: invoice.currency } });
         return { ...this.presentIntent(settled.intent), receipt: settled.receipt };
       }
@@ -111,6 +121,14 @@ export class BillingService {
     const gateway = await this.payments.retrieveIntent(intent.gatewayIntentRef);
     if (gateway.status === "SUCCEEDED") {
       const settled = await this.settleSuccessfulPayment(intent.id, gateway.reference);
+      if (settled.confirmation.changed) {
+        const inv = await this.prisma.invoice.findUniqueOrThrow({ where: { id: intent.invoiceId } });
+        await this.audit.write({ actorId: principal.accountId, action: "APPOINTMENT_FINANCIALLY_CONFIRMED",
+          objectType: "APPOINTMENT", objectId: inv.appointmentId, result: "SUCCESS",
+          metadata: { source: "PAYMENT_REFRESH", clearance: settled.confirmation.reason },
+        });
+        await this.questionnaireTriggers.safeDispatchAppointmentConfirmed(inv.appointmentId);
+      }
       return { ...this.presentIntent(settled.intent), receipt: settled.receipt };
     }
     const updated = await this.prisma.paymentIntent.update({ where: { id: intent.id }, data: { status: gateway.status, failureCode: gateway.failureCode ?? null } });
@@ -399,6 +417,7 @@ export class BillingService {
         },
       });
     }
+    if (gateway.status === "ELIGIBLE") await this.confirmAfterInsuranceChange(appointment.id, principal.accountId);
     await this.audit.write({ actorId: principal.accountId, action: "INSURANCE_ELIGIBILITY_CHECKED", objectType: "INSURANCE_ELIGIBILITY", objectId: check.id, result: "SUCCESS", metadata: { appointmentId, status: check.status, payerCode: coverage.payerCode } });
     return check;
   }
@@ -447,8 +466,33 @@ export class BillingService {
         ...(gateway.validUntil ? { validUntil: gateway.validUntil } : {}),
       },
     });
+    if (["APPROVED", "NOT_REQUIRED"].includes(authorization.status))
+      await this.confirmAfterInsuranceChange(appointment.id, principal.accountId);
     await this.audit.write({ actorId: principal.accountId, action: "INSURANCE_PRIOR_AUTH_REQUESTED", objectType: "PRIOR_AUTHORIZATION", objectId: authorization.id, result: "SUCCESS", metadata: { appointmentId, status: authorization.status, payerCode: coverage.payerCode } });
     return authorization;
+  }
+
+  /** Refreshes a pending invoice after verified insurance evidence changes. */
+  private async confirmAfterInsuranceChange(appointmentId: string, actorId: string) {
+    for (let attempt = 1; attempt <= FINANCIAL_RETRIES; attempt += 1) {
+      try {
+        const confirmation = await this.prisma.$transaction(
+          async tx => confirmRequestedAppointmentIfCleared(tx, appointmentId),
+          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        );
+        if (confirmation.changed) await this.audit.write({
+          actorId, action: "APPOINTMENT_FINANCIALLY_CONFIRMED",
+          objectType: "APPOINTMENT", objectId: appointmentId, result: "SUCCESS",
+          metadata: { source: "INSURANCE", clearance: confirmation.reason },
+        });
+        if (confirmation.changed)
+          await this.questionnaireTriggers.safeDispatchAppointmentConfirmed(appointmentId);
+        return;
+      } catch (error) {
+        if (this.isPrismaError(error, "P2034") && attempt < FINANCIAL_RETRIES) continue;
+        throw error;
+      }
+    }
   }
 
   private async settleSuccessfulPayment(intentId: string, gatewayReference: string) {
@@ -458,7 +502,10 @@ export class BillingService {
           const intent = await tx.paymentIntent.findUnique({ where: { id: intentId } });
           if (!intent) throw new NotFoundException("Payment intent not found.");
           const existingReceipt = await tx.paymentReceipt.findUnique({ where: { paymentIntentId: intent.id } });
-          if (existingReceipt) return { intent, receipt: existingReceipt };
+          if (existingReceipt) {
+            const confirmation = await confirmRequestedAppointmentIfCleared(tx, (await tx.invoice.findUniqueOrThrow({ where: { id: intent.invoiceId } })).appointmentId);
+            return { intent, receipt: existingReceipt, confirmation };
+          }
           const claim = await tx.paymentIntent.updateMany({
             where: { id: intent.id, status: { not: "SUCCEEDED" } },
             data: { status: "SUCCEEDED", gatewayIntentRef: gatewayReference, succeededAt: new Date(), failureCode: null },
@@ -466,7 +513,9 @@ export class BillingService {
           if (claim.count !== 1) {
             const receipt = await tx.paymentReceipt.findUnique({ where: { paymentIntentId: intent.id } });
             if (!receipt) throw new ConflictException("Payment settlement is already being processed.");
-            return { intent: await tx.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } }), receipt };
+            const existingInvoice = await tx.invoice.findUniqueOrThrow({ where: { id: intent.invoiceId } });
+            const confirmation = await confirmRequestedAppointmentIfCleared(tx, existingInvoice.appointmentId);
+            return { intent: await tx.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } }), receipt, confirmation };
           }
           const invoice = await tx.invoice.findUnique({ where: { id: intent.invoiceId } });
           if (!invoice || invoice.status === "VOID" || invoice.status === "REFUNDED") throw new ConflictException("Invoice cannot be settled.");
@@ -496,7 +545,8 @@ export class BillingService {
               reference: receipt.number,
             },
           });
-          return { intent: await tx.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } }), receipt };
+          const confirmation = await confirmRequestedAppointmentIfCleared(tx, invoice.appointmentId);
+          return { intent: await tx.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } }), receipt, confirmation };
         }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
       } catch (error) {
         if (this.isPrismaError(error, "P2034") && attempt < FINANCIAL_RETRIES) continue;

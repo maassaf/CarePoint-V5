@@ -63,14 +63,15 @@ export class Release1ContextualBookingService {
           const visitContext = await this.resolveVisitContext(tx, slot.serviceId, slot.providerId, slot.modality, input.homeVisit);
           const inventory = await tx.availabilitySlot.updateMany({ where: { id: slot.id, status: "OPEN", bookedCount: { lt: slot.capacity } }, data: { bookedCount: { increment: 1 }, version: { increment: 1 } } });
           if (inventory.count !== 1) throw new ConflictException("The selected slot has just been booked by another patient.");
-          const appointment = await tx.appointment.create({ data: { patientId: patient.id, providerId: slot.providerId, serviceId: slot.serviceId, slotId: slot.id, idempotencyKey, modality: slot.modality, status: "CONFIRMED", startsAt: slot.startsAt, endsAt: slot.endsAt } });
+          const appointment = await tx.appointment.create({ data: { patientId: patient.id, providerId: slot.providerId, serviceId: slot.serviceId, slotId: slot.id, idempotencyKey, modality: slot.modality, status: "REQUESTED", startsAt: slot.startsAt, endsAt: slot.endsAt } });
           if (visitContext) await tx.appointmentVisitContext.create({ data: { appointmentId: appointment.id, ...visitContext } });
           if (input.availabilityRequestId != null) await this.audit.writeInTransaction(tx, { actorId: principal.accountId, action: "AVAILABILITY_REQUEST_BOOKED", objectType: "APPOINTMENT", objectId: appointment.id, purpose: "PATIENT_SCHEDULING", result: "SUCCESS", metadata: { source: "F3_IN_APP" } });
           return { appointmentId: appointment.id, created: true };
         }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
         if (result.created) {
           await this.audit.write({ actorId: principal.accountId, action: "APPOINTMENT_BOOKED", objectType: "APPOINTMENT", objectId: result.appointmentId, result: "SUCCESS", metadata: { slotId, structuredVisitContext: true } });
-          await this.questionnaireTriggers.safeDispatchAppointmentConfirmed(result.appointmentId);
+          // Questionnaire creation is deferred until financial confirmation.
+          // Booking a provisional REQUESTED appointment must not trigger care.
         }
         return this.presentAppointment(result.appointmentId);
       } catch (error) {

@@ -353,7 +353,7 @@ export class SchedulingService {
                 slotId: slot.id,
                 idempotencyKey: input.idempotencyKey,
                 modality: slot.modality,
-                status: "CONFIRMED",
+                status: "REQUESTED",
                 startsAt: slot.startsAt,
                 endsAt: slot.endsAt,
               },
