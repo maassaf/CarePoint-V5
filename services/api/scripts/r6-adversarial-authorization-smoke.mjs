@@ -116,7 +116,16 @@ async function main() {
   const doctorA = await createApprovedDoctor(adminToken, suffix, "a", specialtyId);
   const doctorB = await createApprovedDoctor(adminToken, suffix, "b", specialtyId);
   const appointment = await createAppointment(doctorA, patientA.token, suffix);
-  if (appointment.status !== "CONFIRMED") throw new Error("Security-test appointment was not confirmed.");
+  if (appointment.status !== "REQUESTED") throw new Error("Security-test appointment should begin provisional.");
+  const invoice = await prisma.invoice.findUniqueOrThrow({ where: { appointmentId: appointment.id } });
+  if (invoice.balanceDueMinor <= 0) throw new Error("Security-test appointment must require payment.");
+  const payment = await request(`/billing/invoices/${invoice.id}/payment-intents`, {
+    method: "POST", token: patientA.token,
+    body: { idempotencyKey: `r6-financial-clearance-${suffix}`, amountMinor: invoice.balanceDueMinor },
+  });
+  if (payment.status !== "SUCCEEDED" || !payment.receipt?.id) throw new Error("Security-test mock settlement failed.");
+  const confirmed = await prisma.appointment.findUniqueOrThrow({ where: { id: appointment.id } });
+  if (confirmed.status !== "CONFIRMED") throw new Error("Security-test appointment was not confirmed after payment.");
 
   const marker = `R6-SYNTHETIC-CLINICAL-MARKER-${suffix}`;
   const record = await request(`/clinical/appointments/${appointment.id}/records`, {

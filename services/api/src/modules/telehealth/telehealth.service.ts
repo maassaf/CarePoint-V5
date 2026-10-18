@@ -34,7 +34,23 @@ export class TelehealthService {
   ) {}
 
   async status(principal: AuthPrincipal, appointmentId: string) {
-    const appointment = await this.requireParticipant(principal, appointmentId);
+    const appointment = await this.requireParticipant(principal, appointmentId, true);
+    if (appointment.status === "REQUESTED") {
+      // A provisional booking must be inspectable without creating a room,
+      // granting consent, readiness, tokens, or any other care-start capability.
+      return {
+        id: null, appointmentId, status: "WAITING",
+        consentVersion: CONSENT_VERSION, consentGranted: false,
+        patientReady: false, providerReady: false, participantReady: false,
+        financialClearance: { cleared: false, reason: "APPOINTMENT_NOT_CONFIRMED" },
+        recordingEnabled: false,
+        startsAt: appointment.startsAt.toISOString(),
+        endsAt: appointment.endsAt.toISOString(),
+        joinOpensAt: new Date(appointment.startsAt.getTime() - JOIN_EARLY_MINUTES * 60_000).toISOString(),
+        joinClosesAt: new Date(appointment.endsAt.getTime() + JOIN_LATE_MINUTES * 60_000).toISOString(),
+        canJoin: false, startedAt: null, endedAt: null,
+      };
+    }
     const session = await this.ensureSession(appointment);
     return this.view(appointment, session, principal);
   }
@@ -152,7 +168,7 @@ export class TelehealthService {
     await this.audit.write({ action: "TELEHEALTH_PROVIDER_WEBHOOK", objectType: "TELEHEALTH_SESSION", objectId: session.id, result: "SUCCESS", metadata: { event: event.event, participantIdentity: event.participantIdentity } });
   }
 
-  private async requireParticipant(principal: AuthPrincipal, appointmentId: string) {
+  private async requireParticipant(principal: AuthPrincipal, appointmentId: string, readOnlyRequested = false) {
     const appointment = await this.prisma.appointment.findUnique({
       where: { id: appointmentId },
       include: { patient: true, provider: true, service: true },
@@ -167,7 +183,8 @@ export class TelehealthService {
       if (existing && existing.status !== "CANCELLED") await this.prisma.telehealthSession.update({ where: { id: existing.id }, data: { status: "CANCELLED", endedAt: existing.endedAt ?? new Date() } });
       throw new ConflictException("Appointment is not active.");
     }
-    if (appointment.status !== "CONFIRMED") throw new ConflictException("Appointment must be confirmed before telemedicine can start.");
+    if (appointment.status !== "CONFIRMED" && !(readOnlyRequested && appointment.status === "REQUESTED"))
+      throw new ConflictException("Appointment must be confirmed before telemedicine can start.");
     return appointment;
   }
 

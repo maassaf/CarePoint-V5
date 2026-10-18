@@ -102,7 +102,15 @@ async function main() {
   await registerTestPatient({ base, email: patientEmail, password: patientPassword, firstName: 'Clinical', lastName: 'Patient' });
   const patientToken = await login(patientEmail, patientPassword);
   const appointment = await request('/bookings', { method: 'POST', token: patientToken, body: { slotId: slots[0].id, idempotencyKey: 'slice31-clinical-booking-0001' } });
-  if (appointment.status !== 'CONFIRMED') throw new Error('Clinical appointment was not confirmed.');
+  if (appointment.status !== 'REQUESTED') throw new Error('Clinical appointment must start as provisional.');
+  const invoice = await prisma.invoice.findUniqueOrThrow({ where: { appointmentId: appointment.id } });
+  if (invoice.balanceDueMinor !== 6000) throw new Error('Expected unpaid clinical invoice.');
+  const settled = await request(`/billing/invoices/${invoice.id}/payment-intents`, {
+    method: 'POST', token: patientToken, body: { idempotencyKey: 'slice31-clinical-payment-0001', amountMinor: invoice.balanceDueMinor },
+  });
+  if (settled.status !== 'SUCCEEDED' || !settled.receipt?.id) throw new Error('Clinical payment must settle first.');
+  const confirmed = await prisma.appointment.findUniqueOrThrow({ where: { id: appointment.id } });
+  if (confirmed.status !== 'CONFIRMED') throw new Error('Clinical appointment was not confirmed after payment.');
 
   const marker = 'PHI-MARKER-SLICE31-NEVER-PLAINTEXT';
   const written = await request(`/clinical/appointments/${appointment.id}/records`, {
