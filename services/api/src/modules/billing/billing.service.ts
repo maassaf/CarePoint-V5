@@ -22,6 +22,7 @@ import { PaymentGatewayService } from "./payment-gateway.service";
 import { InsuranceGatewayService } from "./insurance-gateway.service";
 import { dashboardFinancials, dashboardPeriod, DASHBOARD_PERIOD_DAYS } from "./professional-dashboard.engine";
 import { confirmRequestedAppointmentIfCleared } from "./appointment-financial-confirmation";
+import { provisionalExpiryConfiguration } from "../scheduling/provisional-booking-expiry.policy";
 import { QuestionnaireTriggerService } from "../questionnaire-triggers/questionnaire-trigger.service";
 
 const FINANCIAL_RETRIES = 3;
@@ -68,17 +69,47 @@ export class BillingService {
     const paymentMethodToken = input.paymentMethodToken?.trim();
     if (paymentMethodToken && paymentMethodToken.length > 512) throw new BadRequestException("paymentMethodToken is too long.");
 
-    const intent = await this.prisma.paymentIntent.create({
-      data: {
-        invoiceId: invoice.id,
-        patientId: patient.id,
-        providerId: invoice.providerId,
-        amountMinor,
-        currency: invoice.currency,
-        gateway: this.payments.name(),
-        idempotencyKey,
-        status: "PROCESSING",
-      },
+    // Serialize checkout against provisional expiry on the SAME appointment
+    // row. Expiry cannot release capacity between the start of the payment
+    // attempt and its PROCESSING intent becoming durable.
+    const intent = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Appointment" WHERE id=${invoice.appointmentId} FOR UPDATE`;
+      const appointment = await tx.appointment.findUnique({ where: { id: invoice.appointmentId } });
+      if (!appointment || appointment.status === "CANCELLED")
+        throw new ConflictException("Cancelled appointments cannot accept new payments.");
+      const expiry = provisionalExpiryConfiguration();
+      if (expiry.enabled && appointment.status === "REQUESTED"
+        && appointment.createdAt.getTime() + expiry.ttlMinutes * 60_000 <= Date.now())
+        throw new ConflictException("The payment reservation window has expired; please rebook.");
+      const currentInvoice = await tx.invoice.findUniqueOrThrow({ where: { id: invoice.id } });
+      if (currentInvoice.status === "VOID" || currentInvoice.status === "REFUNDED"
+        || amountMinor > currentInvoice.balanceDueMinor)
+        throw new ConflictException("Invoice is no longer payable at the requested amount.");
+      if (appointment.status === "REQUESTED") {
+        // A SELECT FOR UPDATE lock alone does not invalidate the snapshot of a
+        // concurrent SERIALIZABLE expiry reader. Touch this provisional row
+        // inside the same transaction as the PROCESSING payment intent so an
+        // old-snapshot expiry must retry and observe the newly committed intent.
+        // Do not touch CONFIRMED visits (whose updatedAt timestamps drive
+        // notification reminder generations).
+        const touched = await tx.appointment.updateMany({
+          where: { id: appointment.id, status: "REQUESTED" },
+          data: { updatedAt: new Date() },
+        });
+        if (touched.count !== 1) throw new ConflictException("Reservation status changed during checkout.");
+      }
+      return tx.paymentIntent.create({
+        data: {
+          invoiceId: invoice.id,
+          patientId: patient.id,
+          providerId: invoice.providerId,
+          amountMinor,
+          currency: invoice.currency,
+          gateway: this.payments.name(),
+          idempotencyKey,
+          status: "PROCESSING",
+        },
+      });
     });
 
     try {
