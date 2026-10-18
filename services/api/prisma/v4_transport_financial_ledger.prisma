@@ -1,0 +1,102 @@
+// Durable evidence layer for scheduled GROUND/AIR transport (#39).
+// No user or dispatcher write endpoints are introduced by this schema.
+model TransportFinancialQuote {
+  id                          String   @id @default(uuid())
+  transportRequestId          String
+  patientId                   String
+  mode                        MedicalTransportMode
+  quoteVersion                Int
+  currency                    String
+  totalMinor                  Int
+  patientResponsibilityMinor  Int
+  insurerResponsibilityMinor  Int
+  validUntil                  DateTime
+  createdAt                   DateTime @default(now())
+
+  @@unique([id, patientId, currency], map: "TransportFinQuote_id_patient_currency_key")
+  @@unique([id, patientId, currency, totalMinor, patientResponsibilityMinor, insurerResponsibilityMinor], map: "TransportFinQuote_invoice_values_key")
+  @@unique([id, patientId], map: "TransportFinQuote_id_patient_key")
+  @@unique([transportRequestId, quoteVersion])
+  @@index([patientId, createdAt])
+}
+
+enum TransportFinancialInvoiceStatus {
+  OPEN
+  PAID
+  VOID
+  REFUNDED
+}
+
+model TransportFinancialInvoice {
+  id                         String                          @id @default(uuid())
+  number                     String                          @unique
+  quoteId                    String                          @unique
+  patientId                  String
+  currency                   String
+  totalMinor                 Int
+  patientResponsibilityMinor Int
+  insurerResponsibilityMinor Int
+  amountPaidMinor            Int                             @default(0)
+  amountRefundedMinor        Int                             @default(0)
+  balanceDueMinor            Int
+  status                     TransportFinancialInvoiceStatus @default(OPEN)
+  issuedAt                   DateTime                        @default(now())
+  updatedAt                  DateTime                        @updatedAt
+
+  @@index([patientId, issuedAt])
+  @@index([status, issuedAt])
+}
+
+model TransportFinancialCapture {
+  id                  String   @id @default(uuid())
+  quoteId             String
+  patientId           String
+  gateway             String
+  externalIntentRef   String   @unique
+  externalReceiptRef  String   @unique
+  currency            String
+  amountMinor         Int
+  verifiedAt          DateTime
+  createdAt           DateTime @default(now())
+
+  @@unique([id, currency], map: "TransportFinCapture_id_currency_key")
+  @@index([quoteId, verifiedAt])
+  @@index([patientId, verifiedAt])
+}
+
+model TransportFinancialRefund {
+  id                  String   @id @default(uuid())
+  captureId           String
+  gateway             String
+  externalRefundRef   String   @unique
+  currency            String
+  amountMinor         Int
+  verifiedAt          DateTime
+  createdAt           DateTime @default(now())
+
+  @@index([captureId, verifiedAt])
+}
+
+enum TransportFinancialInsuranceStatus {
+  PENDING
+  APPROVED
+  DENIED
+  EXPIRED
+  REVOKED
+}
+
+model TransportFinancialInsuranceAuthorization {
+  id                        String                           @id @default(uuid())
+  quoteId                   String
+  patientId                 String
+  insurer                   String
+  externalAuthorizationRef  String                           @unique(map: "TransportFinInsurance_externalRef_key")
+  status                    TransportFinancialInsuranceStatus
+  approvedAmountMinor       Int
+  validUntil                DateTime?
+  verifiedAt                DateTime
+  createdAt                 DateTime                         @default(now())
+
+  @@index([quoteId, verifiedAt])
+  @@index([patientId, verifiedAt], map: "TransportFinInsurance_patient_verified_idx")
+}

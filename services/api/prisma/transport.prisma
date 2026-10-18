@@ -54,6 +54,7 @@ model MedicalTransportRequest {
   requestedAt          DateTime                    @default(now())
   updatedAt            DateTime                    @updatedAt
 
+  @@unique([id, patientId, mode], map: "MedTransportRequest_id_patient_mode_key")
   @@unique([patientId, clientRequestId])
   @@index([patientId, requestedAt])
   @@index([mode, status, scheduledFor])
