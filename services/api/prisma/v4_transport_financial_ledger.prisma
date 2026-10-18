@@ -12,6 +12,10 @@ model TransportFinancialQuote {
   insurerResponsibilityMinor  Int
   validUntil                  DateTime
   createdAt                   DateTime @default(now())
+  transportRequest            MedicalTransportRequest @relation(fields: [transportRequestId, patientId, mode], references: [id, patientId, mode], onDelete: Restrict)
+  invoice                     TransportFinancialInvoice?
+  captures                    TransportFinancialCapture[]
+  insuranceAuthorizations     TransportFinancialInsuranceAuthorization[]
 
   @@unique([id, patientId, currency], map: "TransportFinQuote_id_patient_currency_key")
   @@unique([id, patientId, currency, totalMinor, patientResponsibilityMinor, insurerResponsibilityMinor], map: "TransportFinQuote_invoice_values_key")
@@ -42,7 +46,9 @@ model TransportFinancialInvoice {
   status                     TransportFinancialInvoiceStatus @default(OPEN)
   issuedAt                   DateTime                        @default(now())
   updatedAt                  DateTime                        @updatedAt
+  quote                      TransportFinancialQuote         @relation(fields: [quoteId, patientId, currency, totalMinor, patientResponsibilityMinor, insurerResponsibilityMinor], references: [id, patientId, currency, totalMinor, patientResponsibilityMinor, insurerResponsibilityMinor], onDelete: Restrict)
 
+  @@unique([quoteId, patientId, currency, totalMinor, patientResponsibilityMinor, insurerResponsibilityMinor], map: "TransportFinInvoice_quote_ident_key")
   @@index([patientId, issuedAt])
   @@index([status, issuedAt])
 }
@@ -58,6 +64,8 @@ model TransportFinancialCapture {
   amountMinor         Int
   verifiedAt          DateTime
   createdAt           DateTime @default(now())
+  quote               TransportFinancialQuote @relation(fields: [quoteId, patientId, currency], references: [id, patientId, currency], onDelete: Restrict)
+  refunds             TransportFinancialRefund[]
 
   @@unique([id, currency], map: "TransportFinCapture_id_currency_key")
   @@index([quoteId, verifiedAt])
@@ -73,6 +81,7 @@ model TransportFinancialRefund {
   amountMinor         Int
   verifiedAt          DateTime
   createdAt           DateTime @default(now())
+  capture             TransportFinancialCapture @relation(fields: [captureId, currency], references: [id, currency], onDelete: Restrict)
 
   @@index([captureId, verifiedAt])
 }
@@ -96,6 +105,7 @@ model TransportFinancialInsuranceAuthorization {
   validUntil                DateTime?
   verifiedAt                DateTime
   createdAt                 DateTime                         @default(now())
+  quote                     TransportFinancialQuote         @relation(fields: [quoteId, patientId], references: [id, patientId], onDelete: Restrict)
 
   @@index([quoteId, verifiedAt])
   @@index([patientId, verifiedAt], map: "TransportFinInsurance_patient_verified_idx")

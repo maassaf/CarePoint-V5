@@ -57,6 +57,7 @@ CREATE TABLE "TransportFinancialInvoice" (
 );
 CREATE UNIQUE INDEX "TransportFinancialInvoice_number_key" ON "TransportFinancialInvoice"("number");
 CREATE UNIQUE INDEX "TransportFinancialInvoice_quoteId_key" ON "TransportFinancialInvoice"("quoteId");
+CREATE UNIQUE INDEX "TransportFinInvoice_quote_ident_key" ON "TransportFinancialInvoice"("quoteId","patientId","currency","totalMinor","patientResponsibilityMinor","insurerResponsibilityMinor");
 CREATE INDEX "TransportFinancialInvoice_patientId_issuedAt_idx" ON "TransportFinancialInvoice"("patientId","issuedAt");
 CREATE INDEX "TransportFinancialInvoice_status_issuedAt_idx" ON "TransportFinancialInvoice"("status","issuedAt");
 

@@ -29,3 +29,6 @@ Composite foreign keys enforce patient and transport-mode identity between quote
 - Depends on PR #44 foundation and should remain **unmerged and unapplied** until these gates are designed and passed.
 
 This branch changes only code, Prisma source and a migration file; **no live V3/V4 or Forgejo primary branch modifications**.
+
+## Prisma schema parity check
+The initial PR #45 migration defined composite PostgreSQL FKs without declaring their corresponding Prisma `@relation` fields. The follow-up correction defines inverse and owning relations for all quote/request, invoice/quote, capture/quote, refund/capture and insurance/quote links. It adds a corresponding unique composite index for the one-to-one invoice relation, preserving the existing single-invoice-per-quote rule. Prisma `validate`, Prisma client generation and TypeScript compile PASS; all 14 PostgreSQL shadow tests still PASS with explicit `ROLLBACK` and the database left stopped. This reduces schema drift when future Prisma migrations are generated.
