@@ -8,6 +8,7 @@ import { QuestionnaireTriggersModule } from "../questionnaire-triggers/questionn
 import { ProviderSlotInventoryController } from "./provider-slot-inventory.controller";
 import { PatientJourneysController, ProviderWaitlistController } from "./patient-journeys.controller";
 import { PatientJourneysService } from "./patient-journeys.service";
+import { ProvisionalBookingExpiryService } from "./provisional-booking-expiry.service";
 import { Release1AvailabilityPolicyService } from "./release1-availability-policy.service";
 import { Release1ContextualBookingService } from "./release1-contextual-booking.service";
 import { Release1LocationDiscoveryService } from "./release1-location-discovery.service";
@@ -136,6 +137,6 @@ class BookingController {
 @Module({
   imports: [ProvidersModule, QuestionnaireTriggersModule],
   controllers: [PatientJourneysController, ProviderWaitlistController, ProviderSlotInventoryController, ProviderLocationsController, ProviderServicesController, ProviderAvailabilityController, ProviderAppointmentsController, ServiceSearchController, AvailabilitySearchController, BookingController],
-  providers: [PatientJourneysService, SchedulingService, Release1LocationDiscoveryService, Release1AvailabilityPolicyService, Release1ContextualBookingService, Release1SchedulingContextService],
+  providers: [ProvisionalBookingExpiryService, PatientJourneysService, SchedulingService, Release1LocationDiscoveryService, Release1AvailabilityPolicyService, Release1ContextualBookingService, Release1SchedulingContextService],
 })
 export class SchedulingModule {}
