@@ -8,6 +8,7 @@ import 'package:carepoint_mobile_core/carepoint_api.dart';
 import 'package:carepoint_mobile_core/carepoint_token_store.dart';
 import 'package:carepoint_mobile_core/carepoint_localization.dart';
 import 'package:carepoint_mobile_core/care_booking.dart';
+import 'package:carepoint_mobile_core/care_journeys_localization.dart';
 import 'package:carepoint_mobile_core/care_visits.dart';
 import 'package:carepoint_mobile_core/patient_care_journeys.dart';
 
@@ -36,6 +37,37 @@ Future<void> confirmBooking(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 void main() {
+  testWidgets('MED-T01 Find care shows real doctor specialty and price in English and Arabic', (tester) async {
+  tester.view.physicalSize = const Size(1200, 2200);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  final doctor = service('Cardiology Consultation');
+  doctor['id'] = 'med-t01-service';
+  doctor['provider'] = {
+    'class': 'DOCTOR', 'displayName': 'Synthetic Doctor',
+    'doctorProfile': {'specialties': [
+      {'specialty': {'active': true, 'code': 'CARD', 'labels': {'en':'Cardiology','ar':'طب القلب','fr':'Cardiologie','es':'Cardiología'}}}
+    ]}
+  };
+  final active = session((r) async {
+    if (r.url.path.endsWith('/specialties') || r.url.path.endsWith('/other-provider-categories')) return http.Response('{"items":[]}', 200);
+    if (r.url.path.endsWith('/discovery')) return http.Response(jsonEncode({'items':[doctor],'nextPage':null}),200,headers:{'content-type':'application/json; charset=utf-8'});
+    throw StateError('Unexpected test route');
+  });
+  for (final locale in [CarePointLocale.en,CarePointLocale.ar]) {
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: Directionality(textDirection: locale.textDirection,
+      child: CareDiscoveryPage(session: active,locale: locale,onBooked: () {})))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(journeyText(locale, 'filters')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('care-specialties-med-t01-service')), findsOneWidget);
+    expect(find.textContaining(locale==CarePointLocale.ar?'طب القلب':'Cardiology'), findsWidgets);
+    expect(find.textContaining('200.00 SAR'), findsWidgets);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }
+});
+
   testWidgets('F1 booking is not sent until the explicit contextual confirmation', (tester) async {
     var posts = 0; bool? result;
     final active = session((request) async {

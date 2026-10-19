@@ -13,6 +13,28 @@ import 'package:carepoint_mobile_core/care_provider_schedule.dart';
 
 CarePointApi client(Future<http.Response> Function(http.Request) handler) => CarePointApi(baseUrl: 'https://carepoint.test/api/v1', client: MockClient(handler), tokenStore: MemoryCarePointTokenStore());
 void main() {
+  test('MED-T01 specialty uses verified active doctor data, translations and deduplication', () {
+    final doctorService = <String,dynamic>{
+      'provider': {
+        'class': 'DOCTOR',
+        'doctorProfile': {'specialties': [
+          {'specialty': {'code': 'CARD', 'active': true, 'labels': {'en': 'Cardiology', 'es': 'Cardiología', 'ar': 'طب القلب', 'fr': 'Cardiologie'}}},
+          {'specialty': {'code': 'CARD', 'active': true, 'labels': {'en': 'Cardiology', 'es': 'Cardiología', 'ar': 'طب القلب', 'fr': 'Cardiologie'}}},
+          {'specialty': {'code': 'OLD', 'active': false, 'labels': {'en': 'Expired specialty'}}}
+        ]}
+      }
+    };
+    expect(journeyDoctorSpecialtyNames(doctorService, 'en'), ['Cardiology']);
+    expect(journeyDoctorSpecialtyNames(doctorService, 'es'), ['Cardiología']);
+    expect(journeyDoctorSpecialtyNames(doctorService, 'ar'), ['طب القلب']);
+    expect(journeyDoctorSpecialtyNames(doctorService, 'fr'), ['Cardiologie']);
+    expect(journeyDoctorSpecialtyNames(doctorService, 'de'), ['Cardiology']);
+    doctorService['provider']['class'] = 'OTHER_PROVIDER';
+    expect(journeyDoctorSpecialtyNames(doctorService, 'en'), isEmpty);
+    doctorService['provider']['class'] = 'DOCTOR';
+    doctorService['provider']['doctorProfile']['specialties'] = [{'specialty': {'active': false, 'code': 'CARD'}}];
+    expect(journeyDoctorSpecialtyNames(doctorService, 'en'), isEmpty);
+  });
   test('F1 dates reject normalised impossible calendar values', () {
     expect(parseJourneyDate('31/02/2026'), isNull); expect(parseJourneyDate('29/02/2025'), isNull);
     expect(parseJourneyDate('29/02/2024'), DateTime(2024, 2, 29)); expect(parseJourneyDate('2026-09-11'), isNull);

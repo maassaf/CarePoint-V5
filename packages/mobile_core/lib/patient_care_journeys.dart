@@ -113,7 +113,17 @@ class _CareDiscoveryPageState extends State<CareDiscoveryPage> {
     if (!busy && items.isEmpty && error == null) Padding(padding: const EdgeInsets.all(24), child: Text(t('empty'))),
     for (final row in items) Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(label(row, 'name'), style: Theme.of(context).textTheme.titleMedium),
-      Text(journeyMap(row['provider'])['displayName']?.toString() ?? ''), const SizedBox(height: 8),
+      Text(journeyMap(row['provider'])['displayName']?.toString() ?? ''),
+      if (journeyDoctorSpecialtyNames(row, widget.locale.name).isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 8),
+          child: Text(
+            '${t('specialty')}: ${journeyDoctorSpecialtyNames(row, widget.locale.name).join(', ')}',
+            key: ValueKey('care-specialties-${row['id']}'),
+          ),
+        )
+      else
+        const SizedBox(height: 8),
       Wrap(spacing: 8, runSpacing: 8, children: journeyList(row['modalities']).map((m) => OutlinedButton(
         onPressed: () => open(row, m['modality'].toString()),
         child: Text('${t(m['modality'].toString())} · ${journeyMoney(m['priceMinor'], row['currency'])}'),

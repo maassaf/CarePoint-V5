@@ -68,6 +68,26 @@ JourneyMap journeyClinic(JourneyMap service) {
   }
   return {};
 }
+/// Only verified, active medical specialties attached to a doctor in the
+/// public discovery response are shown. No diagnosis inferred from service name.
+List<String> journeyDoctorSpecialtyNames(JourneyMap service, String locale) {
+  final provider = journeyMap(service['provider']);
+  if (provider['class'] != 'DOCTOR') return const [];
+  final doctor = journeyMap(provider['doctorProfile']);
+  final labels = <String>{};
+  for (final assignment in journeyList(doctor['specialties'])) {
+    final specialty = journeyMap(assignment['specialty']);
+    if (specialty.isEmpty || specialty['active'] != true) continue;
+    final names = journeyMap(specialty['labels']);
+    final localized = names[locale]?.toString().trim() ?? '';
+    final english = names['en']?.toString().trim() ?? '';
+    final fallback = specialty['code']?.toString().trim() ?? '';
+    final name = localized.isNotEmpty ? localized : (english.isNotEmpty ? english : fallback);
+    if (name.isNotEmpty) labels.add(name);
+  }
+  return labels.toList(growable: false);
+}
+
 String journeyMoney(dynamic minor, dynamic currency) {
   final value = num.tryParse(minor?.toString() ?? '');
   return value == null ? '-' : '${(value / 100).toStringAsFixed(2)} ${currency ?? ''}';
