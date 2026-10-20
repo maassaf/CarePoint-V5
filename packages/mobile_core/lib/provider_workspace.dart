@@ -213,7 +213,18 @@ class _ProviderWorkspaceState extends State<ProviderWorkspace> {
     final patientName = [patient['firstName'], patient['lastName']].whereType<String>().where((v) => v.isNotEmpty).join(' ');
     final isTelemedicine = item['modality'] == 'TELEMEDICINE' && item['status'] == 'CONFIRMED';
     final clinical = item['status'] == 'CONFIRMED' || item['status'] == 'COMPLETED';
-    return Card(child: Padding(padding: const EdgeInsets.only(bottom: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: [
+        'CarePoint appointment',
+        item['id']?.toString() ?? '',
+        patientName,
+        service['name']?.toString() ?? '',
+        item['status']?.toString() ?? '',
+        item['startsAt']?.toString() ?? '',
+      ].join(' | '),
+      child: Card(child: Padding(padding: const EdgeInsets.only(bottom: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       ListTile(
         leading: CircleAvatar(backgroundColor: widget.accent.withValues(alpha: .14), child: Icon(_modalityIcon(item['modality']?.toString()), color: widget.accent)),
         title: Text(patientName.isEmpty ? service['name']?.toString() ?? 'Appointment' : patientName, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -279,7 +290,7 @@ class _ProviderWorkspaceState extends State<ProviderWorkspace> {
           label: Text(doctorOfflineClinicalDraftText(locale, 'title')),
         ),
       ),
-    ])));
+    ]))));
   }
 
   Widget _services() {

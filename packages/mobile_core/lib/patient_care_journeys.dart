@@ -111,7 +111,20 @@ class _CareDiscoveryPageState extends State<CareDiscoveryPage> {
     if (catalogFailed) JourneyFailure(locale: widget.locale, message: t('error'), onRetry: loadCatalogs),
     if (error != null) JourneyFailure(locale: widget.locale, message: error!, onRetry: () => search(page: items.isNotEmpty ? nextPage : null)),
     if (!busy && items.isEmpty && error == null) Padding(padding: const EdgeInsets.all(24), child: Text(t('empty'))),
-    for (final row in items) Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    for (final row in items) Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: [
+        'CarePoint service',
+        row['id']?.toString() ?? '',
+        label(row, 'name'),
+        journeyMap(row['provider'])['displayName']?.toString() ?? '',
+        if (journeyDoctorSpecialtyNames(row, widget.locale.name).isNotEmpty)
+          '${t('specialty')}: ${journeyDoctorSpecialtyNames(row, widget.locale.name).join(', ')}',
+        ...journeyList(row['modalities']).map((m) =>
+          '${t(m['modality'].toString())} ${journeyMoney(m['priceMinor'], row['currency'])}'),
+      ].join(' | '),
+      child: Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(label(row, 'name'), style: Theme.of(context).textTheme.titleMedium),
       Text(journeyMap(row['provider'])['displayName']?.toString() ?? ''),
       if (journeyDoctorSpecialtyNames(row, widget.locale.name).isNotEmpty)
@@ -128,7 +141,7 @@ class _CareDiscoveryPageState extends State<CareDiscoveryPage> {
         onPressed: () => open(row, m['modality'].toString()),
         child: Text('${t(m['modality'].toString())} · ${journeyMoney(m['priceMinor'], row['currency'])}'),
       )).toList()),
-    ]))),
+    ])))),
     if (busy) const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
     if (!busy && nextPage != null) OutlinedButton(onPressed: () => search(page: nextPage), child: Text(t('more'))),
   ]));
