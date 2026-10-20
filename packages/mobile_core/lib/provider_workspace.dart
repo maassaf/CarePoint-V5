@@ -10,6 +10,7 @@ import 'doctor_work_queue.dart';
 import 'other_provider_patient_snapshot.dart';
 import 'secure_contact_action.dart';
 import 'telehealth_room.dart';
+import 'professional_home.dart';
 
 class ProviderWorkspace extends StatefulWidget {
   const ProviderWorkspace({
@@ -107,6 +108,12 @@ class _ProviderWorkspaceState extends State<ProviderWorkspace> {
           selectedIcon: const Icon(Icons.schedule),
           label: cpText(locale, 'workspace.availability'),
         ),
+        if (widget.session.role == 'DOCTOR')
+          NavigationDestination(
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home),
+            label: professionalHomeText(locale, 'home'),
+          ),
       ],
     );
   }
@@ -146,7 +153,20 @@ class _ProviderWorkspaceState extends State<ProviderWorkspace> {
     appBar: AppBar(title: Text(widget.title), actions: [
       IconButton(onPressed: refreshAll, icon: const Icon(Icons.refresh_rounded), tooltip: cpText(locale, 'common.refresh')),
     ]),
-    body: busy ? const Center(child: CircularProgressIndicator()) : error != null ? _ErrorPanel(message: error!, onRetry: refreshAll, locale: locale) : IndexedStack(index: tab, children: [_agenda(), _services(), _availability()]),
+    body: widget.session.role == 'DOCTOR' && tab == 3
+        ? ProfessionalHomeLanding(
+            session: widget.session,
+            locale: locale,
+            sessionUiController: widget.sessionUiController,
+            accent: widget.accent,
+            dashboardOnly: true,
+            child: const SizedBox.shrink(),
+          )
+        : busy
+            ? const Center(child: CircularProgressIndicator())
+            : error != null
+                ? _ErrorPanel(message: error!, onRetry: refreshAll, locale: locale)
+                : IndexedStack(index: tab, children: [_agenda(), _services(), _availability()]),
     floatingActionButton: tab == 1
         ? FloatingActionButton.extended(onPressed: _allowedServiceModalities.isEmpty ? null : _createService, icon: const Icon(Icons.add), label: Text(cpText(locale, 'workspace.newService')))
         : tab == 2

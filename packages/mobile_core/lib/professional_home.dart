@@ -12,12 +12,16 @@ class ProfessionalHomeLanding extends StatefulWidget {
     required this.sessionUiController,
     required this.accent,
     required this.child,
+    this.dashboardOnly = false,
   });
   final CarePointSession session;
   final CarePointLocale locale;
   final CarePointSessionUiController sessionUiController;
   final Color accent;
   final Widget child;
+  /// Render the activity summary as a regular selectable destination without
+  /// hijacking the authenticated professional's initial navigation.
+  final bool dashboardOnly;
   @override
   State<ProfessionalHomeLanding> createState() => _ProfessionalHomeLandingState();
 }
@@ -59,7 +63,7 @@ class _ProfessionalHomeLandingState extends State<ProfessionalHomeLanding> {
   @override
   Widget build(BuildContext context) => Directionality(
     textDirection: widget.locale.textDirection,
-    child: home
+    child: widget.dashboardOnly || home
         ? _home()
         : Stack(children: [
             Positioned.fill(child: widget.child),
@@ -117,7 +121,7 @@ class _ProfessionalHomeLandingState extends State<ProfessionalHomeLanding> {
             Text(t('explainer'), style: Theme.of(context).textTheme.bodySmall),
           ],
           const SizedBox(height: 24),
-          FilledButton.icon(
+          if (!widget.dashboardOnly) FilledButton.icon(
             key: const ValueKey('professional-open-workspace'),
             onPressed: () => setState(() => home = false),
             icon: const Icon(Icons.medical_services_outlined),
