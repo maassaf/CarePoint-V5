@@ -44,6 +44,15 @@ class MockDecisionReadService {
   }
 }
 
+class MockClinicCareStartService {
+  constructor() { this.calls = []; }
+  async start(principal, appointmentId, body) {
+    this.calls.push({ principal, appointmentId, body });
+    if (body?.attendanceConfirmed !== true) throw new ConflictException('PATIENT_PRESENCE_REQUIRED');
+    return { appointmentId, replayed: false, workflowEvent: { eventType: 'CLINIC_STARTED' } };
+  }
+}
+
 test('POST provider decision HTTP route enforces auth, DTO, idempotent replay and conflicting retry', async (t) => {
   require.extensions['.ts'] = (module, filename) => {
     const source = readFileSync(filename, 'utf8');
@@ -66,16 +75,21 @@ test('POST provider decision HTTP route enforces auth, DTO, idempotent replay an
     if (request === './professional-decision-read.service' && parent?.filename.endsWith('professional-decision.controller.ts')) {
       return { ProfessionalDecisionReadService: MockDecisionReadService };
     }
+    if (request === './clinic-care-start.service' && parent?.filename.endsWith('professional-decision.controller.ts')) {
+      return { ClinicCareStartService: MockClinicCareStartService };
+    }
     return oldLoad.apply(this, arguments);
   };
 
   const controllerPath = fileURLToPath(new URL('../src/modules/scheduling/professional-decision.controller.ts', import.meta.url));
   const { ProfessionalDecisionController } = require(controllerPath);
   const db = new MockDecisionService();
+  const clinic = new MockClinicCareStartService();
   class FixtureModule {}
   NestModule({ controllers: [ProfessionalDecisionController], providers: [
     { provide: MockDecisionService, useValue: db },
     { provide: MockDecisionReadService, useValue: new MockDecisionReadService() },
+    { provide: MockClinicCareStartService, useValue: clinic },
   ] })(FixtureModule);
   const app = await NestFactory.create(FixtureModule, { logger: false });
   const reflector = app.get(Reflector);
@@ -119,4 +133,19 @@ test('POST provider decision HTTP route enforces auth, DTO, idempotent replay an
   assert.equal(replay.body.replayed, true);
   assert.equal((await call({ decision: 'DECLINED', reason: 'Unavailable', idempotencyKey: 'http-decline-0001' })).status, 409);
   assert.equal(db.calls.length, 3, 'unauthenticated and malformed traffic never reaches domain service');
+
+  const clinicUrl = url.replace('/decision', '/clinic-start');
+  const clinicCall = async (token, body) => {
+    const response = await fetch(clinicUrl, { method: 'POST', headers: {
+      'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}),
+    }, body: JSON.stringify(body) });
+    return { status: response.status, body: await response.json() };
+  };
+  const attend = { attendanceConfirmed: true, idempotencyKey: 'clinic-http-001' };
+  assert.equal((await clinicCall(null, attend)).status, 401);
+  assert.equal((await clinicCall('patient-token', attend)).status, 403);
+  const clinicStarted = await clinicCall('doctor-token', attend);
+  assert.equal(clinicStarted.status, 200);
+  assert.equal(clinicStarted.body.workflowEvent.eventType, 'CLINIC_STARTED');
+  assert.equal(clinic.calls.length, 1, 'the authorized clinic route reaches its domain service exactly once');
 });

@@ -9,6 +9,7 @@ import { ProviderSlotInventoryController } from "./provider-slot-inventory.contr
 import { PatientJourneysController, ProviderWaitlistController } from "./patient-journeys.controller";
 import { PatientJourneysService } from "./patient-journeys.service";
 import { CareStartEligibilityService } from "./care-start-eligibility.service";
+import { ClinicCareStartService } from "./clinic-care-start.service";
 import { ProfessionalDecisionController } from "./professional-decision.controller";
 import { ProfessionalDecisionReadService } from "./professional-decision-read.service";
 import { ProfessionalDecisionService } from "./professional-decision.service";
@@ -141,7 +142,7 @@ class BookingController {
 @Module({
   imports: [ProvidersModule, QuestionnaireTriggersModule],
   controllers: [PatientJourneysController, ProviderWaitlistController, ProviderSlotInventoryController, ProviderLocationsController, ProviderServicesController, ProviderAvailabilityController, ProviderAppointmentsController, ProfessionalDecisionController, ServiceSearchController, AvailabilitySearchController, BookingController],
-  providers: [ProvisionalBookingExpiryService, PatientJourneysService, SchedulingService, Release1LocationDiscoveryService, Release1AvailabilityPolicyService, Release1ContextualBookingService, Release1SchedulingContextService, ProfessionalDecisionService, ProfessionalDecisionReadService, CareStartEligibilityService],
+  providers: [ProvisionalBookingExpiryService, PatientJourneysService, SchedulingService, Release1LocationDiscoveryService, Release1AvailabilityPolicyService, Release1ContextualBookingService, Release1SchedulingContextService, ProfessionalDecisionService, ProfessionalDecisionReadService, CareStartEligibilityService, ClinicCareStartService],
   exports: [CareStartEligibilityService],
 })
 export class SchedulingModule {}

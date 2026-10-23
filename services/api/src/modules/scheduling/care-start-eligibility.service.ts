@@ -102,6 +102,22 @@ export class CareStartEligibilityService {
       contactConfirmedAt: Date | null; latitude: unknown; longitude: unknown } | null,
     now: number,
   ) {
+    if (action === "CLINIC_START") {
+      if (appointment.modality !== "CLINIC") {
+        return { satisfied: false, reason: "MODALITY_MISMATCH" };
+      }
+      // No new clinic-start endpoint exists in V3 or in V4 before rollout.
+      if (!this.isAcceptanceEnabledForV4()) {
+        return { satisfied: false, reason: "MODALITY_GATE_NOT_CONNECTED" };
+      }
+      if (now < appointment.startsAt.getTime() - 60 * 60_000) {
+        return { satisfied: false, reason: "CLINIC_WINDOW_NOT_OPEN" };
+      }
+      if (now > appointment.endsAt.getTime() + 60 * 60_000) {
+        return { satisfied: false, reason: "CLINIC_WINDOW_CLOSED" };
+      }
+      return { satisfied: true, reason: "READY" };
+    }
     if (action === "HOME_ARRIVAL") {
       if (appointment.modality !== "HOME_VISIT") {
         return { satisfied: false, reason: "MODALITY_MISMATCH" };
@@ -118,8 +134,6 @@ export class CareStartEligibilityService {
       }
       return { satisfied: true, reason: "READY" };
     }
-    // Clinic check-in/start route still needs a verified, actor-scoped
-    // implementation. Do not infer a clinic start from a stored address.
     if (action !== "VIDEO_JOIN") {
       return { satisfied: false, reason: "MODALITY_GATE_NOT_CONNECTED" };
     }

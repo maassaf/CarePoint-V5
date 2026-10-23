@@ -126,8 +126,15 @@ test('server care-start eligibility reloads finance and modality facts rather th
   finance.cleared = true;
   finance.reason = 'CLEARED';
   appointment.modality = 'CLINIC';
-  assert.equal((await eligibility.evaluate(appointment.id, 'CLINIC_START')).reason,
-    'MODALITY_GATE_NOT_CONNECTED', 'clinic start remains blocked until each real server action is inventoried');
+  assert.deepEqual(await eligibility.evaluate(appointment.id, 'CLINIC_START'), {
+    appointmentId: appointment.id, allowed: true, reason: 'CLEARED',
+  }, 'clinic access can only become READY in the scheduled window and after financial and professional clearance');
+  appointment.startsAt = new Date(now + 90 * 60_000);
+  assert.equal((await eligibility.evaluate(appointment.id, 'CLINIC_START')).reason, 'CLINIC_WINDOW_NOT_OPEN');
+  appointment.startsAt = new Date(now + 5 * 60_000);
+  appointment.endsAt = new Date(now - 90 * 60_000);
+  assert.equal((await eligibility.evaluate(appointment.id, 'CLINIC_START')).reason, 'CLINIC_WINDOW_CLOSED');
+  appointment.endsAt = new Date(now + 40 * 60_000);
 
   appointment.modality = 'TELEMEDICINE';
   appointment.professionalDecisionStatus = null;
@@ -148,7 +155,7 @@ test('server care-start eligibility reloads finance and modality facts rather th
   const list = await eligibility.present([{ ...appointment }, clinic]);
   assert.deepEqual(list.map(row => [row.canStartCare, row.careStartReason]), [
     [true, 'CLEARED'],
-    [false, 'MODALITY_GATE_NOT_CONNECTED'],
+    [true, 'CLEARED'],
   ], 'the list must derive care-start status from the same real rule, not client-computed flags');
   assert.equal(list[1].professionalDecisionStatus, 'ACCEPTED');
 });
