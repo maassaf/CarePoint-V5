@@ -1,6 +1,6 @@
 -- Additive V4-only professional acceptance state. Existing appointments stay NULL.
 CREATE TYPE "ProfessionalDecisionStatus" AS ENUM ('PENDING', 'ACCEPTED', 'DECLINED');
-CREATE TYPE "ProfessionalCompensationSourceKind" AS ENUM ('CARD_PAYMENT', 'INSURANCE_AUTHORIZATION');
+CREATE TYPE "ProfessionalCompensationSourceKind" AS ENUM ('CARD_PAYMENT', 'INSURANCE_AUTHORIZATION', 'UNMATCHED_FINANCIAL_EXPOSURE');
 CREATE TYPE "ProfessionalCompensationStatus" AS ENUM ('PENDING', 'PROCESSING', 'SUCCEEDED', 'FAILED');
 
 ALTER TABLE "Appointment" ADD COLUMN "professionalDecisionStatus" "ProfessionalDecisionStatus";

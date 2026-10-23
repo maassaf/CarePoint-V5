@@ -80,6 +80,7 @@ enum ProfessionalDecisionStatus {
 enum ProfessionalCompensationSourceKind {
   CARD_PAYMENT
   INSURANCE_AUTHORIZATION
+  UNMATCHED_FINANCIAL_EXPOSURE
 }
 
 enum ProfessionalCompensationStatus {
