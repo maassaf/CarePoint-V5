@@ -12,6 +12,7 @@ import type { AuthPrincipal } from "@carepoint/identity";
 import { createHash, randomBytes } from "node:crypto";
 import type { EncryptedEnvelope } from "@carepoint/security";
 import { PrismaService } from "../../infrastructure/prisma/prisma.module";
+import { CareStartEligibilityService } from "../scheduling/care-start-eligibility.service";
 import { DatabaseAuditService } from "../../infrastructure/audit/audit.service";
 import { TelehealthEnvelopeService } from "./telehealth-envelope.service";
 import { TelehealthProviderService } from "./telehealth-provider.service";
@@ -31,6 +32,7 @@ export class TelehealthService {
     private readonly audit: DatabaseAuditService,
     private readonly envelope: TelehealthEnvelopeService,
     private readonly provider: TelehealthProviderService,
+    private readonly careStart: CareStartEligibilityService,
   ) {}
 
   async status(principal: AuthPrincipal, appointmentId: string) {
@@ -48,7 +50,7 @@ export class TelehealthService {
         endsAt: appointment.endsAt.toISOString(),
         joinOpensAt: new Date(appointment.startsAt.getTime() - JOIN_EARLY_MINUTES * 60_000).toISOString(),
         joinClosesAt: new Date(appointment.endsAt.getTime() + JOIN_LATE_MINUTES * 60_000).toISOString(),
-        canJoin: false, startedAt: null, endedAt: null,
+        canJoin: false, careStartReason: "APPOINTMENT_NOT_CONFIRMED", startedAt: null, endedAt: null,
       };
     }
     const session = await this.ensureSession(appointment);
@@ -126,6 +128,9 @@ export class TelehealthService {
       );
     }
 
+    // A displayed canJoin value can be stale. Re-read the provider decision,
+    // finance and session facts immediately before issuing any LiveKit token.
+    await this.careStart.assertCanStartCare(appointmentId, "VIDEO_JOIN");
     const key = await this.envelope.decryptSessionKey(this.toEnvelope(session));
     const participantIdentity = this.participantIdentity(session.id, principal.accountId);
     const issued = await this.provider.issueJoinToken({
@@ -262,7 +267,10 @@ export class TelehealthService {
   }
 
   private async view(appointment: Awaited<ReturnType<TelehealthService["requireParticipant"]>>, session: TelehealthSession, principal: AuthPrincipal) {
-    const [financialClearance, now] = [await this.financialClearance(appointment), Date.now()];
+    const [financialClearance, careStartDecision] = await Promise.all([
+      this.financialClearance(appointment), this.careStart.evaluate(appointment.id, "VIDEO_JOIN"),
+    ]);
+    const now = Date.now();
     const joinOpensAt = new Date(appointment.startsAt.getTime() - JOIN_EARLY_MINUTES * 60_000);
     const joinClosesAt = new Date(appointment.endsAt.getTime() + JOIN_LATE_MINUTES * 60_000);
     const participantReady = principal.role === "PATIENT" ? Boolean(session.patientReadyAt) : Boolean(session.providerReadyAt);
@@ -281,7 +289,8 @@ export class TelehealthService {
       endsAt: appointment.endsAt.toISOString(),
       joinOpensAt: joinOpensAt.toISOString(),
       joinClosesAt: joinClosesAt.toISOString(),
-      canJoin: financialClearance.cleared &&
+      careStartReason: careStartDecision.reason,
+      canJoin: careStartDecision.allowed && financialClearance.cleared &&
         now >= joinOpensAt.getTime() && now <= joinClosesAt.getTime() &&
         Boolean(session.consentId) && participantReady &&
         session.status !== "ENDED" && session.status !== "CANCELLED",
