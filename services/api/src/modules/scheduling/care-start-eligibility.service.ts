@@ -54,15 +54,23 @@ export class CareStartEligibilityService {
       select: { appointmentId: true, status: true, consentId: true,
         patientReadyAt: true, providerReadyAt: true },
     }) : [];
+    const visitIds = rows.filter(row => row.modality !== "TELEMEDICINE").map(row => row.id);
+    const visitContexts = visitIds.length ? await this.prisma.appointmentVisitContext.findMany({
+      where: { appointmentId: { in: visitIds } },
+      select: { appointmentId: true, modality: true, addressValidatedAt: true,
+        contactConfirmedAt: true, latitude: true, longitude: true },
+    }) : [];
     const sessionsByAppointment = new Map(sessions.map(session => [session.appointmentId, session]));
+    const contextByAppointment = new Map(visitContexts.map(context => [context.appointmentId, context]));
     const now = Date.now();
     const enforceProfessionalAcceptance = this.isAcceptanceEnabledForV4();
     return financialRows.map(row => {
       const action = this.actionForModality(row.modality);
       const session = sessionsByAppointment.get(row.id) ?? null;
+      const context = contextByAppointment.get(row.id) ?? null;
       const verdict = evaluateCareStart({
         action, appointment: row, financialClearance: row.financialClearance,
-        modalityRequirements: this.modalityRequirements(row, action, session, now),
+        modalityRequirements: this.modalityRequirements(row, action, session, context, now),
         enforceProfessionalAcceptance,
       });
       return { ...row, canStartCare: verdict.allowed, careStartReason: verdict.reason };
@@ -90,10 +98,28 @@ export class CareStartEligibilityService {
     appointment: StartAppointment, action: CareStartAction,
     session: { status: string; consentId: string | null;
       patientReadyAt: Date | null; providerReadyAt: Date | null } | null,
+    context: { modality: string; addressValidatedAt: Date | null;
+      contactConfirmedAt: Date | null; latitude: unknown; longitude: unknown } | null,
     now: number,
   ) {
-    // Clinic/home entrypoint checks are Task 7. Never return a favorable
-    // result for a modality whose real boundary is not yet mapped and guarded.
+    if (action === "HOME_ARRIVAL") {
+      if (appointment.modality !== "HOME_VISIT") {
+        return { satisfied: false, reason: "MODALITY_MISMATCH" };
+      }
+      if (now < appointment.startsAt.getTime() - 60 * 60_000) {
+        return { satisfied: false, reason: "HOME_WINDOW_NOT_OPEN" };
+      }
+      if (now > appointment.endsAt.getTime() + 60 * 60_000) {
+        return { satisfied: false, reason: "HOME_WINDOW_CLOSED" };
+      }
+      if (context?.modality !== "HOME_VISIT" || !context.addressValidatedAt
+          || !context.contactConfirmedAt || context.latitude == null || context.longitude == null) {
+        return { satisfied: false, reason: "VISIT_CONTEXT_UNVERIFIED" };
+      }
+      return { satisfied: true, reason: "READY" };
+    }
+    // Clinic check-in/start route still needs a verified, actor-scoped
+    // implementation. Do not infer a clinic start from a stored address.
     if (action !== "VIDEO_JOIN") {
       return { satisfied: false, reason: "MODALITY_GATE_NOT_CONNECTED" };
     }

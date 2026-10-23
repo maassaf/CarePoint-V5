@@ -2,6 +2,7 @@ import { Body, Controller, Header, Module, Param, Post } from "@nestjs/common";
 import type { AuthPrincipal } from "@carepoint/identity";
 import { CurrentPrincipal, RequirePermissions } from "../../security/api-security.module";
 import { ProvidersModule } from "../providers/providers.module";
+import { SchedulingModule } from "../scheduling/scheduling.module";
 import { ServiceSignatureModule } from "../service-signature/service-signature.module";
 import {
   ProviderWorkflowService,
@@ -69,7 +70,7 @@ class ProviderWorkflowController {
 }
 
 @Module({
-  imports: [ProvidersModule, ServiceSignatureModule],
+  imports: [ProvidersModule, ServiceSignatureModule, SchedulingModule],
   controllers: [ProviderWorkflowController],
   providers: [ProviderWorkflowService],
 })

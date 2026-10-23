@@ -8,6 +8,7 @@ import { Prisma } from "@prisma/client";
 import type { AuthPrincipal } from "@carepoint/identity";
 import { PrismaService } from "../../infrastructure/prisma/prisma.module";
 import { DatabaseAuditService } from "../../infrastructure/audit/audit.service";
+import { CareStartEligibilityService } from "../scheduling/care-start-eligibility.service";
 import { ProviderCategoryCapabilityService } from "../providers/provider-category-capability.service";
 import {
   normalizeTransportEquipmentConfirmation,
@@ -32,7 +33,13 @@ export class ProviderWorkflowService {
     private readonly prisma: PrismaService,
     private readonly audit: DatabaseAuditService,
     private readonly capabilities: ProviderCategoryCapabilityService,
+    private readonly careStart: CareStartEligibilityService,
   ) {}
+
+  private isV4ProfessionalAcceptanceEnabled(): boolean {
+    return process.env.CAREPOINT_DEPLOYMENT_TARGET?.toLowerCase() === "v4"
+      && process.env.CAREPOINT_V4_PROFESSIONAL_ACCEPTANCE_ENABLED === "true";
+  }
 
   async arriveHomeVisit(principal: AuthPrincipal, appointmentId: string) {
     const provider = await this.capabilities.assertWorkflowCapability(
@@ -49,6 +56,11 @@ export class ProviderWorkflowService {
       select: { id: true, patientId: true, status: true },
     });
     if (!appointment) throw new NotFoundException("Assigned confirmed home visit not found.");
+    // Preserve the previous V3 flow and leave the rollout disabled by default.
+    // The gate independently reloads appointment, finance and verified visit context.
+    if (this.isV4ProfessionalAcceptanceEnabled()) {
+      await this.careStart.assertCanStartCare(appointment.id, "HOME_ARRIVAL");
+    }
 
     const event = await this.recordOnce({
       providerId: provider.providerId,
@@ -83,6 +95,11 @@ export class ProviderWorkflowService {
       select: { id: true, patientId: true, status: true },
     });
     if (!appointment) throw new NotFoundException("Assigned home visit not found.");
+    // Only gate the first completion. Historical COMPLETED idempotent replays
+    // retain their existing behavior; first-time CONFIRMED care cannot bypass arrival.
+    if (appointment.status === "CONFIRMED" && this.isV4ProfessionalAcceptanceEnabled()) {
+      await this.careStart.assertCanStartCare(appointment.id, "HOME_ARRIVAL");
+    }
 
     const formResponseId = this.requiredId(input?.formResponseId, "formResponseId");
     const response = await this.prisma.providerCategoryFormResponse.findFirst({

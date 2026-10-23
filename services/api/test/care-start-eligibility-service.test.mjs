@@ -48,6 +48,8 @@ test('server care-start eligibility reloads finance and modality facts rather th
     providerReadyAt: new Date(now - 60_000),
   };
   const finance = { cleared: true, reason: 'CLEARED' };
+  const homeContext = { appointmentId: appointment.id, modality: 'HOME_VISIT',
+    addressValidatedAt: null, contactConfirmedAt: null, latitude: 33.89, longitude: 35.5 };
   const requestedIds = [];
   const db = {
     appointment: { findUnique: async ({ where }) => {
@@ -59,6 +61,8 @@ test('server care-start eligibility reloads finance and modality facts rather th
       findMany: async ({ where }) => where.appointmentId.in.includes(appointment.id)
         ? [{ ...session, appointmentId: appointment.id }] : [],
     },
+    appointmentVisitContext: { findMany: async ({ where }) => where.appointmentId.in.includes(appointment.id)
+      ? [{ ...homeContext }] : [] },
   };
   const reads = { present: async rows => rows.map(row => ({ ...row, financialClearance: { ...finance } })) };
   const eligibility = new CareStartEligibilityService(db, reads);
@@ -107,7 +111,20 @@ test('server care-start eligibility reloads finance and modality facts rather th
 
   appointment.modality = 'HOME_VISIT';
   assert.equal((await eligibility.evaluate(appointment.id, 'HOME_ARRIVAL')).reason,
-    'MODALITY_GATE_NOT_CONNECTED', 'home arrival remains blocked until the Task 7 real workflow adapter exists');
+    'VISIT_CONTEXT_UNVERIFIED', 'home arrival needs verified address and patient contact from the server');
+  homeContext.addressValidatedAt = new Date(now - 3600_000);
+  homeContext.contactConfirmedAt = new Date(now - 3600_000);
+  assert.deepEqual(await eligibility.evaluate(appointment.id, 'HOME_ARRIVAL'), {
+    appointmentId: appointment.id, allowed: true, reason: 'CLEARED',
+  }, 'accepted, financed, scheduled home arrival may proceed with verified visit context');
+  appointment.professionalDecisionStatus = 'PENDING';
+  assert.equal((await eligibility.evaluate(appointment.id, 'HOME_ARRIVAL')).reason, 'PROFESSIONAL_ACCEPTANCE_PENDING');
+  appointment.professionalDecisionStatus = 'ACCEPTED';
+  finance.cleared = false;
+  finance.reason = 'PATIENT_PAYMENT_PENDING';
+  assert.equal((await eligibility.evaluate(appointment.id, 'HOME_ARRIVAL')).reason, 'PATIENT_PAYMENT_PENDING');
+  finance.cleared = true;
+  finance.reason = 'CLEARED';
   appointment.modality = 'CLINIC';
   assert.equal((await eligibility.evaluate(appointment.id, 'CLINIC_START')).reason,
     'MODALITY_GATE_NOT_CONNECTED', 'clinic start remains blocked until each real server action is inventoried');
