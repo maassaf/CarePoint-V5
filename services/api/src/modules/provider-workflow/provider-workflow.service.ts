@@ -27,6 +27,17 @@ export interface ConfirmTransportEquipmentInput {
   equipment: string[];
 }
 
+type WorkflowEventDraft = {
+  providerId: string;
+  patientId: string;
+  contextType: string;
+  contextId: string;
+  eventType: string;
+  evidence: Record<string, unknown>;
+  actorId: string;
+  idempotencyKey: string;
+};
+
 @Injectable()
 export class ProviderWorkflowService {
   constructor(
@@ -56,13 +67,7 @@ export class ProviderWorkflowService {
       select: { id: true, patientId: true, status: true },
     });
     if (!appointment) throw new NotFoundException("Assigned confirmed home visit not found.");
-    // Preserve the previous V3 flow and leave the rollout disabled by default.
-    // The gate independently reloads appointment, finance and verified visit context.
-    if (this.isV4ProfessionalAcceptanceEnabled()) {
-      await this.careStart.assertCanStartCare(appointment.id, "HOME_ARRIVAL");
-    }
-
-    const event = await this.recordOnce({
+    const draft: WorkflowEventDraft = {
       providerId: provider.providerId,
       patientId: appointment.patientId,
       contextType: "APPOINTMENT",
@@ -71,7 +76,12 @@ export class ProviderWorkflowService {
       evidence: { appointmentStatus: appointment.status },
       actorId: principal.accountId,
       idempotencyKey: `home-visit-arrival:${provider.providerId}:${appointment.id}`,
-    });
+    };
+    // V4 holds the appointment row lock until the authoritative gate and event
+    // insert have both completed. Reassignment/cancellation must wait or win first.
+    const event = this.isV4ProfessionalAcceptanceEnabled()
+      ? await this.recordAuthorizedHomeEvent(draft)
+      : await this.recordOnce(draft);
     await this.auditWorkflow(principal, provider.providerId, appointment.patientId, event, "HOME_VISIT_ARRIVED");
     return this.present(event);
   }
@@ -95,11 +105,10 @@ export class ProviderWorkflowService {
       select: { id: true, patientId: true, status: true },
     });
     if (!appointment) throw new NotFoundException("Assigned home visit not found.");
-    // Only gate the first completion. Historical COMPLETED idempotent replays
-    // retain their existing behavior; first-time CONFIRMED care cannot bypass arrival.
-    if (appointment.status === "CONFIRMED" && this.isV4ProfessionalAcceptanceEnabled()) {
-      await this.careStart.assertCanStartCare(appointment.id, "HOME_ARRIVAL");
-    }
+    // Historical COMPLETED replays retain the legacy contract; first-time
+    // CONFIRMED completion must be authorized under the appointment lock.
+    const requiresNewCareAuthorization =
+      appointment.status === "CONFIRMED" && this.isV4ProfessionalAcceptanceEnabled();
 
     const formResponseId = this.requiredId(input?.formResponseId, "formResponseId");
     const response = await this.prisma.providerCategoryFormResponse.findFirst({
@@ -120,7 +129,7 @@ export class ProviderWorkflowService {
       throw new BadRequestException("A matching SERVICE_COMPLETION form response is required.");
     }
 
-    const event = await this.recordOnce({
+    const draft: WorkflowEventDraft = {
       providerId: provider.providerId,
       patientId: appointment.patientId,
       contextType: "APPOINTMENT",
@@ -133,7 +142,10 @@ export class ProviderWorkflowService {
       },
       actorId: principal.accountId,
       idempotencyKey: `service-completion:${provider.providerId}:${appointment.id}`,
-    });
+    };
+    const event = requiresNewCareAuthorization
+      ? await this.recordAuthorizedHomeEvent(draft)
+      : await this.recordOnce(draft);
     await this.auditWorkflow(
       principal,
       provider.providerId,
@@ -326,22 +338,32 @@ export class ProviderWorkflowService {
     };
   }
 
-  private async recordOnce(input: {
-    providerId: string;
-    patientId: string;
-    contextType: string;
-    contextId: string;
-    eventType: string;
-    evidence: Record<string, unknown>;
-    actorId: string;
-    idempotencyKey: string;
-  }) {
-    const existing = await this.prisma.providerWorkflowEvent.findUnique({
+  private async recordAuthorizedHomeEvent(input: WorkflowEventDraft) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw(Prisma.sql`SELECT id FROM "Appointment" WHERE id = ${input.contextId} FOR UPDATE`);
+      const current = await tx.appointment.findUnique({
+        where: { id: input.contextId },
+        select: { id: true, providerId: true, patientId: true, modality: true, status: true },
+      });
+      if (!current || current.providerId !== input.providerId ||
+          current.patientId !== input.patientId || current.modality !== "HOME_VISIT" ||
+          current.status !== "CONFIRMED") {
+        throw new ConflictException("Home visit assignment or status changed before care start.");
+      }
+      // The shared evaluator reloads finance, provider decision and visit context
+      // while appointment ownership/status are protected by the row lock.
+      await this.careStart.assertCanStartCare(input.contextId, "HOME_ARRIVAL");
+      return this.recordOnce(input, tx);
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
+  }
+
+  private async recordOnce(input: WorkflowEventDraft, client: Prisma.TransactionClient = this.prisma) {
+    const existing = await client.providerWorkflowEvent.findUnique({
       where: { idempotencyKey: input.idempotencyKey },
     });
     if (existing) return existing;
     try {
-      return await this.prisma.providerWorkflowEvent.create({
+      return await client.providerWorkflowEvent.create({
         data: {
           providerId: input.providerId,
           patientId: input.patientId,
@@ -355,7 +377,7 @@ export class ProviderWorkflowService {
       });
     } catch (error) {
       if (!this.isUniqueConflict(error)) throw error;
-      const raced = await this.prisma.providerWorkflowEvent.findUnique({
+      const raced = await client.providerWorkflowEvent.findUnique({
         where: { idempotencyKey: input.idempotencyKey },
       });
       if (!raced) throw error;

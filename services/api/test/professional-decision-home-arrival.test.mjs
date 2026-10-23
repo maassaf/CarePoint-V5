@@ -42,6 +42,7 @@ test('home arrival and first completion check fresh V4 clearance after ownership
   const appointment = { id: 'appt-home-1', patientId: 'patient-1', status: 'CONFIRMED' };
   const checks = [], events = [];
   let allowed = false;
+  let reassigned = false;
   const gate = { async assertCanStartCare(id, action) {
     checks.push({ id, action });
     if (!allowed) throw new ConflictException('PROFESSIONAL_ACCEPTANCE_PENDING');
@@ -53,6 +54,25 @@ test('home arrival and first completion check fresh V4 clearance after ownership
       return where.id === appointment.id ? appointment : null;
     } },
     providerCategoryFormResponse: { async findFirst() { return { id: 'form-1', sequence: 1 }; } },
+    providerWorkflowEvent: {
+      async findUnique() { return null; },
+      async create({ data }) {
+        events.push(data);
+        return { ...data, id: 'persisted-home-event', occurredAt: new Date() };
+      },
+    },
+    async $transaction(operation) {
+      return operation({
+        async $queryRaw() { return [{ id: appointment.id }]; },
+        appointment: { async findUnique() {
+          return {
+            ...appointment, modality: 'HOME_VISIT',
+            providerId: reassigned ? 'provider-2' : 'provider-1',
+          };
+        } },
+        providerWorkflowEvent: this.providerWorkflowEvent,
+      });
+    },
   };
   const capabilities = { async assertWorkflowCapability() {
     return { providerId: 'provider-1', categoryId: 'lab-category' };
@@ -81,4 +101,15 @@ test('home arrival and first completion check fresh V4 clearance after ownership
   const n = checks.length;
   await workflow.arriveHomeVisit(principal, appointment.id);
   assert.equal(checks.length, n, 'V3 behavior must not be changed by a V4-only rollout flag');
+
+  // Regression: appointment ownership changes after the first scoped lookup,
+  // but before writing an event. The real workflow must reject the stale actor.
+  process.env.CAREPOINT_DEPLOYMENT_TARGET = 'v4';
+  allowed = true;
+  reassigned = true;
+  workflow.recordOnce = ProviderWorkflowService.prototype.recordOnce.bind(workflow);
+  const beforeRace = events.length;
+  await assert.rejects(() => workflow.arriveHomeVisit(principal, appointment.id),
+    ConflictException, 'a reassigned home visit must not be started by its former provider');
+  assert.equal(events.length, beforeRace, 'reassignment must not persist a stale clinical event');
 });
