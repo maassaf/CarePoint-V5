@@ -354,6 +354,7 @@ export class SchedulingService {
                 idempotencyKey: input.idempotencyKey,
                 modality: slot.modality,
                 status: "REQUESTED",
+                professionalDecisionStatus: "PENDING",
                 startsAt: slot.startsAt,
                 endsAt: slot.endsAt,
               },
