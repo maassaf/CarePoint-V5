@@ -54,7 +54,11 @@ test('server care-start eligibility reloads finance and modality facts rather th
       requestedIds.push(where.id);
       return where.id === appointment.id ? { ...appointment } : null;
     } },
-    telehealthSession: { findUnique: async () => ({ ...session }) },
+    telehealthSession: {
+      findUnique: async () => ({ ...session }),
+      findMany: async ({ where }) => where.appointmentId.in.includes(appointment.id)
+        ? [{ ...session, appointmentId: appointment.id }] : [],
+    },
   };
   const reads = { present: async rows => rows.map(row => ({ ...row, financialClearance: { ...finance } })) };
   const eligibility = new CareStartEligibilityService(db, reads);
@@ -121,4 +125,13 @@ test('server care-start eligibility reloads finance and modality facts rather th
     error?.status === 409 && error?.message === 'PROFESSIONAL_ACCEPTANCE_PENDING');
   await assert.rejects(() => eligibility.evaluate('not-an-appointment', 'VIDEO_JOIN'), error => error?.status === 404);
   assert.ok(requestedIds.length >= 12, 'each evaluation must reload the current appointment');
+
+  appointment.professionalDecisionStatus = 'ACCEPTED';
+  const clinic = { ...appointment, id: 'booked-clinic-2', modality: 'CLINIC' };
+  const list = await eligibility.present([{ ...appointment }, clinic]);
+  assert.deepEqual(list.map(row => [row.canStartCare, row.careStartReason]), [
+    [true, 'CLEARED'],
+    [false, 'MODALITY_GATE_NOT_CONNECTED'],
+  ], 'the list must derive care-start status from the same real rule, not client-computed flags');
+  assert.equal(list[1].professionalDecisionStatus, 'ACCEPTED');
 });

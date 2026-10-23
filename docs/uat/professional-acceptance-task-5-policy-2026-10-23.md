@@ -42,3 +42,13 @@ The current VIDEO_JOIN adapter checks the 15-minute early/60-minute late join wi
 3. Connect the VIDEO_JOIN call sites (both display and token generation) in Task 6 and home/clinic workflow boundaries in Task 7; enforce actor authorization there.
 4. Build and typecheck the full API on an adequately resourced isolated CI runner and run true JWT+Nest+PostgreSQL end-to-end checks; the previous full-run resource blocker remains unresolved.
 5. Do not claim a rollout or completed Task 5 until these contracts are green. The worktree was not deployed, and the feature flag remains disabled everywhere.
+
+## Checkpoint C: agenda projection wired in isolated worktree
+
+The injectable evaluator is now a provider exported by `SchedulingModule`. The existing authenticated and scope-filtered `GET /provider/appointments` and `GET /bookings/me` routes pass their returned appointments to `CareStartEligibilityService.present`, which enriches the records with server-derived `canStartCare` and `careStartReason` without accepting client readiness or financial flags.
+
+`present` batches the financial projection via the existing read service and fetches telehealth session facts using a **single** `findMany` per scoped agenda list. Modality/time/consent/readiness are evaluated against those server facts. For unsupported home and clinic start boundaries, the result remains `false` with `MODALITY_GATE_NOT_CONNECTED`. The service returns an empty list without touching the database.
+
+**TDD evidence:** the changed scoped-agenda contract test failed against the old controller wiring before the implementation. With the new controller wiring, the full set of 13 focused test files completed **73 PASS, 0 FAIL** in the read-only, network-isolated Docker runner. The dedicated evaluator test also passed independently after the batching refactor.
+
+**Still outstanding:** full TypeScript build, real Nest DI bootstrap and authenticated PostgreSQL HTTP E2E; service-level tests use deterministic doubles. Tasks 6–7 still must guard **the actual token issuance and care-start operations** with fresh evaluations. This checkpoint does not authorize deployment, enabling the rollout flag or altering V3, `main` or the active V4 release.

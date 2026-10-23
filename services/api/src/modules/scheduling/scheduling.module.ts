@@ -8,6 +8,7 @@ import { QuestionnaireTriggersModule } from "../questionnaire-triggers/questionn
 import { ProviderSlotInventoryController } from "./provider-slot-inventory.controller";
 import { PatientJourneysController, ProviderWaitlistController } from "./patient-journeys.controller";
 import { PatientJourneysService } from "./patient-journeys.service";
+import { CareStartEligibilityService } from "./care-start-eligibility.service";
 import { ProfessionalDecisionController } from "./professional-decision.controller";
 import { ProfessionalDecisionReadService } from "./professional-decision-read.service";
 import { ProfessionalDecisionService } from "./professional-decision.service";
@@ -106,9 +107,9 @@ class ProviderAvailabilityController {
 
 @Controller("provider/appointments")
 class ProviderAppointmentsController {
-  constructor(private readonly release1: Release1SchedulingContextService, private readonly decisionReads: ProfessionalDecisionReadService) {}
+  constructor(private readonly release1: Release1SchedulingContextService, private readonly careStart: CareStartEligibilityService) {}
   @RequirePermissions("PROVIDER_MANAGE_AVAILABILITY") @Get()
-  async list(@CurrentPrincipal() principal: AuthPrincipal, @Query("from") from?: string, @Query("to") to?: string) { return this.decisionReads.present(await this.release1.listProviderAppointments(principal, { ...(from ? { from } : {}), ...(to ? { to } : {}) })); }
+  async list(@CurrentPrincipal() principal: AuthPrincipal, @Query("from") from?: string, @Query("to") to?: string) { return this.careStart.present(await this.release1.listProviderAppointments(principal, { ...(from ? { from } : {}), ...(to ? { to } : {}) })); }
 }
 
 @Controller("services")
@@ -131,15 +132,16 @@ class AvailabilitySearchController {
 
 @Controller("bookings")
 class BookingController {
-  constructor(private readonly journeys: PatientJourneysService, private readonly release1: Release1SchedulingContextService, private readonly decisionReads: ProfessionalDecisionReadService) {}
+  constructor(private readonly journeys: PatientJourneysService, private readonly release1: Release1SchedulingContextService, private readonly careStart: CareStartEligibilityService) {}
   @RequirePermissions("PATIENT_BOOK_APPOINTMENT") @Post() create(@CurrentPrincipal() principal: AuthPrincipal, @Body() body: Release1BookingInput) { return this.release1.book(principal, body); }
-  @RequirePermissions("PATIENT_MANAGE_APPOINTMENT") @Get("me") async mine(@CurrentPrincipal() principal: AuthPrincipal) { return this.decisionReads.present(await this.release1.listPatientAppointments(principal)); }
+  @RequirePermissions("PATIENT_MANAGE_APPOINTMENT") @Get("me") async mine(@CurrentPrincipal() principal: AuthPrincipal) { return this.careStart.present(await this.release1.listPatientAppointments(principal)); }
   @RequirePermissions("PATIENT_MANAGE_APPOINTMENT", "APPOINTMENT_OPERATE") @Post(":appointmentId/cancel") cancel(@CurrentPrincipal() principal: AuthPrincipal, @Param("appointmentId") appointmentId: string, @Body() body: { reason?: string }) { return this.journeys.cancel(principal, appointmentId, body?.reason); }
 }
 
 @Module({
   imports: [ProvidersModule, QuestionnaireTriggersModule],
   controllers: [PatientJourneysController, ProviderWaitlistController, ProviderSlotInventoryController, ProviderLocationsController, ProviderServicesController, ProviderAvailabilityController, ProviderAppointmentsController, ProfessionalDecisionController, ServiceSearchController, AvailabilitySearchController, BookingController],
-  providers: [ProvisionalBookingExpiryService, PatientJourneysService, SchedulingService, Release1LocationDiscoveryService, Release1AvailabilityPolicyService, Release1ContextualBookingService, Release1SchedulingContextService, ProfessionalDecisionService, ProfessionalDecisionReadService],
+  providers: [ProvisionalBookingExpiryService, PatientJourneysService, SchedulingService, Release1LocationDiscoveryService, Release1AvailabilityPolicyService, Release1ContextualBookingService, Release1SchedulingContextService, ProfessionalDecisionService, ProfessionalDecisionReadService, CareStartEligibilityService],
+  exports: [CareStartEligibilityService],
 })
 export class SchedulingModule {}

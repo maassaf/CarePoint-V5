@@ -30,18 +30,42 @@ export class CareStartEligibilityService {
       },
     });
     if (!appointment) throw new NotFoundException("APPOINTMENT_NOT_FOUND");
+    const [read] = await this.present([appointment]);
+    if (!read) throw new ServiceUnavailableException("CARE_START_READBACK_UNAVAILABLE");
+    if (action !== this.actionForModality(read.modality)) {
+      return evaluateCareStart({
+        action, appointment: read, financialClearance: read.financialClearance,
+        modalityRequirements: { satisfied: false, reason: "MODALITY_MISMATCH" },
+        enforceProfessionalAcceptance: this.isAcceptanceEnabledForV4(),
+      });
+    }
+    return { appointmentId: read.id, allowed: read.canStartCare, reason: read.careStartReason };
+  }
 
-    // Use current payment receipts, insurer authorization and refund state.
-    // No statement from a patient or cached frontend is financial evidence.
-    const [read] = await this.decisionReads.present([appointment]);
-    if (!read) throw new ServiceUnavailableException("FINANCIAL_CLEARANCE_UNAVAILABLE");
-
-    return evaluateCareStart({
-      action,
-      appointment,
-      financialClearance: read.financialClearance,
-      modalityRequirements: await this.modalityRequirements(appointment, action),
-      enforceProfessionalAcceptance: this.isAcceptanceEnabledForV4(),
+  /** Enrich rows only after an owning patient/provider query has scope-filtered
+   * them. One finance batch and one telehealth-session batch per list; no N+1.
+   */
+  async present<T extends StartAppointment>(rows: T[]) {
+    if (!rows.length) return [];
+    const financialRows = await this.decisionReads.present(rows);
+    const videoIds = rows.filter(row => row.modality === "TELEMEDICINE").map(row => row.id);
+    const sessions = videoIds.length ? await this.prisma.telehealthSession.findMany({
+      where: { appointmentId: { in: videoIds } },
+      select: { appointmentId: true, status: true, consentId: true,
+        patientReadyAt: true, providerReadyAt: true },
+    }) : [];
+    const sessionsByAppointment = new Map(sessions.map(session => [session.appointmentId, session]));
+    const now = Date.now();
+    const enforceProfessionalAcceptance = this.isAcceptanceEnabledForV4();
+    return financialRows.map(row => {
+      const action = this.actionForModality(row.modality);
+      const session = sessionsByAppointment.get(row.id) ?? null;
+      const verdict = evaluateCareStart({
+        action, appointment: row, financialClearance: row.financialClearance,
+        modalityRequirements: this.modalityRequirements(row, action, session, now),
+        enforceProfessionalAcceptance,
+      });
+      return { ...row, canStartCare: verdict.allowed, careStartReason: verdict.reason };
     });
   }
 
@@ -56,7 +80,18 @@ export class CareStartEligibilityService {
       && process.env.CAREPOINT_V4_PROFESSIONAL_ACCEPTANCE_ENABLED === "true";
   }
 
-  private async modalityRequirements(appointment: StartAppointment, action: CareStartAction) {
+  private actionForModality(modality: string): CareStartAction {
+    if (modality === "TELEMEDICINE") return "VIDEO_JOIN";
+    if (modality === "HOME_VISIT") return "HOME_ARRIVAL";
+    return "CLINIC_START";
+  }
+
+  private modalityRequirements(
+    appointment: StartAppointment, action: CareStartAction,
+    session: { status: string; consentId: string | null;
+      patientReadyAt: Date | null; providerReadyAt: Date | null } | null,
+    now: number,
+  ) {
     // Clinic/home entrypoint checks are Task 7. Never return a favorable
     // result for a modality whose real boundary is not yet mapped and guarded.
     if (action !== "VIDEO_JOIN") {
@@ -66,19 +101,12 @@ export class CareStartEligibilityService {
       return { satisfied: false, reason: "MODALITY_MISMATCH" };
     }
 
-    const now = Date.now();
     if (now < appointment.startsAt.getTime() - 15 * 60_000) {
       return { satisfied: false, reason: "WINDOW_NOT_OPEN" };
     }
     if (now > appointment.endsAt.getTime() + 60 * 60_000) {
       return { satisfied: false, reason: "WINDOW_CLOSED" };
     }
-    const session = await this.prisma.telehealthSession.findUnique({
-      where: { appointmentId: appointment.id },
-      select: {
-        status: true, consentId: true, patientReadyAt: true, providerReadyAt: true,
-      },
-    });
     if (!session) return { satisfied: false, reason: "TELEHEALTH_SESSION_NOT_READY" };
     if (session.status === "CANCELLED" || session.status === "ENDED") {
       return { satisfied: false, reason: "SESSION_NOT_ACTIVE" };

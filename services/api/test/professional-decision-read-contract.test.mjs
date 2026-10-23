@@ -10,8 +10,10 @@ test('provider and patient appointment listings enrich only records returned by 
   const module = read('scheduling.module.ts');
   assert.match(module, /class ProviderAppointmentsController/);
   assert.match(module, /class BookingController/);
-  assert.match(module, /this\.decisionReads\.present\(await this\.release1\.listProviderAppointments\(/);
-  assert.match(module, /this\.decisionReads\.present\(await this\.release1\.listPatientAppointments\(/);
+  assert.match(module, /this\.careStart\.present\(await this\.release1\.listProviderAppointments\(/);
+  assert.match(module, /this\.careStart\.present\(await this\.release1\.listPatientAppointments\(/);
+  assert.match(module, /providers: \[[^\]]*CareStartEligibilityService/);
+  assert.match(module, /exports: \[CareStartEligibilityService\]/);
   assert.match(module, /ProfessionalDecisionReadService/);
 });
 
