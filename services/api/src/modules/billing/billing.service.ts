@@ -602,7 +602,9 @@ export class BillingService {
     throw new ConflictException("Payment settlement could not complete because of concurrent financial activity.");
   }
 
-  private async settleSuccessfulRefund(refundId: string, gatewayReference: string) {
+  // Internal finance adapter: the decline-compensation worker reuses the same
+  // serializable ledger reconciliation as operator-triggered refunds.
+  async settleSuccessfulRefund(refundId: string, gatewayReference: string) {
     // A committed clinic care-start may read this invoice in another
     // serializable transaction. Retry only PostgreSQL P2034 conflicts,
     // including the complete refund ledger, so an aborted transaction

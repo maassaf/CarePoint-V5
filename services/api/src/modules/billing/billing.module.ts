@@ -15,6 +15,7 @@ import { QuestionnaireTriggersModule } from "../questionnaire-triggers/questionn
 import { PaymentGatewayService } from "./payment-gateway.service";
 import { InsuranceGatewayService } from "./insurance-gateway.service";
 import { InsurancePresentationService } from "./insurance-presentation.service";
+import { ProfessionalDeclineCompensationService } from "./professional-decline-compensation.service";
 
 @Controller("billing")
 class PatientBillingController {
@@ -141,7 +142,7 @@ class FinanceOperationsController {
 @Module({
   imports: [QuestionnaireTriggersModule],
   controllers: [PatientBillingController, InsuranceController, ProviderFinanceController, FinanceOperationsController],
-  providers: [BillingService, BillingIdempotencyService, InsurancePresentationService, PaymentGatewayService, InsuranceGatewayService],
-  exports: [BillingService],
+  providers: [BillingService, BillingIdempotencyService, InsurancePresentationService, PaymentGatewayService, InsuranceGatewayService, ProfessionalDeclineCompensationService],
+  exports: [BillingService, ProfessionalDeclineCompensationService],
 })
 export class BillingModule {}

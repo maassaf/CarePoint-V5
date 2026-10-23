@@ -1,4 +1,4 @@
-import { BadGatewayException, Injectable, InternalServerErrorException } from "@nestjs/common";
+import { BadGatewayException, Injectable, InternalServerErrorException, NotImplementedException } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import { discardProviderResponseBody, readBoundedProviderJsonObject } from "../../infrastructure/http/bounded-provider-response";
 import { financialGatewayTimeoutMs, validatedFinancialGatewayBaseUrl } from "../../infrastructure/http/financial-gateway-egress";
@@ -104,6 +104,28 @@ export class InsuranceGatewayService {
       status,
       ...(approvedAmountMinor !== undefined ? { approvedAmountMinor } : {}),
       ...(validUntil ? { validUntil } : {}),
+    };
+  }
+
+  /** Simulator-only insurer authorization release; external gateways fail closed until contracted. */
+  async releasePriorAuthorization(input: {
+    idempotencyKey: string;
+    authorizationReference: string;
+    amountMinor: number;
+    currency: string;
+  }): Promise<{gateway: string; reference: string; status: "CANCELLED" | "PENDING" | "FAILED"}> {
+    if (this.provider() !== "mock") {
+      throw new NotImplementedException("External insurance authorization reversal is not configured.");
+    }
+    if (!input.idempotencyKey?.trim() || !input.authorizationReference?.startsWith("mock_pa_")
+      || !Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0
+      || !/^[A-Z]{3}$/.test(input.currency)) {
+      throw new BadGatewayException("Invalid simulated insurer authorization release.");
+    }
+    return {
+      gateway: "MOCK_INSURANCE",
+      reference: `mock_par_${this.digest(`${input.idempotencyKey}:${input.authorizationReference}:${input.amountMinor}:${input.currency}`)}`,
+      status: "CANCELLED",
     };
   }
 
