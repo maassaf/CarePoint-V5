@@ -25,6 +25,7 @@ type DeclineJob = {
   amountMinor: number;
   currency: string;
   status: string;
+  attemptCount: number;
   externalRef?: string | null;
   decisionEvent: { appointmentId: string; providerId: string; decision: string };
 };
@@ -58,9 +59,14 @@ export class ProfessionalDeclineCompensationService {
     // Task 9 explicitly requeues failed/expired jobs after reconciliation.
     if (job.status !== "PENDING") return present(job.status === "FAILED" ? "FAILED" : "PENDING", job.externalRef);
 
+    const attemptCount = job.attemptCount + 1;
+    const configuredLeaseSeconds = Number(process.env.CAREPOINT_V4_COMPENSATION_LEASE_SECONDS ?? "180");
+    const leaseSeconds = Number.isSafeInteger(configuredLeaseSeconds)
+      && configuredLeaseSeconds >= 60 && configuredLeaseSeconds <= 1_800 ? configuredLeaseSeconds : 180;
     const claimed = await this.prisma.professionalDeclineCompensationJob.updateMany({
       where: { id: job.id, status: "PENDING" },
-      data: { status: "PROCESSING", attemptCount: { increment: 1 }, lastErrorCode: null },
+      data: { status: "PROCESSING", attemptCount: { increment: 1 },
+        leaseUntil: new Date(Date.now() + leaseSeconds * 1000), lastErrorCode: null },
     });
     if (claimed.count !== 1) return present("PENDING", job.externalRef);
 
@@ -71,12 +77,16 @@ export class ProfessionalDeclineCompensationService {
       }
       if (job.sourceKind === "CARD_PAYMENT") {
         const result = await this.compensateCard(job);
-        await this.finishJob(job.id, result.status, result.externalRef);
+        await this.finishJob(job.id, result.status, result.externalRef, attemptCount);
         return present(result.status, result.externalRef);
       }
       if (job.sourceKind === "INSURANCE_AUTHORIZATION") {
         const result = await this.compensateInsurance(job);
         if (result.status === "SUCCEEDED") {
+          // A gateway acknowledgement without a traceable reversal reference
+          // must never cancel the authorization or close the financial outbox.
+          const externalRef = result.externalRef;
+          if (!externalRef) throw new Error("INSURANCE_REVERSAL_REFERENCE_MISSING");
           // The local insurer state and the outbox success are one atomic ack.
           await this.prisma.$transaction(async tx => {
             const changed = await tx.priorAuthorization.updateMany({
@@ -84,13 +94,13 @@ export class ProfessionalDeclineCompensationService {
             });
             if (changed.count !== 1) throw new Error("AUTHORIZATION_STATE_CHANGED");
             const acknowledged = await tx.professionalDeclineCompensationJob.updateMany({
-              where: { id: job.id, status: "PROCESSING" },
-              data: { status: "SUCCEEDED", externalRef: result.externalRef, leaseUntil: null, lastErrorCode: null },
+              where: { id: job.id, status: "PROCESSING", attemptCount },
+              data: { status: "SUCCEEDED", externalRef, leaseUntil: null, lastErrorCode: null },
             });
             if (acknowledged.count !== 1) throw new Error("COMPENSATION_CLAIM_LOST");
           });
         } else {
-          await this.finishJob(job.id, result.status, result.externalRef);
+          await this.finishJob(job.id, result.status, result.externalRef, attemptCount);
         }
         return present(result.status, result.externalRef);
       }
@@ -99,7 +109,7 @@ export class ProfessionalDeclineCompensationService {
       const code = error instanceof Error && /^[A-Z][A-Z0-9_]{3,80}$/.test(error.message)
         ? error.message : "COMPENSATION_PROVIDER_OR_RECONCILIATION_FAILED";
       await this.prisma.professionalDeclineCompensationJob.updateMany({
-        where: { id: job.id, status: "PROCESSING" },
+        where: { id: job.id, status: "PROCESSING", attemptCount },
         data: { status: "FAILED", leaseUntil: null, lastErrorCode: code },
       });
       return present("FAILED");
@@ -213,9 +223,10 @@ export class ProfessionalDeclineCompensationService {
       : response.status === "PENDING" ? "PENDING" : "FAILED", externalRef: response.reference };
   }
 
-  private async finishJob(jobId: string, status: CompensationStatus, externalRef?: string): Promise<void> {
+  private async finishJob(jobId: string, status: CompensationStatus, externalRef: string | undefined,
+    attemptCount: number): Promise<void> {
     const changed = await this.prisma.professionalDeclineCompensationJob.updateMany({
-      where: { id: jobId, status: "PROCESSING" },
+      where: { id: jobId, status: "PROCESSING", attemptCount },
       data: { status, leaseUntil: null, lastErrorCode: status === "FAILED" ? "PROVIDER_REJECTED" : null,
         ...(externalRef ? { externalRef } : {}) },
     });

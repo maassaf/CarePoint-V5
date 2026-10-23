@@ -17,8 +17,12 @@ test("join refuses uncleared payment before issuing a token",()=>{
 });
 test("canJoin requires the same financial evidence as actual join",()=>{
  const s=section("  private async view(","  private assertReadinessWindow(");
- assert.ok(s.includes("await this.financialClearance(appointment)"));
- assert.ok(s.includes("canJoin: financialClearance.cleared &&"));
+ // Readiness may evaluate payment and care-start gates in parallel; both must precede canJoin.
+ const clearanceAt = s.indexOf("this.financialClearance(appointment)");
+ const careStartAt = s.indexOf('this.careStart.evaluate(appointment.id, "VIDEO_JOIN")');
+ const canJoinAt = s.indexOf("canJoin:");
+ assert.ok(clearanceAt >= 0 && careStartAt >= 0 && canJoinAt > clearanceAt && canJoinAt > careStartAt);
+ assert.match(s, /canJoin:\s*careStartDecision\.allowed\s*&&\s*financialClearance\.cleared\s*&&/);
  assert.ok(s.includes("financialClearance,"));
 });
 test("only persisted evidence is consulted",()=>{

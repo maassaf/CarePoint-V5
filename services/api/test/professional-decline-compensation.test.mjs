@@ -55,10 +55,12 @@ function fixture({ amounts = [15500], insurer = [], paid = true } = {}) {
       findUnique: async ({ where }) => state.jobs.find(x => x.id === where.id) ?? null,
       findMany: async ({ where }) => state.jobs.filter(x => x.decisionEventId === where.decisionEventId),
       updateMany: async ({ where, data }) => {
-        const job = state.jobs.find(x => x.id === where.id && x.status === where.status);
+        const job = state.jobs.find(x => x.id === where.id && x.status === where.status
+          && (where.attemptCount === undefined || x.attemptCount === where.attemptCount));
         if (!job) return { count: 0 };
+        const beforeAttemptCount = job.attemptCount;
         Object.assign(job, data);
-        if (data.attemptCount?.increment) job.attemptCount = (job.attemptCount ?? 0) + data.attemptCount.increment;
+        if (data.attemptCount?.increment) job.attemptCount = beforeAttemptCount + data.attemptCount.increment;
         return { count: 1 };
       },
       update: async ({ where, data }) => Object.assign(state.jobs.find(x => x.id === where.id), data),
@@ -129,6 +131,17 @@ test('100% insurance 15500 reverses the insurer authorization without any patien
   assert.equal(f.state.refunds.length, 0);
 });
 
+test('insurer cancellation without a gateway reference cannot be acknowledged as settled', async () => {
+  const f = fixture({ amounts: [], insurer: [15500], paid: false });
+  f.insurance.releasePriorAuthorization = async input => {
+    f.state.gatewayReleases.push(input);
+    return { gateway: 'MOCK_INSURANCE', status: 'CANCELLED' };
+  };
+  assert.equal((await service(f).compensateDecline(f.state.jobs[0].id)).status, 'FAILED');
+  assert.equal(f.state.jobs[0].status, 'FAILED');
+  assert.equal(f.state.authorizations[0].status, 'APPROVED');
+});
+
 test('11900 insurance plus 5100 copay has independent legs and PARTIAL state until both settle', async () => {
   const f = fixture({ amounts: [5100], insurer: [11900] }); const svc = service(f);
   const [card, insurance] = f.state.jobs;
@@ -170,6 +183,30 @@ test('crash after durable refund but before job acknowledgement replays from rec
   assert.equal((await svc.compensateDecline(f.state.jobs[0].id)).status, 'SUCCEEDED');
   assert.equal(f.state.gatewayRefunds.length, 1, 'no duplicate PSP request after confirmed ledger settlement');
   assert.equal(f.state.ledger.length, 1, 'no duplicate accounting entry');
+});
+
+test('external call runs under a finite durable lease', async () => {
+  const f = fixture(); const svc = service(f);
+  let observedLease;
+  f.payments.refund = async () => {
+    observedLease = f.state.jobs[0].leaseUntil;
+    return { gateway: 'MOCK_PSP', reference: 'mock_rf_lease', status: 'SUCCEEDED' };
+  };
+  await svc.compensateDecline(f.state.jobs[0].id);
+  assert.ok(observedLease instanceof Date && observedLease > new Date(),
+    'a crashed PROCESSING task needs a lease expiry for recovery');
+});
+
+test('stale attempt cannot acknowledge financial success after a new worker claimed the job', async () => {
+  const f = fixture(); const svc = service(f);
+  f.payments.refund = async () => {
+    // Simulate lease expiration and a newer worker claiming the same row.
+    f.state.jobs[0].attemptCount = 2;
+    return { gateway: 'MOCK_PSP', reference: 'mock_rf_late', status: 'SUCCEEDED' };
+  };
+  const result = await svc.compensateDecline(f.state.jobs[0].id);
+  assert.notEqual(result.status, 'SUCCEEDED');
+  assert.equal(f.state.jobs[0].status, 'PROCESSING');
 });
 
 test('missing payment gateway reference is a recorded failure, never a synthetic refund', async () => {
