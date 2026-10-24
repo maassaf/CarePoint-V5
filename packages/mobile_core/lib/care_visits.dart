@@ -10,6 +10,7 @@ import 'care_planning_localization.dart';
 import 'patient_messages.dart';
 import 'patient_messages_localization.dart';
 import 'patient_appointment_continuity.dart';
+import 'patient_professional_status.dart';
 
 class CareVisitsPage extends StatefulWidget {
   const CareVisitsPage({super.key, required this.session, required this.locale, this.focusAppointmentId});
@@ -95,8 +96,31 @@ class _CareVisitsPageState extends State<CareVisitsPage> {
         Text(journeyMap(visit['provider'])['displayName']?.toString() ?? ''),
         Text('${journeyDateTime(visit['startsAt'])} · ${t(visit['modality'].toString())}'),
         Chip(label: Text(t(visit['status'].toString()))),
+        PatientProfessionalStatusPanel(appointment: visit, locale: widget.locale),
         JourneyVisitContext(locale: widget.locale, value: journeyMap(visit['visitContext'])),
-        if (visit['modality'] == 'TELEMEDICINE' && visit['status'] == 'CONFIRMED') TelehealthActionButton(session: widget.session, locale: widget.locale, appointment: visit),
+        if (visit['modality'] == 'TELEMEDICINE' && visit['status'] == 'CONFIRMED') ...[
+          if (patientCanStartCare(visit))
+            TelehealthActionButton(session: widget.session, locale: widget.locale, appointment: visit)
+          else
+            OutlinedButton.icon(
+              key: ValueKey('patient-start-disabled-${visit['id']}'),
+              onPressed: null,
+              icon: const Icon(Icons.video_call_outlined),
+              label: Text(patientCareGateText(widget.locale, 'startUnavailable')),
+            ),
+          if (!patientCanStartCare(visit) && patientCanPrepareTelemedicine(visit))
+            OutlinedButton.icon(
+              key: ValueKey('patient-preflight-${visit['id']}'),
+              onPressed: () => open(TelehealthRoomPage(
+                session: widget.session,
+                locale: widget.locale,
+                appointment: visit,
+                providerMode: false,
+              )),
+              icon: const Icon(Icons.fact_check_outlined),
+              label: Text(patientCareGateText(widget.locale, 'prepareVideo')),
+            ),
+        ],
         if (visit['status'] == 'REQUESTED' || visit['status'] == 'CONFIRMED') OutlinedButton.icon(
           key: ValueKey('visit-prep-${visit['id']}'),
           onPressed: busy ? null : () => open(PatientAppointmentPrepPage(session: widget.session, locale: widget.locale, appointment: visit)),
