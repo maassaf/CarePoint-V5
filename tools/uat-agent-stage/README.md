@@ -25,7 +25,7 @@ The Cartesian test plan contains **36 combinations**, subject to actual product 
 ## Run checks
 
 ```sh
-node --test professional-acceptance-contract.test.cjs professional-acceptance-integration.test.cjs
+node --test professional-acceptance-contract.test.cjs professional-acceptance-integration.test.cjs professional-acceptance-fixtures.test.cjs
 ```
 
 ## Release blockers before closing Task 12
