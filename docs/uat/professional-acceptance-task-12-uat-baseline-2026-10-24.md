@@ -56,9 +56,17 @@ For every run: unique run ID, release SHA and feature flags; distinct synthetic 
 - [x] Locate actual agent root and read fixture, visual and test sources without writes.
 - [x] Identify missing visual allowlist and acceptance/compensation assertions.
 - [x] Run a read-only RED probe demonstrating missing `OTH-H01`/`OTH-I01` visual support and absent professional/finance gate assertions.
-- [ ] Introduce versioned RED contract tests and then GREEN runner changes for all required cases, in an isolated copy of the agent code.
+- [x] Introduce versioned RED→GREEN contract tests and stage Find Care paths for `OTH-H01`/`OTH-I01` in an isolated copy. **Partial:** not all live runner stages or financial adapters are wired.
 - [ ] Add authenticated visual and financial probes; never duplicate the backend ledger.
 - [ ] Execute all scenarios against a migrated and feature-flagged **V4-only test release**; reconcile and attach evidence links.
 - [ ] Merge/publish only after Task 13 CI, backup, rollout and rollback checkpoints.
 
-Status: **Task 12 IN PROGRESS — baseline complete; executable UAT extension and runtime evidence pending.**
+## 2026-10-24 isolated extension checkpoint
+
+- Copied only the agent's relevant `.cjs` source/test files to `tools/uat-agent-stage/` inside the isolated feature worktree. The active `/opt/carepoint-v4-uat-agent` tree and its historical evidence were untouched.
+- First new integration run was **RED 0/3** (missing `OTHER_PROVIDER`/home routes), then **GREEN 10/10** for source routing and the decision/finance consistency contract. Subsequent PNG hardening adds a new tampering/missing-file test; rerun required before commit.
+- The new contract requires exact patient/provider agreement, persisted professional decision, financial clearance, server-issued `canStartCare`, invoice/intent/receipt, insurer authorization when applicable, compensation status, audit event and a PNG matching its SHA-256. These are *assertions for future authenticated evidence*, not evidence already obtained.
+- The home case can inspect the active catalog without creating a reservation; synthetic booking remains blocked pending verified address/coverage/contact. Unknown and traversal-prone evidence filenames are rejected.
+- The full 3 modality × 4 finance × 3 decision-time matrix is **36 NOT EXECUTED** checks. No current row has been promoted to E2E PASS. Real booking decisions, refund callbacks, provider-side UI evidence, time-window gates and all runtime dependencies remain release blockers.
+
+Status: **Task 12 IN PROGRESS — isolated source extension and tests prepared; authenticated full-matrix E2E and deployment evidence pending.**
