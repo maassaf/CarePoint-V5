@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'carepoint_api.dart';
 import 'carepoint_auth.dart';
 import 'carepoint_localization.dart';
+import 'professional_decision.dart';
 import 'clinical_record.dart';
 import 'doctor_offline_clinical_draft.dart';
 import 'doctor_patient_summary.dart';
@@ -191,14 +192,27 @@ class _ProviderWorkspaceState extends State<ProviderWorkspace> {
     final patient = _map(item['patient']);
     final starts = DateTime.tryParse(item['startsAt']?.toString() ?? '')?.toLocal();
     final patientName = [patient['firstName'], patient['lastName']].whereType<String>().where((v) => v.isNotEmpty).join(' ');
-    final isTelemedicine = item['modality'] == 'TELEMEDICINE' && item['status'] == 'CONFIRMED';
-    final clinical = item['status'] == 'CONFIRMED' || item['status'] == 'COMPLETED';
+    final cleared = _map(item['financialClearance'])['cleared'] == true;
+    final professionalAccepted = item['professionalDecisionStatus'] == 'ACCEPTED';
+    final canStart = professionalAccepted && cleared;
+    final isTelemedicine = item['modality'] == 'TELEMEDICINE' && item['status'] == 'CONFIRMED' && canStart;
+    final clinical = item['status'] == 'COMPLETED' || (item['status'] == 'CONFIRMED' && canStart);
     return Card(child: Padding(padding: const EdgeInsets.only(bottom: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       ListTile(
         leading: CircleAvatar(backgroundColor: widget.accent.withValues(alpha: .14), child: Icon(_modalityIcon(item['modality']?.toString()), color: widget.accent)),
         title: Text(patientName.isEmpty ? service['name']?.toString() ?? 'Appointment' : patientName, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text('${_dateTime(starts)} · ${service['name'] ?? item['modality'] ?? ''}\n${item['status'] ?? ''}'), isThreeLine: true,
       ),
+      if (const {'TELEMEDICINE', 'CLINIC', 'HOME_VISIT'}.contains(item['modality']))
+        ProfessionalDecisionPanel(
+          key: ValueKey('professional-panel-${item['id']}'),
+          appointment: item,
+          locale: locale,
+          onSubmit: (id, decision, reason, idempotencyKey) async {
+            await api.decideProfessionalAppointment(id, decision: decision, reason: reason, idempotencyKey: idempotencyKey);
+            if (mounted) await refreshAll();
+          },
+        ),
       if (isTelemedicine) Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14),
         child: TelehealthActionButton(session: widget.session, locale: locale, appointment: item, providerMode: true),

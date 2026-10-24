@@ -227,6 +227,15 @@ class CarePointApi {
     return _asMap(await _send('POST', '/provider/services', body: {'labels': labels, 'currency': currency, 'modalities': [{'modality': modality, 'durationMinutes': durationMinutes, 'priceMinor': priceMinor}]}));
   }
   Future<List<Map<String, dynamic>>> providerAppointments({DateTime? from, DateTime? to}) async => _asList(await _send('GET', '/provider/appointments', query: {if (from != null) 'from': from.toUtc().toIso8601String(), if (to != null) 'to': to.toUtc().toIso8601String()}));
+  Future<Map<String, dynamic>> decideProfessionalAppointment(String appointmentId, {
+    required String decision,
+    String? reason,
+    required String idempotencyKey,
+  }) async => _asMap(await _send('POST', '/provider/appointments/${Uri.encodeComponent(appointmentId)}/decision', body: {
+    'decision': decision,
+    'idempotencyKey': idempotencyKey,
+    if (decision == 'DECLINED') 'reason': reason?.trim(),
+  }));
   Future<Map<String, dynamic>> providerCategoryForms() async =>
       _asMap(await _send('GET', '/provider/category-forms'));
   Future<Map<String, dynamic>> submitProviderCategoryForm(
