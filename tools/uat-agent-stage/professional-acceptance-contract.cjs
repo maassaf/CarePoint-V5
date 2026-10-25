@@ -21,6 +21,47 @@ const result=(status,detail)=>({status,detail});
 const missing=detail=>result('BLOCKED',detail);
 const conflict=detail=>result('FAIL',detail);
 const scenarioFor=id=>CASES[id]||null;
+const money=n=>Number.isSafeInteger(n)&&n>=0;
+
+function reconcileFinance(finance,spec,appointmentId,expected,clearance){
+ const invoice=finance.invoice;
+ if(!invoice?.id||invoice.appointmentId!==appointmentId)return missing('INVOICE_CORRELATION_REQUIRED');
+ if(!money(invoice.totalMinor)||invoice.totalMinor===0||!/^[A-Z]{3}$/.test(invoice.currency||''))
+  return missing('INVOICE_TOTAL_AND_CURRENCY_REQUIRED');
+ let patientDue=invoice.totalMinor;
+ if(spec.insurance){
+  const insurer=finance.insurer;
+  if(!insurer?.id||insurer.appointmentId!==appointmentId)
+   return missing('INSURER_AUTHORIZATION_CORRELATION_REQUIRED');
+  if(!money(insurer.insurerMinor)||!money(insurer.patientMinor)||!insurer.currency)
+   return missing('INSURER_SPLIT_AND_CURRENCY_REQUIRED');
+  if(insurer.currency!==invoice.currency||insurer.insurerMinor+insurer.patientMinor!==invoice.totalMinor)
+   return conflict('INSURANCE_SPLIT_AMOUNT_OR_CURRENCY_MISMATCH');
+  if(clearance&&insurer.status!=='APPROVED')return conflict('INSURER_NOT_APPROVED_BUT_CLEARED');
+  patientDue=insurer.patientMinor;
+ }
+ const intent=finance.paymentIntent,receipt=finance.receipt;
+ if(!intent){
+  if(receipt)return conflict('RECEIPT_WITHOUT_PAYMENT_INTENT');
+  if(patientDue>0&&!(expected.decision==='DECLINED'&&clearance===false))
+   return missing('PATIENT_PAYMENT_INTENT_REQUIRED');
+  return result('PASS','NO_PATIENT_PAYMENT_REQUIRED');
+ }
+ if(!intent.id||!intent.status||!money(intent.amountMinor)||!intent.currency)
+  return missing('PATIENT_INTENT_AMOUNT_AND_CURRENCY_REQUIRED');
+ if(intent.currency!==invoice.currency||intent.amountMinor!==patientDue)
+  return conflict('PATIENT_CHARGE_AMOUNT_OR_CURRENCY_MISMATCH');
+ if(intent.status==='SUCCEEDED'){
+  if(patientDue===0)return conflict('ZERO_COPAY_CANNOT_HAVE_SUCCEEDED_CHARGE');
+  if(!receipt?.id||receipt.paymentIntentId!==intent.id)return missing('PAID_INTENT_RECEIPT_CORRELATION_REQUIRED');
+  if(!money(receipt.amountMinor)||receipt.amountMinor!==patientDue||receipt.currency!==invoice.currency)
+   return conflict('RECEIPT_AMOUNT_OR_CURRENCY_MISMATCH');
+ }else{
+  if(receipt)return conflict('RECEIPT_FOR_UNPAID_INTENT');
+  if(clearance)return conflict('UNCLEARED_PATIENT_PAYMENT_REPORTED_CLEARED');
+ }
+ return result('PASS','FINANCE_AMOUNTS_RECONCILED');
+}
 
 function verifyScreenshotFile(directory,entry,caseId){
  let filename;
@@ -91,25 +132,48 @@ function reconcileProfessionalEvidence(input,expected){
     ((gate.canStartCare&&gate.httpStatus!==200)||(!gate.canStartCare&&gate.httpStatus!==409)))
   return conflict('START_ATTEMPT_HTTP_MISMATCH');
  const compensation=patient.compensationStatus;
- if(!compensation||!professional.compensationStatus)return missing('COMPENSATION_STATUS_REQUIRED');
+ if(!Object.hasOwn(patient,'compensationStatus')||!Object.hasOwn(professional,'compensationStatus'))
+  return missing('COMPENSATION_FIELD_REQUIRED');
+ if(compensation!==null&&compensation!==undefined&&
+   !['PENDING','FAILED','PARTIAL','SUCCEEDED'].includes(compensation))
+  return conflict('UNKNOWN_COMPENSATION_STATUS');
  if(compensation!==professional.compensationStatus)return conflict('COMPENSATION_ACTOR_MISMATCH');
- if(expected.compensationStatus&&compensation!==expected.compensationStatus)
+ if(Object.hasOwn(expected,'compensationStatus')&&compensation!==expected.compensationStatus)
   return conflict('COMPENSATION_EXPECTATION_MISMATCH');
  const finance=input.finance||{};
- if(!finance.invoice?.id||finance.invoice.appointmentId!==appointmentId)
-  return missing('INVOICE_CORRELATION_REQUIRED');
- if(!finance.paymentIntent?.id||!finance.paymentIntent?.status)
-  return missing('PAYMENT_INTENT_PROOF_REQUIRED');
- if(finance.paymentIntent.status==='SUCCEEDED'&&
-    (!finance.receipt?.id||finance.receipt.paymentIntentId!==finance.paymentIntent.id))
-  return missing('PAID_INTENT_RECEIPT_CORRELATION_REQUIRED');
- if(spec.insurance&&(!finance.insurer?.id||finance.insurer.appointmentId!==appointmentId))
-  return missing('INSURER_AUTHORIZATION_CORRELATION_REQUIRED');
- if(expected.compensationStatus&&expected.compensationStatus!=='NOT_REQUIRED'){
+ const financeResult=reconcileFinance(finance,spec,appointmentId,expected,clearance);
+ if(financeResult.status!=='PASS')return financeResult;
+ if(compensation!==null&&compensation!==undefined){
   if(!finance.compensation?.id||finance.compensation.appointmentId!==appointmentId)
    return missing('COMPENSATION_JOB_EVIDENCE_REQUIRED');
   if(finance.compensation.status!==compensation)return conflict('COMPENSATION_JOB_STATUS_MISMATCH');
+  const sources=[];
+  if(finance.paymentIntent?.status==='SUCCEEDED')
+   sources.push({sourceType:'CARD_PAYMENT',amountMinor:finance.paymentIntent.amountMinor});
+  if(spec.insurance&&finance.insurer?.status==='APPROVED'&&finance.insurer.insurerMinor>0)
+   sources.push({sourceType:'INSURANCE_AUTHORIZATION',amountMinor:finance.insurer.insurerMinor});
+  if(!Array.isArray(finance.compensation.jobs)||finance.compensation.jobs.length<sources.length)
+   return missing('ALL_COMPENSATION_SOURCE_JOBS_REQUIRED');
+  if(finance.compensation.jobs.length!==sources.length)
+   return conflict('UNEXPECTED_COMPENSATION_SOURCE_JOB');
+  for(const source of sources){
+   const matched=finance.compensation.jobs.filter(j=>j.sourceType===source.sourceType);
+   if(matched.length!==1)return conflict('COMPENSATION_SOURCE_DUPLICATED_OR_MISSING');
+   const job=matched[0];
+   if(!job.id||job.appointmentId!==appointmentId||job.amountMinor!==source.amountMinor||
+      job.currency!==finance.invoice.currency)return conflict('COMPENSATION_JOB_AMOUNT_OR_OWNER_MISMATCH');
+   if(!['PENDING','PROCESSING','FAILED','SUCCEEDED'].includes(job.status))
+    return missing('COMPENSATION_JOB_STATUS_REQUIRED');
+  }
+  if(compensation==='SUCCEEDED'&&!finance.compensation.jobs.every(j=>j.status==='SUCCEEDED'))
+   return conflict('COMPENSATION_SUCCESS_WITH_UNFINISHED_SOURCE');
+  if(compensation==='PARTIAL'&&!(finance.compensation.jobs.some(j=>j.status==='SUCCEEDED')&&
+      finance.compensation.jobs.some(j=>j.status!=='SUCCEEDED')))
+   return conflict('COMPENSATION_PARTIAL_WITHOUT_MIXED_SOURCES');
  }
+ if(decision==='DECLINED'&&
+   (finance.paymentIntent?.status==='SUCCEEDED'||spec.insurance&&finance.insurer?.status==='APPROVED')&&
+   compensation==null)return conflict('DECLINE_WITHOUT_COMPENSATION');
  if(!input.audit?.decisionEventId||input.audit.appointmentId!==appointmentId)
   return missing('PERSISTED_DECISION_AUDIT_EVENT_REQUIRED');
  if(!Array.isArray(input.screenshots)||!input.screenshots.length)

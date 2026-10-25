@@ -7,6 +7,7 @@ const {summarizeLoginRequest,summarizeLoginFailure}=require('./patient-login-req
 const {stabilizeFlutterLogin}=require('./flutter-login-stability.cjs');
 const {visualCare,visualDoctorAgenda}=require('./carepoint-visual-e2e.cjs');
 const {runSyntheticBookingStep}=require('./fixtures.cjs');
+const {inspectScopedProfessionalState,readonlySteps,ownedFromCheckpoint}=require('./professional-acceptance-snapshot.cjs');
 const {visualNegativePanel,verifyNegativeJoin,reconcileNegative}=require('./negative-payment-e2e.cjs');
 const {insuranceDeniedStep}=require('./insurance-denied-e2e.cjs');
 const {copayStep}=require('./copay-stage.cjs');
@@ -294,6 +295,12 @@ async function visitCarePoint(ctx,caseItem,step,first){
 }
 async function runStep(ctx,c,step){
  const n=Number(step.num||0),id=c.id,act=String(step.action||'').toLowerCase();
+ if(ctx.phase==='professional_acceptance_readonly'){
+  const scoped=ownedFromCheckpoint(ctx.acceptanceSource,id);
+  if(!scoped)return blocked('READ_ONLY_PHASE_REQUIRES_OWNED_PRIOR_UAT_RUN');
+  return inspectScopedProfessionalState({caseId:id,appointmentId:scoped.appointmentId,
+   ownership:scoped.ownership,cp,apiLogin,http,ctx});
+ }
  if(ctx.phase==='clinic_financial'&&['MED-C01','OTH-C01'].includes(id)&&n>=8)
   return clinicAuditStep({ctx,cid:id,num:n,apiLogin,http,cp});
  if(ctx.phase==='full_insurance_financial'&&id==='MED-T04'&&n>=6&&n<=10)
@@ -456,7 +463,11 @@ async function execute(plan,options,emit){
   throw Error('INSURANCE_DENIED_REQUIRES_MED_T06_ONLY');
  if(phase==='negative'&&(cases.length!==1||!['MED-T02','MED-T03'].includes(cases[0]?.id)))
   throw Error('NEGATIVE_PHASE_REQUIRES_EXACT_CASE');
- const steps=phase==='clinic_financial'?plan.steps.filter(x=>selected.has(x.caseId)&&x.num<=10):
+ if(phase==='professional_acceptance_readonly'&&
+    (!cases.length||cases.some(c=>!readonlySteps([c]).length)||!options.previousRun?.id))
+  throw Error('PROFESSIONAL_ACCEPTANCE_READONLY_REQUIRES_OWNED_SOURCE');
+ const steps=phase==='professional_acceptance_readonly'?readonlySteps(cases):
+  phase==='clinic_financial'?plan.steps.filter(x=>selected.has(x.caseId)&&x.num<=10):
   phase==='full_insurance_financial'?plan.steps.filter(x=>selected.has(x.caseId)&&x.num<=10):
   phase==='full_insurance_clinical'?plan.steps.filter(x=>selected.has(x.caseId)&&x.num>=11):
   phase==='copay_financial'?plan.steps.filter(x=>selected.has(x.caseId)&&x.num<=10):
@@ -468,13 +479,15 @@ async function execute(plan,options,emit){
    phase==='visual'?
    plan.steps.filter(x=>selected.has(x.caseId)&&remainingVisualStepIds(options.previousRun).includes(x.id)):
    selectUatSteps(plan,selected,phase);
- const source=(['clinical','visual','copay_clinical','full_insurance_clinical'].includes(phase))?checkpoint:['negative_visual','insurance_visual'].includes(phase)?options.previousRun:null;
+ const source=(['clinical','visual','copay_clinical','full_insurance_clinical'].includes(phase))?checkpoint:['negative_visual','insurance_visual','professional_acceptance_readonly'].includes(phase)?options.previousRun:null;
  const ctx={id,startedAt,planDigest:plan.digest,phase,evidenceDir:dir,
    accounts:{admin:'admin@carepoint.test',...plan.accounts},passwords:options.passwords||{},basics:options.basics||{},
-   appointments:['negative_visual','insurance_visual'].includes(phase)?{...source.appointments}:phase==='full_insurance_clinical'?{'MED-T04':source.appointmentId}:phase==='copay_clinical'?{'MED-T05':source.appointmentId}:source?{'MED-T01':source.appointmentId}:(options.appointments||{}),
+   appointments:phase==='professional_acceptance_readonly'?{...source.appointments}:
+    ['negative_visual','insurance_visual'].includes(phase)?{...source.appointments}:phase==='full_insurance_clinical'?{'MED-T04':source.appointmentId}:phase==='copay_clinical'?{'MED-T05':source.appointmentId}:source?{'MED-T01':source.appointmentId}:(options.appointments||{}),
    seededAppointments:{...(options.appointments||{})},
    prepareFixtures:['clinical','copay_clinical','full_insurance_clinical'].includes(phase)?true:options.prepareFixtures===true,
    createdAppointments:source?.createdAppointments,
+   acceptanceSource:phase==='professional_acceptance_readonly'?source:undefined,
    candidates:source?.candidates,slotReservations:source?.slotReservations,
    bookingInitialStatus:['negative_visual','insurance_visual'].includes(phase)?{...source.bookingInitialStatus}:phase==='full_insurance_clinical'?{'MED-T04':source.bookingInitialStatus}:phase==='copay_clinical'?{'MED-T05':source.bookingInitialStatus}:source?{'MED-T01':source.bookingInitialStatus}:undefined,
    insuranceProof:source?.insuranceProof,copayProof:source?.copayProof,fullInsuranceProof:source?.fullInsuranceProof,
@@ -547,7 +560,7 @@ async function execute(plan,options,emit){
  ctx.state='DONE';ctx.finishedAt=new Date().toISOString();ctx.caseResults=caseResults;ctx.summary={total:ctx.results.length,passed:ctx.results.filter(x=>x.status==='PASS').length,failed:ctx.results.filter(x=>x.status==='FAIL').length,blocked:ctx.results.filter(x=>x.status==='BLOCKED').length};
  for(const id of Object.keys(ctx.carepointMediaHandles||{}))await closeCarePointMedia(ctx,id);
  ctx.carepointMediaHandles=undefined;
- ctx.sessions={};ctx.passwords={};ctx.basics={};
+ ctx.sessions={};ctx.passwords={};ctx.basics={};ctx.acceptanceSource=undefined;
  fs.writeFileSync(path.join(data,'runs',id+'.json'),JSON.stringify({...ctx,evidenceDir:undefined},null,2),{mode:0o600});
  emit({type:'finished',runId:id,summary:ctx.summary,caseResults,checkpointId:ctx.checkpointId,results:ctx.results});
  return {id,startedAt,finishedAt:ctx.finishedAt,summary:ctx.summary,caseResults,checkpointId:ctx.checkpointId,sourceRunId:ctx.sourceRunId,results:ctx.results};

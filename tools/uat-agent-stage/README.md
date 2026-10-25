@@ -9,7 +9,8 @@ This directory captures the six relevant source/test files of the pre-existing V
 - The screenshot filename registry allows exact `OTH-H01-02.png` and `OTH-I01-02.png`, still rejecting unknown steps and filename traversal.
 - The existing authenticated Find Care path recognizes `OTHER_PROVIDER` for the new cases and `HOME_VISIT` for the home case; service identity, currency and tariff are still checked against the server catalog and the visible Flutter accessibility card.
 - For home visits, catalog discovery is read-only. Booking remains **BLOCKED** until a valid synthetic address, coverage and patient contact context is verified. No guessed address is generated.
-- Pure reconciliation differentiates `professionalDecisionStatus`, `financialClearance.cleared`, authoritative `canStartCare` and `compensationStatus`; cross-checks patient/professional rows, invoice, intent, receipt, insurer authorization, audit event, server start-gate evidence and an existing regular PNG whose bytes match SHA-256.
+- Pure reconciliation differentiates `professionalDecisionStatus`, `financialClearance.cleared`, authoritative `canStartCare` and the **actual** nullable compensation status; cross-checks patient/professional rows, invoice, intent, receipt, insurer authorization, audit event, server start-gate evidence and an existing regular PNG whose bytes match SHA-256. Currency/amount mismatches, fictitious zero-copay card charges, and incomplete two-source insurance compensation fail closed.
+- A separate read-only V4 snapshot probe authenticates both actors, checks a run-owned synthetic appointment in both scoped agendas, and records decision/finance/start statuses. The snapshot alone returns `BLOCKED` until independently reconciled financial, audit and visual evidence is available.
 - The evidence checker cannot itself prove authentication or an external refund. Callers must supply scoped live responses and authenticated screenshots; **do not synthesize these to manufacture a PASS**.
 
 ## Required live matrix (unexecuted)
@@ -25,12 +26,12 @@ The Cartesian test plan contains **36 combinations**, subject to actual product 
 ## Run checks
 
 ```sh
-node --test professional-acceptance-contract.test.cjs professional-acceptance-integration.test.cjs professional-acceptance-fixtures.test.cjs
+node --test professional-acceptance-contract.test.cjs professional-acceptance-integration.test.cjs professional-acceptance-fixtures.test.cjs professional-acceptance-snapshot.test.cjs
 ```
 
 ## Release blockers before closing Task 12
 
-1. Wire actual authenticated professional decisions and server start checks into the UAT runner for each modality; inspect provider-side screens and all refusal paths.
+1. Execute **new professional decisions** and authoritative start checks in isolated scenario runs for each modality; inspect provider-side screens and all refusal paths. The read-only snapshot is not a substitute.
 2. Implement verified synthetic home address and coverage context; never use an arbitrary location.
 3. Execute the matrix against **new V4 appointments only**, once the V4-only feature is safely activated through Task 13 release gates. Reconcile live payment/insurance receipts, compensation jobs, decision audit events and authenticated screenshots.
 4. Re-run full agent and CarePoint CI in a runnable staging container; missing companion modules here must not be treated as passed.
