@@ -54,6 +54,13 @@ La API declara una cadena de **129 comandos** en `npm test`, pero no scripts `li
 | Provider | `9108bb5daffd296edf108beba386f1c89a9f5bce70b39e130f6970c433277422` |
 | Transport Provider | `fff3832f8c1b6781e1df3b5b7070b74211055c4b0516bac56368e379b7dda3a5` |
 
+## PR de aceptación profesional y repetición del control de Forgejo
+
+- PR abierto: `#47`, `feature/v4-professional-acceptance` → `entorno-v4`, ver `https://forgejo.167.86.92.207.nip.io/netctc/CarePoint-V4/pulls/47`. La rama origen desciende del SHA actual de `entorno-v4` (`953dc805d97d67510a9759d2ad9410497ff08124`) con 41 commits adicionales y 0 divergentes al abrirlo; esto no constituye autorización de fusión.
+- Primer resultado del required check sobre `13a12ea10bd6ad0311256ae7ae67e8e70a7e2a1d`: **FAIL**. La reproducción local aisló dos contratos de integridad rechazando seis SHA-256 antiguos en `ops/ci/V4_INTEGRATION_EXECUTION_MATRIX.json`; el inventario `V4_SMOKE_COVERAGE.json` ya contenía los seis SHA actuales correctos.
+- Se revisaron los diffs de los seis smoke scripts: adaptan cita provisional, pago previo, notificación y comprobación de recibo idempotente. Solo se repinaron seis hashes de la matriz; no se ejecutaron los 44 scripts de integración ni se modificaron sus estados `BLOCKED_ISOLATED_API_NOT_READY`.
+- Tras el cambio, los 17 controles principales y los 21 contratos auxiliares del workflow pasaron localmente: **38/38 PASS**; sintaxis e integridad de integración **44/44 PASS**; `git diff --check` PASS. Falta el **nuevo required check de Forgejo** sobre el commit actualizado y revisión independiente; se mantiene **NO-GO**.
+
 ## Reglas de avance y bloqueos
 
 1. **Ruling — dependencia Task 12/13:** los 36 casos funcionales completos precisan una versión V4 candidata desplegada, aunque el plan coloca Task 12 antes del rollout. Se permiten preflight y backup de Task 13, pero **Task 12 permanece NOT_RUN** y no es una autorización de despliegue automático.
