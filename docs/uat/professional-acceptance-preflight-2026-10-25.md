@@ -39,7 +39,7 @@ La API no declara un script `lint` en `services/api/package.json`; queda pendien
 - Formato custom `PGDMP`; 13.811.901 bytes.
 - SHA-256: `b0aa7f4f640a2ab0e373cad6eccf8a29d7210f3262a3b09a228fd1104ce1f8a9`.
 - `pg_restore --list` PASS con 2.259 entradas; carpeta modo `0700`, archivo y manifiesto `0600`.
-- **No se ejecutó restauración completa**: en una recuperación, crear antes una base independiente, confirmar la huella y usar `pg_restore --exit-on-error --no-owner --no-acl` apuntando **solo** a esa base. Nunca sobrescribir V3, V4 activo o Forgejo. Conservar este respaldo hasta superar la ventana de reversión y autorizar su limpieza.
+- **Ensayo de restauración completa PASS (25-10-2026)**: copia SHA-256 verificada dentro del contenedor desechable `carepoint-profacc-restore-drill-20261025`, PostgreSQL 16 sin red ni puertos publicados. `pg_restore --no-owner --no-acl --exit-on-error --jobs=4 -d profacc_restore_drill` finalizó con código 0. Lectura posterior: **264 tablas**, **132 migraciones registradas**, **132 finalizadas**, **0 inconclusas**, **118 MB** de base restaurada. El contenedor y su volumen anónimo exclusivo se eliminaron al terminar; el archivo de respaldo original permanece intacto y protegido. Este ensayo no sustituyó ni modificó V3, V4 activo o Forgejo. Conservar el respaldo hasta superar la ventana de reversión y autorizar su limpieza.
 
 ## Digest de imágenes V4 antes del cambio
 
