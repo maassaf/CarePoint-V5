@@ -106,8 +106,12 @@ test('real serializable PostgreSQL professional decision invariants', async (t) 
         invoiceId: invoice.id, patientId, providerId, amountMinor: 5100, currency: 'SAR',
         gateway: 'SYNTHETIC', status: 'SUCCEEDED', idempotencyKey: 'synthetic-charge-one',
       } });
+      const coverage = await prisma.insuranceCoverage.create({ data: {
+        patientId, payerCode: 'PROFACC_SYNTHETIC', payerName: 'Synthetic test insurer',
+        externalPolicyRef: 'SYNTHETIC-POLICY-001',
+      } });
       const authorization = await prisma.priorAuthorization.create({ data: {
-        appointmentId: appointment.id, coverageId: 'synthetic-coverage', patientId, providerId,
+        appointmentId: appointment.id, coverageId: coverage.id, patientId, providerId,
         idempotencyKey: 'synthetic-auth-one', gateway: 'SYNTHETIC',
         status: 'APPROVED', approvedAmountMinor: 11900,
       } });
