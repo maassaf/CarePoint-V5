@@ -24,12 +24,13 @@ Estado: **NO-GO para despliegue/activación**. Este documento registra pruebas p
 | Doctor Flutter `pub get/test/analyze` | PASS/PASS/PASS | Imagen Flutter 3.44.0, contenedor temporal |
 | Provider Flutter `pub get/test/analyze` | PASS/PASS/PASS | Imagen Flutter 3.44.0, contenedor temporal |
 | Patient Flutter `pub get/test/analyze` | PASS/PASS/PASS | Imagen Flutter 3.44.0, contenedor temporal |
+| Web release Flutter (Doctor/Provider/Patient) | PASS, 3/3 | `flutter build web --release --no-pub`, tres compilaciones en contenedor desechable, 420 s |
 | Contratos clínicos de CI | PASS, 25/25 | Contratos Node locales |
 | Política Forgejo, lockfile y scanner de seguridad | PASS | Verificación local, no sustituye required check ejecutado por Forgejo |
 | Contrato de evidencias UAT | PASS | Plantilla, con `productionAcceptance=false` |
 | Comprobación origen despliegue | PASS | Self-test; ningún despliegue ejecutado |
 
-La API no declara un script `lint` en `services/api/package.json`; queda pendiente resolver explícitamente la puerta de lint en la CI final. No se ha afirmado que la batería completa de API ni la compilación de release Flutter estén validadas.
+La API no declara un script `lint` en `services/api/package.json`; queda pendiente resolver explícitamente la puerta de lint en la CI final. La batería completa de API no está validada; las tres compilaciones web release de Flutter sí terminaron correctamente, pero no sustituyen la UAT real ni la CI exigida por Forgejo.
 
 ## Respaldo exclusivo de PostgreSQL V4
 
@@ -54,7 +55,7 @@ La API no declara un script `lint` en `services/api/package.json`; queda pendien
 ## Reglas de avance y bloqueos
 
 1. **Ruling — dependencia Task 12/13:** los 36 casos funcionales completos precisan una versión V4 candidata desplegada, aunque el plan coloca Task 12 antes del rollout. Se permiten preflight y backup de Task 13, pero **Task 12 permanece NOT_RUN** y no es una autorización de despliegue automático.
-2. Pendiente: CI obligatoria de Forgejo sobre PR, batería completa API/lint aplicable, builds de release Flutter y revisión de rama; la validación local no sustituye estos controles.
+2. Pendiente: CI obligatoria de Forgejo sobre PR, batería completa API/lint aplicable y revisión de rama; las compilaciones Flutter locales no sustituyen estos controles.
 3. Pendiente: PR revisado hacia `entorno-v4`, migración únicamente V4 con SHA fijado, rollout API/UI compatible, activación posterior de flag solo para nuevas citas.
 4. Pendiente: UAT autenticado y evidencias visuales reales de 36/36 modalidades × financiación × decisiones, incluidas devoluciones y seguro mixto, y regresión negativa en teleconsulta/clínica/domicilio.
 5. Pendiente: ensayo de rollback por digest, sin rollback destructivo de datos, con compensaciones recuperables; manifiesto de release final y revisión independiente.
