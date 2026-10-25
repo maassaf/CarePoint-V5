@@ -20,6 +20,8 @@ Estado: **NO-GO para despliegue/activación**. Este documento registra pruebas p
 | Integración profesional con PostgreSQL sintético | PASS, 6/6 | Tras corregir el fixture para crear cobertura de seguro referenciada por FK |
 | Prisma schema multifichero | PASS | Se validó `--schema services/api/prisma`, no un fichero parcial |
 | Prisma generate + API `tsc --noEmit` | PASS | En imagen temporal Node 22 |
+| API `npm run build` | PASS | Contenedor de prueba Node 22 aislado, generación Prisma previa, código 0 |
+| API `npm test` (129 comandos) | 128/129 PASS en contenedor + C10 PASS en checkout real | `npm test` agregado no salió 0 porque la imagen de ejecución no contiene `git`; no se considera puerta global verde |
 | Migraciones completas en PostgreSQL desechable | PASS, 133/133 | Base desechable, red interna y cero migraciones inconclusas |
 | Doctor Flutter `pub get/test/analyze` | PASS/PASS/PASS | Imagen Flutter 3.44.0, contenedor temporal |
 | Provider Flutter `pub get/test/analyze` | PASS/PASS/PASS | Imagen Flutter 3.44.0, contenedor temporal |
@@ -30,7 +32,7 @@ Estado: **NO-GO para despliegue/activación**. Este documento registra pruebas p
 | Contrato de evidencias UAT | PASS | Plantilla, con `productionAcceptance=false` |
 | Comprobación origen despliegue | PASS | Self-test; ningún despliegue ejecutado |
 
-La API no declara un script `lint` en `services/api/package.json`; queda pendiente resolver explícitamente la puerta de lint en la CI final. La batería completa de API no está validada; las tres compilaciones web release de Flutter sí terminaron correctamente, pero no sustituyen la UAT real ni la CI exigida por Forgejo.
+La API declara una cadena de **129 comandos** en `npm test`, pero no scripts `lint` ni `test:e2e` en `services/api/package.json`. Tras compilar en una copia aislada del monorepositorio, **128/129 comandos individuales pasaron** en Node 22 sin red. El comando **64/129, `c10:static-security`**, no se pudo ejecutar allí porque la imagen API carece del binario `git` (`spawnSync git ENOENT`); ese **mismo contrato C10** terminó con código 0 sobre el worktree real con Git disponible, y su escáner recorrió **1.970 archivos de texto versionados** sin incidencias. El agregado único `npm test` **no tiene salida 0 verificada** en la imagen mínima; no se sustituye este hecho por la suma de pruebas independientes. Quedan pendientes la puerta de lint/e2e aplicable, el required check efectivo de Forgejo y la UAT real. Las tres compilaciones web release Flutter no sustituyen esos controles.
 
 ## Respaldo exclusivo de PostgreSQL V4
 
