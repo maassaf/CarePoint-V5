@@ -8,7 +8,7 @@ function paid() {
     snapshot:{appointmentId:'a',patientId:'p',providerId:'d',serviceId:'s',modality:'TELEMEDICINE',totalMinor:12000,currency:'USD'},
     invoice:{id:'i',appointmentId:'a',patientId:'p',providerId:'d',currency:'USD',totalMinor:12000,patientResponsibilityMinor:12000,insurerResponsibilityMinor:0,amountPaidMinor:12000,amountRefundedMinor:0,balanceDueMinor:0,status:'PAID'},
     receipts:[{invoiceId:'i',patientId:'p',providerId:'d',amountMinor:12000,currency:'USD'}],
-    coverage:null,eligibility:null,authorization:null,now:time
+    pendingRefundCount:0,coverage:null,eligibility:null,authorization:null,now:time
   };
 }
 function insured(){
