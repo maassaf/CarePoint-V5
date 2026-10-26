@@ -5,12 +5,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PrismaClient, Prisma } from '@prisma/client';
+import { assertDisposableProfessionalAcceptanceDatabase } from './professional-decision-disposable-db.guard.mjs';
 import { evaluateProfessionalDecision } from '../src/modules/scheduling/professional-decision.policy.ts';
 import { persistProfessionalDecision, runSerializableDecisionWithRetry } from '../src/modules/scheduling/professional-decision.transaction.ts';
 
-if (!process.env.DATABASE_URL?.includes('/profacc_synthetic')) {
-  throw new Error('Refusing integration run: only a disposable /profacc_synthetic database is allowed.');
-}
+assertDisposableProfessionalAcceptanceDatabase(process.env);
 
 const prisma = new PrismaClient();
 const now = new Date('2026-10-23T12:00:00Z');
