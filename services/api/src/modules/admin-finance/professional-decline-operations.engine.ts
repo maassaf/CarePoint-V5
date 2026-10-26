@@ -48,8 +48,10 @@ export function summarizeDeclineCompensationJobs(jobs: DeclineCompensationRow[],
   const openLegs = jobs.filter(job => job.status !== "SUCCEEDED" || !job.externalRef).map(job => {
     const missingSuccessfulRef = job.status === "SUCCEEDED" && !job.externalRef;
     const expiredLease = job.status === "PROCESSING" && !!job.leaseUntil && job.leaseUntil <= now;
+    const stalledPending = job.status === "PENDING" && now.getTime() - job.nextAttemptAt.getTime() >= 15 * 60_000;
     const nextAction = missingSuccessfulRef ? "VERIFY_SETTLEMENT_REFERENCE"
       : expiredLease ? "INVESTIGATE_EXPIRED_LEASE"
+      : stalledPending ? "INVESTIGATE_STALLED_PENDING"
       : job.status === "FAILED" ? "RECONCILE_AND_RETRY" : "WAIT_FOR_WORKER";
     return {
       jobId: job.id, decisionEventId: job.decisionEventId,
