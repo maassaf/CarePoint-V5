@@ -65,7 +65,7 @@ test('billing module registers V4-only compensation worker', () => {
   assert.match(source, /providers: \[[^\]]*ProfessionalDeclineCompensationWorkerService/);
 });
 
-test('worker configuration is disabled outside V4 and requires explicit activation', () => {
+test('V4 worker drains committed compensation when new professional decisions are disabled', () => {
   const { professionalCompensationWorkerConfiguration } = require(workerPath);
   assert.equal(professionalCompensationWorkerConfiguration({
     CAREPOINT_DEPLOYMENT_TARGET: 'v3', CAREPOINT_V4_PROFESSIONAL_ACCEPTANCE_ENABLED: 'true',
@@ -74,7 +74,11 @@ test('worker configuration is disabled outside V4 and requires explicit activati
   assert.equal(professionalCompensationWorkerConfiguration({
     CAREPOINT_DEPLOYMENT_TARGET: 'v4', CAREPOINT_V4_PROFESSIONAL_ACCEPTANCE_ENABLED: 'false',
     CAREPOINT_V4_COMPENSATION_WORKER_ENABLED: 'true',
-  }).enabled, false);
+  }).enabled, true, 'rollback disables new decisions but may not strand existing financial obligations');
+  assert.equal(professionalCompensationWorkerConfiguration({
+    CAREPOINT_DEPLOYMENT_TARGET: 'v4', CAREPOINT_V4_PROFESSIONAL_ACCEPTANCE_ENABLED: 'true',
+    CAREPOINT_V4_COMPENSATION_WORKER_ENABLED: 'false',
+  }).enabled, false, 'worker activation still requires its own explicit flag');
   assert.equal(professionalCompensationWorkerConfiguration({
     CAREPOINT_DEPLOYMENT_TARGET: 'v4', CAREPOINT_V4_PROFESSIONAL_ACCEPTANCE_ENABLED: 'true',
     CAREPOINT_V4_COMPENSATION_WORKER_ENABLED: 'true',

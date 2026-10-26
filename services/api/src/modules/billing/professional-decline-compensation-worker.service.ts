@@ -39,7 +39,6 @@ export function professionalCompensationWorkerConfiguration(
 ): ProfessionalCompensationWorkerConfiguration {
   return {
     enabled: env.CAREPOINT_DEPLOYMENT_TARGET === "v4"
-      && env.CAREPOINT_V4_PROFESSIONAL_ACCEPTANCE_ENABLED === "true"
       && env.CAREPOINT_V4_COMPENSATION_WORKER_ENABLED === "true",
     pollMs: positiveInt(env.CAREPOINT_V4_COMPENSATION_POLL_MS, 10_000, 60_000),
     batchSize: positiveInt(env.CAREPOINT_V4_COMPENSATION_BATCH_SIZE, 20, 100),
