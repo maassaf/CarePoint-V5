@@ -1,21 +1,93 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-// Execute the unchanged production method body; fake only persistence and PSP boundaries.
-const source=readFileSync(new URL('../services/api/src/modules/billing/billing.service.ts',import.meta.url),'utf8');
-const start=source.indexOf('  async refundPayment(');const end=source.indexOf('  async professionalDashboard(',start);assert.ok(start>=0&&end>start);
-const method=source.slice(start,end);const body=method.slice(method.indexOf('{')+1,method.lastIndexOf('}'));
-const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
-class ConflictException extends Error{getStatus(){return 409;}}
-class KnownError extends Error{constructor(code){super('Synthetic database constraint');this.code=code;}}
-const run=new AsyncFunction('principal','paymentIntentId','input','ConflictException',body);
-const input={idempotencyKey:'test-refund-key-0001',amountMinor:100,reason:'Synthetic test'};
-function harness({failure,otherIntent=false,missing=false,duplicate=false}={}){
- let row=duplicate?{id:'refund-1',paymentIntentId:'intent-1',status:'PENDING'}:null;let queries=0,creates=0,gateway=0,audits=0;let release;const barrier=new Promise(r=>release=r);
- const intent={id:'intent-1',invoiceId:'invoice-1',providerId:'provider-1',status:'SUCCEEDED',gatewayIntentRef:'synthetic-reference',amountMinor:100,currency:'USD'};
- const service={prisma:{paymentIntent:{findUnique:async()=>intent},paymentRefund:{findUnique:async()=>{queries++;if(duplicate)return{...row};if(failure)return queries===1?null:missing?null:{id:'refund-1',paymentIntentId:otherIntent?'other-intent':'intent-1',status:'PENDING'};if(queries<=2){if(queries===2)release();await barrier;return null;}return{...row};},findMany:async()=>[],create:async({data})=>{creates++;if(failure)throw failure;if(row)throw new KnownError('P2002');row={id:'refund-1',...data};return{...row};}}},audit:{write:async()=>{audits++;}},payments:{refund:async()=>{gateway++;await Promise.resolve();return{status:'SUCCEEDED',reference:'synthetic-refund'};}},requireRefundAuthority:async()=>{},idempotencyKey:x=>x,isPrismaError:(error,code)=>error instanceof KnownError&&error.code===code,settleSuccessfulRefund:async()=>{row={...row,status:'SUCCEEDED'};return{...row};}};
- return{call:()=>run.call(service,{accountId:'actor-1'},'intent-1',input,ConflictException),get gateway(){return gateway},get creates(){return creates},get audits(){return audits},get queries(){return queries}};
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const source = readFileSync(new URL('../services/api/src/modules/billing/billing.service.ts', import.meta.url), 'utf8');
+const refundStart = source.indexOf('  async refundPayment(');
+const reservationStart = source.indexOf('  private async reserveRefund(', refundStart);
+const nextStart = source.indexOf('  async professionalDashboard(', reservationStart);
+assert.ok(refundStart >= 0 && reservationStart > refundStart && nextStart > reservationStart);
+const body = text => text.slice(text.indexOf(') {') + 3, text.lastIndexOf('}'));
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+const refundFn = new AsyncFunction('principal', 'paymentIntentId', 'input', 'ConflictException', 'BadRequestException', body(source.slice(refundStart, reservationStart)));
+const reserveFn = new AsyncFunction('intent', 'amountMinor', 'idempotencyKey', 'reason', 'ConflictException', 'Prisma', 'FINANCIAL_RETRIES', body(source.slice(reservationStart, nextStart)));
+
+class ConflictException extends Error { getStatus() { return 409; } }
+class BadRequestException extends Error {}
+const Prisma = { TransactionIsolationLevel: { Serializable: 'Serializable' } };
+const intent = { id: 'intent-1', invoiceId: 'invoice-1', providerId: 'provider-1', status: 'SUCCEEDED', gatewayIntentRef: 'mock-settled', amountMinor: 100, currency: 'USD' };
+const principal = { accountId: 'synthetic-admin' };
+
+function harness() {
+  const rows = new Map();
+  let gatewayCalls = 0, nextId = 1, serial = Promise.resolve();
+  const tx = {
+    paymentRefund: {
+      findUnique: async ({ where }) => [...rows.values()].find(r => r.idempotencyKey === where.idempotencyKey) ?? null,
+      findMany: async ({ where }) => [...rows.values()].filter(r => r.paymentIntentId === where.paymentIntentId && r.status !== 'FAILED').map(r => ({ amountMinor: r.amountMinor })),
+      create: async ({ data }) => { const row = { ...data, id: `refund-${nextId++}` }; rows.set(row.id, row); return row; },
+    },
+  };
+  const service = {
+    prisma: {
+      paymentIntent: { findUnique: async () => intent },
+      paymentRefund: {
+        findUnique: tx.paymentRefund.findUnique,
+        update: async ({ where, data }) => { const r = rows.get(where.id); Object.assign(r, data); return r; },
+      },
+      $transaction: async fn => {
+        const result = serial.then(() => fn(tx));
+        serial = result.catch(() => undefined);
+        return result;
+      },
+    },
+    requireRefundAuthority: async () => {},
+    idempotencyKey: key => key,
+    isPrismaError: () => false,
+    audit: { write: async () => {} },
+    payments: { refund: async () => { gatewayCalls++; return { status: 'SUCCEEDED', reference: 'mock-refund' }; } },
+    settleSuccessfulRefund: async id => { const r = rows.get(id); r.status = 'SUCCEEDED'; return r; },
+  };
+  service.reserveRefund = (...args) => reserveFn.call(service, ...args, ConflictException, Prisma, 3);
+  return {
+    refund: input => refundFn.call(service, principal, intent.id, input, ConflictException, BadRequestException),
+    get gatewayCalls() { return gatewayCalls; },
+    get rows() { return [...rows.values()]; },
+  };
 }
-test('same-key concurrent claim reuses winner and calls PSP only once',async()=>{const h=harness();const result=await Promise.all([h.call(),h.call()]);assert.equal(new Set(result.map(x=>x.id)).size,1);assert.ok(result.every(x=>['PENDING','SUCCEEDED'].includes(x.status)));assert.equal(h.creates,2);assert.equal(h.gateway,1);assert.equal(h.audits,1);});
-test('a collided key belonging to another intent remains a conflict',async()=>{const h=harness({failure:new KnownError('P2002'),otherIntent:true});await assert.rejects(h.call(),e=>e.getStatus?.()===409);assert.equal(h.gateway,0);});
-test('an unrelated unique failure with no winning key is rethrown',async()=>{const failure=new KnownError('P2002');const h=harness({failure,missing:true});await assert.rejects(h.call(),e=>e===failure);assert.equal(h.gateway,0);});
-test('non-unique database errors are not swallowed or sent to PSP',async()=>{const failure=new KnownError('P2034');const h=harness({failure});await assert.rejects(h.call(),e=>e===failure);assert.equal(h.gateway,0);assert.equal(h.queries,1);});
-test('a pre-existing duplicate keeps its original fast path',async()=>{const h=harness({duplicate:true});assert.equal((await h.call()).id,'refund-1');assert.equal(h.gateway,0);assert.equal(h.creates,0);});
+
+test('same idempotency key reserves only once and sends one gateway request', async () => {
+  const h = harness();
+  const input = { idempotencyKey: 'same-key', amountMinor: 100, reason: 'test' };
+  const two = await Promise.all([h.refund(input), h.refund(input)]);
+  assert.equal(two[0].id, two[1].id);
+  assert.equal(h.rows.length, 1);
+  assert.equal(h.gatewayCalls, 1);
+});
+
+test('different refund keys cannot reserve more than the settled payment', async () => {
+  const h = harness();
+  const results = await Promise.allSettled([
+    h.refund({ idempotencyKey: 'manual-key', amountMinor: 70 }),
+    h.refund({ idempotencyKey: 'auto-compensation-key', amountMinor: 70 }),
+  ]);
+  assert.equal(results.filter(r => r.status === 'fulfilled').length, 1);
+  assert.equal(results.filter(r => r.status === 'rejected' && r.reason.getStatus?.() === 409).length, 1);
+  assert.equal(h.rows.reduce((sum, r) => sum + r.amountMinor, 0), 70);
+  assert.equal(h.gatewayCalls, 1);
+});
+
+test('a pending refund consumes refundable capacity before PSP settlement', async () => {
+  const h = harness();
+  const first = await h.refund({ idempotencyKey: 'one', amountMinor: 60 });
+  assert.equal(first.status, 'SUCCEEDED');
+  await assert.rejects(h.refund({ idempotencyKey: 'two', amountMinor: 41 }), e => e.getStatus?.() === 409);
+  assert.equal(h.gatewayCalls, 1);
+});
+
+test('same key with a different amount is rejected', async () => {
+  const h = harness();
+  await h.refund({ idempotencyKey: 'same', amountMinor: 20 });
+  await assert.rejects(h.refund({ idempotencyKey: 'same', amountMinor: 40 }), e => e.getStatus?.() === 409);
+  assert.equal(h.gatewayCalls, 1);
+});

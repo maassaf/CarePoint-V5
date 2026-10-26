@@ -180,40 +180,15 @@ export class BillingService {
     if (!intent || intent.status !== "SUCCEEDED" || !intent.gatewayIntentRef) throw new ConflictException("Only a settled payment can be refunded.");
     await this.requireRefundAuthority(principal, intent.providerId);
     const idempotencyKey = this.idempotencyKey(input.idempotencyKey);
-    const duplicate = await this.prisma.paymentRefund.findUnique({ where: { idempotencyKey } });
-    if (duplicate) {
-      if (duplicate.paymentIntentId !== intent.id) throw new ConflictException("idempotencyKey is already in use.");
-      return duplicate;
-    }
     if (!Number.isInteger(input.amountMinor) || input.amountMinor <= 0) throw new BadRequestException("amountMinor must be a positive integer.");
-    const successful = await this.prisma.paymentRefund.findMany({ where: { paymentIntentId: intent.id, status: "SUCCEEDED" }, select: { amountMinor: true } });
-    const refunded = successful.reduce((sum, item) => sum + item.amountMinor, 0);
-    if (input.amountMinor > intent.amountMinor - refunded) throw new ConflictException("Refund exceeds the remaining refundable payment amount.");
     const reason = input.reason?.trim();
     if (reason && reason.length > 500) throw new BadRequestException("reason cannot exceed 500 characters.");
 
-    let refund;
-    try {
-      refund = await this.prisma.paymentRefund.create({
-        data: {
-          invoiceId: intent.invoiceId,
-          paymentIntentId: intent.id,
-          providerId: intent.providerId,
-          amountMinor: input.amountMinor,
-          currency: intent.currency,
-          ...(reason ? { reason } : {}),
-          idempotencyKey,
-          status: "PENDING",
-        },
-      });
-    } catch (error) {
-      // A simultaneous retry can lose the unique-key claim before PSP work.
-      if (!this.isPrismaError(error, "P2002")) throw error;
-      const concurrent = await this.prisma.paymentRefund.findUnique({ where: { idempotencyKey } });
-      if (!concurrent) throw error;
-      if (concurrent.paymentIntentId !== intent.id) throw new ConflictException("idempotencyKey is already in use.");
-      return concurrent;
-    }
+    // Reserve funds before any PSP side effect. Manual and automated refund
+    // callers must share this one reservation boundary.
+    const reservation = await this.reserveRefund(intent, input.amountMinor, idempotencyKey, reason);
+    if (!reservation.claimed) return reservation.refund;
+    const refund = reservation.refund;
     const gateway = await this.payments.refund({
       idempotencyKey,
       paymentReference: intent.gatewayIntentRef,
@@ -226,8 +201,68 @@ export class BillingService {
       await this.audit.write({ actorId: principal.accountId, action: "PAYMENT_REFUNDED", objectType: "PAYMENT_REFUND", objectId: refund.id, result: "SUCCESS", metadata: { paymentIntentId: intent.id, amountMinor: refund.amountMinor } });
       return settled;
     }
-    const updated = await this.prisma.paymentRefund.update({ where: { id: refund.id }, data: { gatewayRefundRef: gateway.reference, status: gateway.status } });
-    return updated;
+    return this.prisma.paymentRefund.update({ where: { id: refund.id }, data: { gatewayRefundRef: gateway.reference, status: gateway.status } });
+  }
+
+  private async reserveRefund(
+    intent: { id: string; invoiceId: string; providerId: string; amountMinor: number; currency: string },
+    amountMinor: number,
+    idempotencyKey: string,
+    reason?: string,
+  ) {
+    for (let attempt = 1; attempt <= FINANCIAL_RETRIES; attempt += 1) {
+      try {
+        return await this.prisma.$transaction(async (tx) => {
+          const duplicate = await tx.paymentRefund.findUnique({ where: { idempotencyKey } });
+          if (duplicate) {
+            if (duplicate.paymentIntentId !== intent.id || duplicate.amountMinor !== amountMinor) {
+              throw new ConflictException("idempotencyKey is already in use.");
+            }
+            return { refund: duplicate, claimed: false };
+          }
+
+          // All non-failed reservations consume capacity. PENDING protects the
+          // interval between the DB commit and PSP settlement; unknown future
+          // states fail closed until explicitly reconciled.
+          const reservedRows = await tx.paymentRefund.findMany({
+            where: { paymentIntentId: intent.id, status: { not: "FAILED" } },
+            select: { amountMinor: true },
+          });
+          const reservedMinor = reservedRows.reduce((sum, row) => sum + row.amountMinor, 0);
+          if (amountMinor > intent.amountMinor - reservedMinor) {
+            throw new ConflictException("Refund exceeds the remaining refundable payment amount.");
+          }
+          const refund = await tx.paymentRefund.create({
+            data: {
+              invoiceId: intent.invoiceId,
+              paymentIntentId: intent.id,
+              providerId: intent.providerId,
+              amountMinor,
+              currency: intent.currency,
+              ...(reason ? { reason } : {}),
+              idempotencyKey,
+              status: "PENDING",
+            },
+          });
+          return { refund, claimed: true };
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      } catch (error) {
+        if (this.isPrismaError(error, "P2002")) {
+          const concurrent = await this.prisma.paymentRefund.findUnique({ where: { idempotencyKey } });
+          if (!concurrent) throw error;
+          if (concurrent.paymentIntentId !== intent.id || concurrent.amountMinor !== amountMinor) {
+            throw new ConflictException("idempotencyKey is already in use.");
+          }
+          return { refund: concurrent, claimed: false };
+        }
+        if (this.isPrismaError(error, "P2034") && attempt < FINANCIAL_RETRIES) continue;
+        if (this.isPrismaError(error, "P2034")) {
+          throw new ConflictException("Refund reservation could not complete because of concurrent financial activity.");
+        }
+        throw error;
+      }
+    }
+    throw new ConflictException("Refund reservation could not complete because of concurrent financial activity.");
   }
 
   async professionalDashboard(principal: AuthPrincipal, periodRaw?: string) {
