@@ -136,14 +136,19 @@ export class BillingService {
       paymentReference: intent.gatewayIntentRef,
       amountMinor: refund.amountMinor,
       currency: refund.currency,
-      ...(reason ? { reason } : {}),
+      ...(refund.reason ? { reason: refund.reason } : {}),
     });
     if (gateway.status === "SUCCEEDED") {
       const settled = await this.settleSuccessfulRefund(refund.id, gateway.reference);
       await this.audit.write({ actorId: principal.accountId, action: "PAYMENT_REFUNDED", objectType: "PAYMENT_REFUND", objectId: refund.id, result: "SUCCESS", metadata: { paymentIntentId: intent.id, amountMinor: refund.amountMinor } });
       return settled;
     }
-    return this.prisma.paymentRefund.update({ where: { id: refund.id }, data: { gatewayRefundRef: gateway.reference, status: gateway.status } });
+    // A late PSP reply cannot downgrade a refund another request already settled.
+    await this.prisma.paymentRefund.updateMany({
+      where: { id: refund.id, status: "PENDING" },
+      data: { gatewayRefundRef: gateway.reference, status: gateway.status },
+    });
+    return this.prisma.paymentRefund.findUniqueOrThrow({ where: { id: refund.id } });
   }
 
   private async reserveRefund(
@@ -159,6 +164,24 @@ export class BillingService {
           if (duplicate) {
             if (duplicate.paymentIntentId !== intent.id || duplicate.amountMinor !== amountMinor) {
               throw new ConflictException("idempotencyKey is already in use.");
+            }
+            // A timeout does not prove the PSP failed. Replay only after a
+            // grace period, with the exact original key and persisted payload.
+            // External PSPs require explicit opt-in outside production.
+            const safeToReplay = this.payments.name() === "MOCK_PSP" ||
+              (process.env.NODE_ENV !== "production" &&
+                process.env.PAYMENT_REFUND_IDEMPOTENT_REPLAY_ALLOWED === "true");
+            if (duplicate.status === "PENDING" && safeToReplay &&
+                duplicate.updatedAt instanceof Date &&
+                Date.now() - duplicate.updatedAt.getTime() >= 60_000) {
+              const claimedAt = new Date();
+              const claim = await tx.paymentRefund.updateMany({
+                where: { id: duplicate.id, status: "PENDING", updatedAt: duplicate.updatedAt },
+                data: { updatedAt: claimedAt },
+              });
+              if (claim.count === 1) {
+                return { refund: { ...duplicate, updatedAt: claimedAt }, claimed: true };
+              }
             }
             return { refund: duplicate, claimed: false };
           }
