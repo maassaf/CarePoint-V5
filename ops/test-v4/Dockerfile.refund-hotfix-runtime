@@ -1,0 +1,19 @@
+# Compile the single backported API source file with the exact dependencies
+# shipped in the already-running V4 API image. No npm install or base pull.
+ARG SOURCE_IMAGE=carepoint-v4-test-api:development-21075b86-20261018
+FROM ${SOURCE_IMAGE} AS compiler
+USER root
+COPY . /app/hotfix
+RUN /app/node_modules/.bin/tsc \
+    --project /app/hotfix/services/api/tsconfig.json \
+    --outDir /app/patchdist \
+    --pretty false
+
+FROM ${SOURCE_IMAGE} AS api
+COPY --from=compiler --chown=node:node \
+    /app/patchdist/modules/billing/billing.service.js \
+    /app/services/api/dist/modules/billing/billing.service.js
+ARG RELEASE_SHA=unknown
+LABEL org.opencontainers.image.revision="$RELEASE_SHA" \
+      org.opencontainers.image.version="v4-runtime-refund-backport-20261027" \
+      org.opencontainers.image.description="Isolated refund reservation fix on the installed V4 API dependency baseline"
