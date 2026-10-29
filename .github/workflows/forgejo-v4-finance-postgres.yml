@@ -1,0 +1,109 @@
+# Install manually under .github/workflows after review; this draft is not deployed.
+# Runner contract: repository-scoped cpv4-finance-isolated runner using
+# unprivileged Podman with its own socket, ephemeral job networks and no
+# host Docker socket or host mounts. No application secrets are passed.
+# The service belongs only to this job. Never substitute a shared DATABASE_URL.
+name: V4 finance - disposable PostgreSQL
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  refund-settlement-postgres:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       contains(github.event.pull_request.labels.*.name, 'ci-finance'))
+    runs-on: cpv4-finance-isolated
+    timeout-minutes: 20
+    # Node >=22.6 supports --experimental-strip-types. Record resolved versions below.
+    # Container/image tags are mutable; pin reviewed digests before stronger
+    # supply-chain reproducibility is required. Source itself is SHA-verified.
+    container:
+      image: node:22-bookworm
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: profacc
+          POSTGRES_PASSWORD: profacc_disposable_only
+          POSTGRES_DB: profacc_synthetic
+        options: >-
+          --health-cmd "pg_isready -U profacc -d profacc_synthetic"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      CI: 'true'
+      DATABASE_URL: postgresql://profacc:profacc_disposable_only@postgres:5432/profacc_synthetic?schema=public
+      PROFACC_SYNTHETIC_DB_DISPOSABLE: profacc_synthetic
+      EXPECTED_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      SOURCE_REPOSITORY: ${{ github.repository }}
+    steps:
+      - name: Checkout exact event source from Forgejo
+        uses: https://data.forgejo.org/actions/checkout@v6
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Verify source provenance and disposable-only environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+          printf 'Source repository: %s\nSource commit: %s\n' "$SOURCE_REPOSITORY" "$EXPECTED_SOURCE_SHA"
+          # Do not read or print dotenv contents. Fresh checkout must not carry
+          # a root/API/Prisma .env that Prisma or application code could load.
+          for path in .env services/api/.env services/api/prisma/.env; do
+            if [ -e "$path" ] || [ -L "$path" ]; then
+              echo "Refusing dotenv file at $path" >&2
+              exit 1
+            fi
+          done
+          test ! -S /var/run/docker.sock
+          node --input-type=module -e '
+            import assert from "node:assert/strict";
+            const db = new URL(process.env.DATABASE_URL);
+            const [major, minor] = process.versions.node.split(".").map(Number);
+            assert.equal(major, 22);
+            assert.ok(minor >= 6, "Node >=22.6 is required for type stripping");
+            assert.equal(db.protocol, "postgresql:");
+            assert.equal(db.hostname, "postgres");
+            assert.equal(db.port, "5432");
+            assert.equal(db.pathname, "/profacc_synthetic");
+            assert.equal(process.env.PROFACC_SYNTHETIC_DB_DISPOSABLE, "profacc_synthetic");
+          '
+          node --version
+          node --experimental-strip-types -e 'console.log("Type-stripping flag supported")'
+          npm --version
+
+      - name: Install locked dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --global npm@10.9.2
+          node .ci/verify-npm-lock.mjs
+          npm ci
+          node -e 'require.resolve("typescript"); require.resolve("@prisma/client")'
+
+      - name: Build from checked-out source
+        run: npm run build
+
+      - name: Deploy migrations to the isolated synthetic database
+        run: npm run db:deploy
+
+      - name: Run real two-process refund settlement and PostgreSQL conflict tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types --test services/api/test/refund-settlement.postgres.integration.mjs
+          # The CI run must not silently regenerate the checked-in lockfile.
+          git diff --exit-code -- package-lock.json

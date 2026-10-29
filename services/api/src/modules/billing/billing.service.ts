@@ -22,6 +22,7 @@ import { PaymentGatewayService } from "./payment-gateway.service";
 import { InsuranceGatewayService } from "./insurance-gateway.service";
 import { dashboardFinancials, dashboardPeriod, DASHBOARD_PERIOD_DAYS } from "./professional-dashboard.engine";
 import { confirmRequestedAppointmentIfCleared } from "./appointment-financial-confirmation";
+import { reserveCapturedRefund } from "./refund-reservation";
 import { provisionalExpiryConfiguration } from "../scheduling/provisional-booking-expiry.policy";
 import { QuestionnaireTriggerService } from "../questionnaire-triggers/questionnaire-trigger.service";
 
@@ -180,40 +181,30 @@ export class BillingService {
     if (!intent || intent.status !== "SUCCEEDED" || !intent.gatewayIntentRef) throw new ConflictException("Only a settled payment can be refunded.");
     await this.requireRefundAuthority(principal, intent.providerId);
     const idempotencyKey = this.idempotencyKey(input.idempotencyKey);
-    const duplicate = await this.prisma.paymentRefund.findUnique({ where: { idempotencyKey } });
-    if (duplicate) {
-      if (duplicate.paymentIntentId !== intent.id) throw new ConflictException("idempotencyKey is already in use.");
-      return duplicate;
-    }
     if (!Number.isInteger(input.amountMinor) || input.amountMinor <= 0) throw new BadRequestException("amountMinor must be a positive integer.");
-    const successful = await this.prisma.paymentRefund.findMany({ where: { paymentIntentId: intent.id, status: "SUCCEEDED" }, select: { amountMinor: true } });
-    const refunded = successful.reduce((sum, item) => sum + item.amountMinor, 0);
-    if (input.amountMinor > intent.amountMinor - refunded) throw new ConflictException("Refund exceeds the remaining refundable payment amount.");
     const reason = input.reason?.trim();
     if (reason && reason.length > 500) throw new BadRequestException("reason cannot exceed 500 characters.");
 
-    let refund;
-    try {
-      refund = await this.prisma.paymentRefund.create({
-        data: {
-          invoiceId: intent.invoiceId,
-          paymentIntentId: intent.id,
-          providerId: intent.providerId,
-          amountMinor: input.amountMinor,
-          currency: intent.currency,
-          ...(reason ? { reason } : {}),
-          idempotencyKey,
-          status: "PENDING",
-        },
-      });
-    } catch (error) {
-      // A simultaneous retry can lose the unique-key claim before PSP work.
-      if (!this.isPrismaError(error, "P2002")) throw error;
-      const concurrent = await this.prisma.paymentRefund.findUnique({ where: { idempotencyKey } });
-      if (!concurrent) throw error;
-      if (concurrent.paymentIntentId !== intent.id) throw new ConflictException("idempotencyKey is already in use.");
-      return concurrent;
-    }
+    // A PENDING refund is a durable capture-wide reservation. The serializable
+    // claim commits before we contact the PSP, shared with professional decline.
+    const reservation = await reserveCapturedRefund(this.prisma, {
+      paymentIntentId: intent.id, idempotencyKey, amountMinor: input.amountMinor,
+      currency: intent.currency, ...(reason ? { reason } : {}),
+    }).catch(error => {
+      const code = (error as Error).message;
+      if (code === "REFUND_EXCEEDS_CAPTURE") {
+        throw new ConflictException("Refund exceeds the remaining refundable payment amount.");
+      }
+      if (code === "REFUND_IDEMPOTENCY_CONFLICT") {
+        throw new ConflictException("idempotencyKey is already in use.");
+      }
+      if (code === "INVALID_PAYMENT_SOURCE" || code === "REFUND_RESERVATION_CONFLICT") {
+        throw new ConflictException("Payment state changed while reserving the refund.");
+      }
+      throw error;
+    });
+    const { refund, createdOrReopened } = reservation;
+    if (!createdOrReopened) return refund;
     const gateway = await this.payments.refund({
       idempotencyKey,
       paymentReference: intent.gatewayIntentRef,
