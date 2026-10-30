@@ -4,6 +4,7 @@ import { PrismaService } from "../../infrastructure/prisma/prisma.module";
 import { PaymentGatewayService } from "./payment-gateway.service";
 import { InsuranceGatewayService } from "./insurance-gateway.service";
 import { BillingService } from "./billing.service";
+import { reserveCapturedRefund } from "./refund-reservation";
 
 type CompensationStatus = "PENDING" | "SUCCEEDED" | "FAILED";
 type AggregateCompensationStatus = CompensationStatus | "PARTIAL";
@@ -148,7 +149,19 @@ export class ProfessionalDeclineCompensationService {
     let refund = await this.prisma.paymentRefund.findUnique({ where: { idempotencyKey } });
     if (refund && (refund.paymentIntentId !== intent.id || refund.amountMinor !== job.amountMinor
       || refund.currency !== job.currency)) throw new Error("REFUND_IDEMPOTENCY_CONFLICT");
-    if (refund?.status === "SUCCEEDED" && refund.gatewayRefundRef) {
+    // Shared with operator refunds. A PENDING row reserves capacity even
+    // while the PSP or a different worker is still processing a response.
+    // Re-read after the reservation: the first read may race with another
+    // worker's settlement of this same idempotency key.
+    if (refund?.status !== "SUCCEEDED") {
+      refund = (await reserveCapturedRefund(this.prisma, {
+        paymentIntentId: intent.id, idempotencyKey,
+        amountMinor: job.amountMinor, currency: job.currency,
+        reason: "PROFESSIONAL_DECLINED",
+      })).refund;
+    }
+    if (refund.status === "SUCCEEDED") {
+      if (!refund.gatewayRefundRef) throw new Error("REFUND_LEDGER_MISMATCH");
       const ledger = await this.prisma.providerLedgerEntry.findFirst({
         where: { refundId: refund.id, providerId: intent.providerId,
           invoiceId: intent.invoiceId, type: "REFUND" },
@@ -160,26 +173,6 @@ export class ProfessionalDeclineCompensationService {
       }
       return { status: "SUCCEEDED", externalRef: refund.gatewayRefundRef };
     }
-    const successful = await this.prisma.paymentRefund.findMany({
-      where: { paymentIntentId: intent.id, status: "SUCCEEDED" }, select: { amountMinor: true },
-    });
-    const alreadyRefunded = successful.reduce((sum, item) => sum + item.amountMinor, 0);
-    if (job.amountMinor > intent.amountMinor - alreadyRefunded) throw new Error("REFUND_EXCEEDS_CAPTURE");
-    if (!refund) {
-      try {
-        refund = await this.prisma.paymentRefund.create({ data: {
-          invoiceId: intent.invoiceId, paymentIntentId: intent.id, providerId: intent.providerId,
-          amountMinor: job.amountMinor, currency: job.currency,
-          reason: "PROFESSIONAL_DECLINED", idempotencyKey, status: "PENDING",
-        } });
-      } catch (error) {
-        if ((error as {code?: string}).code !== "P2002") throw error;
-        refund = await this.prisma.paymentRefund.findUnique({ where: { idempotencyKey } });
-        if (!refund || refund.paymentIntentId !== intent.id || refund.amountMinor !== job.amountMinor) {
-          throw new Error("REFUND_IDEMPOTENCY_CONFLICT");
-        }
-      }
-    }
     const response = await this.payments.refund({
       idempotencyKey, paymentReference: intent.gatewayIntentRef,
       amountMinor: job.amountMinor, currency: job.currency, reason: "PROFESSIONAL_DECLINED",
@@ -187,9 +180,6 @@ export class ProfessionalDeclineCompensationService {
     if (response.status === "SUCCEEDED") {
       // This is BillingService's existing serializable invoice/refund/ledger
       // reconciliation, not an independent balance ledger.
-      if (refund.status === "FAILED") await this.prisma.paymentRefund.update({
-        where: { id: refund.id }, data: { status: "PENDING" },
-      });
       const settled = await this.billing.settleSuccessfulRefund(refund.id, response.reference);
       if (settled.status !== "SUCCEEDED") throw new Error("REFUND_SETTLEMENT_NOT_CONFIRMED");
       return { status: "SUCCEEDED", externalRef: response.reference };

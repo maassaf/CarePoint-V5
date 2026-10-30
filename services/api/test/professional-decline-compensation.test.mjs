@@ -82,8 +82,25 @@ function fixture({ amounts = [15500], insurer = [], paid = true } = {}) {
         state.refunds.push(row); return row;
       },
       update: async ({ where, data }) => Object.assign(state.refunds.find(x => x.id === where.id), data),
+      findUniqueOrThrow: async ({ where }) => {
+        const refund = state.refunds.find(x => x.id === where.id);
+        if (!refund) throw new Error('Refund not found');
+        return refund;
+      },
+      updateMany: async ({ where, data }) => {
+        const refund = state.refunds.find(x => x.id === where.id && x.status === where.status);
+        if (!refund) return { count: 0 };
+        Object.assign(refund, data);
+        return { count: 1 };
+      },
+      aggregate: async ({ where }) => ({
+        _sum: { amountMinor: state.refunds
+          .filter(x => x.paymentIntentId === where.paymentIntentId && where.status.in.includes(x.status))
+          .reduce((total, x) => total + x.amountMinor, 0) },
+      }),
     },
     providerLedgerEntry: { findFirst: async ({ where }) => state.ledger.find(x => x.refundId === where.refundId && x.type === where.type) ?? null },
+    $queryRaw: async () => [{ id: intents[0]?.id }],
     $transaction: async (fn) => fn(prisma),
   };
   const payments = { name: () => 'MOCK_PSP', refund: async input => {
@@ -120,6 +137,48 @@ test('card payment 15500 is refunded through PSP once and reconciled into the ex
   assert.equal(f.state.gatewayRefunds.length, 1, 'replay must never issue a second gateway request');
   assert.equal(f.state.refunds.length, 1);
   assert.equal((await svc.compensationSummary('decision-1')).status, 'SUCCEEDED');
+});
+
+test('a different pending manual refund reserves full capacity before decline compensation', async () => {
+  const f = fixture();
+  f.state.refunds.push({
+    id: 'operator-refund', paymentIntentId: f.state.intents[0].id,
+    invoiceId: f.state.invoice.id, providerId: 'provider-1',
+    amountMinor: 15500, currency: 'SAR', status: 'PENDING',
+    idempotencyKey: 'operator-independent-key',
+  });
+  const result = await service(f).compensateDecline(f.state.jobs[0].id);
+  assert.equal(result.status, 'FAILED');
+  assert.equal(f.state.gatewayRefunds.length, 0, 'pending reservation must block another PSP call');
+  assert.equal(f.state.refunds.length, 1);
+});
+
+test('refund that settles between the first read and reservation is reconciled without a second PSP call', async () => {
+  const f = fixture(); const svc = service(f);
+  assert.equal((await svc.compensateDecline(f.state.jobs[0].id)).status, 'SUCCEEDED');
+  f.state.jobs[0].status = 'PENDING';
+  const findUnique = f.prisma.paymentRefund.findUnique;
+  let firstRead = true;
+  f.prisma.paymentRefund.findUnique = async (query) => {
+    const recorded = await findUnique(query);
+    if (firstRead) {
+      firstRead = false;
+      return { ...recorded, status: 'PENDING', gatewayRefundRef: null };
+    }
+    return recorded;
+  };
+  assert.equal((await svc.compensateDecline(f.state.jobs[0].id)).status, 'SUCCEEDED');
+  assert.equal(f.state.gatewayRefunds.length, 1, 'late settlement must not call PSP twice');
+});
+
+test('a settled refund without external PSP reference cannot trigger another PSP operation', async () => {
+  const f = fixture(); const svc = service(f);
+  assert.equal((await svc.compensateDecline(f.state.jobs[0].id)).status, 'SUCCEEDED');
+  const refund = f.state.refunds[0];
+  refund.gatewayRefundRef = null;
+  f.state.jobs[0].status = 'PENDING';
+  assert.equal((await svc.compensateDecline(f.state.jobs[0].id)).status, 'FAILED');
+  assert.equal(f.state.gatewayRefunds.length, 1, 'must fail closed on corrupt settlement');
 });
 
 test('100% insurance 15500 reverses the insurer authorization without any patient payment intent', async () => {

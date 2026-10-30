@@ -100,10 +100,12 @@ jobs:
       - name: Deploy migrations to the isolated synthetic database
         run: npm run db:deploy
 
-      - name: Run real two-process refund settlement and PostgreSQL conflict tests
+      - name: Test refund settlement, competing reservations and PostgreSQL conflicts
         shell: bash
         run: |
           set -euo pipefail
+          node --test services/api/test/professional-decline-compensation.test.mjs
           node --experimental-strip-types --test services/api/test/refund-settlement.postgres.integration.mjs
+          node --experimental-strip-types --test services/api/test/refund-reservation.postgres.integration.mjs
           # The CI run must not silently regenerate the checked-in lockfile.
           git diff --exit-code -- package-lock.json
