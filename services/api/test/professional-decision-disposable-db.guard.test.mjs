@@ -11,6 +11,23 @@ test('accepts only an explicit opt-in and the exact disposable PostgreSQL databa
   }));
 });
 
+test('permits only the isolated Forgejo service or local loopback hosts', () => {
+  assert.doesNotThrow(() => assertDisposableProfessionalAcceptanceDatabase({
+    ...optIn,
+    DATABASE_URL: 'postgresql://profacc:synthetic@postgres:5432/profacc_synthetic?schema=public',
+  }));
+  for (const databaseUrl of [
+    'postgresql://synthetic:pass@production.internal:5432/profacc_synthetic',
+    'postgresql://synthetic:pass@192.0.2.44:5432/profacc_synthetic',
+    'postgresql://synthetic:pass@postgres.production.internal:5432/profacc_synthetic',
+    'postgresql://synthetic:pass@postgres:6432/profacc_synthetic',
+  ]) {
+    assert.throws(() => assertDisposableProfessionalAcceptanceDatabase({
+      ...optIn, DATABASE_URL: databaseUrl,
+    }), /disposable/i, databaseUrl);
+  }
+});
+
 test('refuses an active database even when the synthetic name appears in the query string', () => {
   assert.throws(() => assertDisposableProfessionalAcceptanceDatabase({
     ...optIn,

@@ -1,4 +1,4 @@
-# Install manually under .github/workflows after review; this draft is not deployed.
+# Published only on an isolated Finance CI branch; not merged or deployed to applications.
 # Runner contract: repository-scoped cpv4-finance-isolated runner using
 # unprivileged Podman with its own socket, ephemeral job networks and no
 # host Docker socket or host mounts. No application secrets are passed.
