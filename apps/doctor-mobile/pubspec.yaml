@@ -11,5 +11,9 @@ dependencies:
   carepoint_mobile_core:
     path: ../../packages/mobile_core
 
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
 flutter:
   uses-material-design: true

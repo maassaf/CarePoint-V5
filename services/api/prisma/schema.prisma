@@ -71,6 +71,25 @@ enum AppointmentStatus {
   NO_SHOW
 }
 
+enum ProfessionalDecisionStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum ProfessionalCompensationSourceKind {
+  CARD_PAYMENT
+  INSURANCE_AUTHORIZATION
+  UNMATCHED_FINANCIAL_EXPOSURE
+}
+
+enum ProfessionalCompensationStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+}
+
 enum AvailabilitySlotStatus {
   OPEN
   BLOCKED
@@ -528,6 +547,8 @@ model Appointment {
   idempotencyKey     String?             @unique
   modality           AppointmentModality
   status             AppointmentStatus   @default(REQUESTED)
+  // Historical appointments have NULL; never infer ACCEPTED from CONFIRMED.
+  professionalDecisionStatus ProfessionalDecisionStatus?
   startsAt           DateTime
   endsAt             DateTime
   cancelledAt        DateTime?
@@ -539,10 +560,49 @@ model Appointment {
   service            Service             @relation(fields: [serviceId], references: [id], onDelete: Restrict)
   slot               AvailabilitySlot?   @relation(fields: [slotId], references: [id], onDelete: SetNull)
   telehealthSession  TelehealthSession?
+  professionalDecisionEvent AppointmentProfessionalDecisionEvent?
 
   @@index([providerId, startsAt, status])
   @@index([patientId, startsAt, status])
   @@index([slotId, status])
+}
+
+// One durable terminal decision per appointment. Retries refer to this event.
+model AppointmentProfessionalDecisionEvent {
+  id                String                     @id @default(uuid())
+  appointmentId     String                     @unique
+  providerId        String
+  actorAccountId    String
+  decision          ProfessionalDecisionStatus
+  reason            String?
+  idempotencyKey    String                     @unique
+  decidedAt         DateTime                   @default(now())
+  appointment       Appointment                @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  compensationJobs  ProfessionalDeclineCompensationJob[]
+
+  @@index([providerId, decidedAt])
+}
+
+// One job per actual financial source; retries cannot create new reversals.
+model ProfessionalDeclineCompensationJob {
+  id              String                            @id @default(uuid())
+  decisionEventId String
+  sourceKind      ProfessionalCompensationSourceKind
+  sourceRef       String
+  amountMinor     Int
+  currency        String
+  status          ProfessionalCompensationStatus    @default(PENDING)
+  attemptCount    Int                               @default(0)
+  nextAttemptAt   DateTime                          @default(now())
+  leaseUntil      DateTime?
+  externalRef     String?
+  lastErrorCode   String?
+  createdAt       DateTime                          @default(now())
+  updatedAt       DateTime                          @updatedAt
+  decisionEvent   AppointmentProfessionalDecisionEvent @relation(fields: [decisionEventId], references: [id], onDelete: Restrict)
+
+  @@unique([decisionEventId, sourceKind, sourceRef], map: "profacc_comp_source_unique")
+  @@index([status, nextAttemptAt])
 }
 
 model TelehealthSession {

@@ -21,6 +21,10 @@ import { DatabaseAuditService } from "../../infrastructure/audit/audit.service";
 import { PaymentGatewayService } from "./payment-gateway.service";
 import { InsuranceGatewayService } from "./insurance-gateway.service";
 import { dashboardFinancials, dashboardPeriod, DASHBOARD_PERIOD_DAYS } from "./professional-dashboard.engine";
+import { confirmRequestedAppointmentIfCleared } from "./appointment-financial-confirmation";
+import { reserveCapturedRefund } from "./refund-reservation";
+import { provisionalExpiryConfiguration } from "../scheduling/provisional-booking-expiry.policy";
+import { QuestionnaireTriggerService } from "../questionnaire-triggers/questionnaire-trigger.service";
 
 const FINANCIAL_RETRIES = 3;
 
@@ -31,6 +35,7 @@ export class BillingService {
     private readonly audit: DatabaseAuditService,
     private readonly payments: PaymentGatewayService,
     private readonly insurance: InsuranceGatewayService,
+    private readonly questionnaireTriggers: QuestionnaireTriggerService,
   ) {}
 
   async patientBilling(principal: AuthPrincipal) {
@@ -53,24 +58,59 @@ export class BillingService {
     const duplicate = await this.prisma.paymentIntent.findUnique({ where: { idempotencyKey } });
     if (duplicate) {
       if (duplicate.patientId !== patient.id || duplicate.invoiceId !== invoice.id) throw new ConflictException("idempotencyKey is already in use.");
-      return this.presentIntent(duplicate);
+      // Idempotent payment replay must return the SAME durable receipt, never
+      // invoke the payment gateway again or create a second receipt.
+      const receipt = duplicate.status === "SUCCEEDED"
+        ? await this.prisma.paymentReceipt.findUnique({ where: { paymentIntentId: duplicate.id } })
+        : null;
+      return { ...this.presentIntent(duplicate), ...(receipt ? { receipt } : {}) };
     }
     const amountMinor = input.amountMinor ?? invoice.balanceDueMinor;
     if (!Number.isInteger(amountMinor) || amountMinor <= 0 || amountMinor > invoice.balanceDueMinor) throw new BadRequestException("amountMinor must be a positive integer not exceeding the invoice balance.");
     const paymentMethodToken = input.paymentMethodToken?.trim();
     if (paymentMethodToken && paymentMethodToken.length > 512) throw new BadRequestException("paymentMethodToken is too long.");
 
-    const intent = await this.prisma.paymentIntent.create({
-      data: {
-        invoiceId: invoice.id,
-        patientId: patient.id,
-        providerId: invoice.providerId,
-        amountMinor,
-        currency: invoice.currency,
-        gateway: this.payments.name(),
-        idempotencyKey,
-        status: "PROCESSING",
-      },
+    // Serialize checkout against provisional expiry on the SAME appointment
+    // row. Expiry cannot release capacity between the start of the payment
+    // attempt and its PROCESSING intent becoming durable.
+    const intent = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Appointment" WHERE id=${invoice.appointmentId} FOR UPDATE`;
+      const appointment = await tx.appointment.findUnique({ where: { id: invoice.appointmentId } });
+      if (!appointment || appointment.status === "CANCELLED")
+        throw new ConflictException("Cancelled appointments cannot accept new payments.");
+      const expiry = provisionalExpiryConfiguration();
+      if (expiry.enabled && appointment.status === "REQUESTED"
+        && appointment.createdAt.getTime() + expiry.ttlMinutes * 60_000 <= Date.now())
+        throw new ConflictException("The payment reservation window has expired; please rebook.");
+      const currentInvoice = await tx.invoice.findUniqueOrThrow({ where: { id: invoice.id } });
+      if (currentInvoice.status === "VOID" || currentInvoice.status === "REFUNDED"
+        || amountMinor > currentInvoice.balanceDueMinor)
+        throw new ConflictException("Invoice is no longer payable at the requested amount.");
+      if (appointment.status === "REQUESTED") {
+        // A SELECT FOR UPDATE lock alone does not invalidate the snapshot of a
+        // concurrent SERIALIZABLE expiry reader. Touch this provisional row
+        // inside the same transaction as the PROCESSING payment intent so an
+        // old-snapshot expiry must retry and observe the newly committed intent.
+        // Do not touch CONFIRMED visits (whose updatedAt timestamps drive
+        // notification reminder generations).
+        const touched = await tx.appointment.updateMany({
+          where: { id: appointment.id, status: "REQUESTED" },
+          data: { updatedAt: new Date() },
+        });
+        if (touched.count !== 1) throw new ConflictException("Reservation status changed during checkout.");
+      }
+      return tx.paymentIntent.create({
+        data: {
+          invoiceId: invoice.id,
+          patientId: patient.id,
+          providerId: invoice.providerId,
+          amountMinor,
+          currency: invoice.currency,
+          gateway: this.payments.name(),
+          idempotencyKey,
+          status: "PROCESSING",
+        },
+      });
     });
 
     try {
@@ -83,6 +123,13 @@ export class BillingService {
       });
       if (gateway.status === "SUCCEEDED") {
         const settled = await this.settleSuccessfulPayment(intent.id, gateway.reference);
+        if (settled.confirmation.changed) await this.audit.write({
+          actorId: principal.accountId, action: "APPOINTMENT_FINANCIALLY_CONFIRMED",
+          objectType: "APPOINTMENT", objectId: invoice.appointmentId, result: "SUCCESS",
+          metadata: { source: "PAYMENT", clearance: settled.confirmation.reason },
+        });
+        if (settled.confirmation.changed)
+          await this.questionnaireTriggers.safeDispatchAppointmentConfirmed(invoice.appointmentId);
         await this.audit.write({ actorId: principal.accountId, action: "PAYMENT_SUCCEEDED", objectType: "PAYMENT_INTENT", objectId: intent.id, result: "SUCCESS", metadata: { invoiceId: invoice.id, amountMinor, currency: invoice.currency } });
         return { ...this.presentIntent(settled.intent), receipt: settled.receipt };
       }
@@ -106,11 +153,23 @@ export class BillingService {
     const intent = await this.prisma.paymentIntent.findUnique({ where: { id: intentId } });
     if (!intent) throw new NotFoundException("Payment intent not found.");
     await this.requirePaymentIntentAccess(principal, intent.patientId);
-    if (intent.status === "SUCCEEDED" || intent.status === "FAILED" || intent.status === "CANCELLED") return this.presentIntent(intent);
+    if (intent.status === "SUCCEEDED") {
+      const receipt = await this.prisma.paymentReceipt.findUnique({ where: { paymentIntentId: intent.id } });
+      return { ...this.presentIntent(intent), ...(receipt ? { receipt } : {}) };
+    }
+    if (intent.status === "FAILED" || intent.status === "CANCELLED") return this.presentIntent(intent);
     if (!intent.gatewayIntentRef) throw new ConflictException("Payment intent has no gateway reference yet.");
     const gateway = await this.payments.retrieveIntent(intent.gatewayIntentRef);
     if (gateway.status === "SUCCEEDED") {
       const settled = await this.settleSuccessfulPayment(intent.id, gateway.reference);
+      if (settled.confirmation.changed) {
+        const inv = await this.prisma.invoice.findUniqueOrThrow({ where: { id: intent.invoiceId } });
+        await this.audit.write({ actorId: principal.accountId, action: "APPOINTMENT_FINANCIALLY_CONFIRMED",
+          objectType: "APPOINTMENT", objectId: inv.appointmentId, result: "SUCCESS",
+          metadata: { source: "PAYMENT_REFRESH", clearance: settled.confirmation.reason },
+        });
+        await this.questionnaireTriggers.safeDispatchAppointmentConfirmed(inv.appointmentId);
+      }
       return { ...this.presentIntent(settled.intent), receipt: settled.receipt };
     }
     const updated = await this.prisma.paymentIntent.update({ where: { id: intent.id }, data: { status: gateway.status, failureCode: gateway.failureCode ?? null } });
@@ -126,11 +185,34 @@ export class BillingService {
     const reason = input.reason?.trim();
     if (reason && reason.length > 500) throw new BadRequestException("reason cannot exceed 500 characters.");
 
-    // Reserve funds before any PSP side effect. Manual and automated refund
-    // callers must share this one reservation boundary.
-    const reservation = await this.reserveRefund(intent, input.amountMinor, idempotencyKey, reason);
-    if (!reservation.claimed) return reservation.refund;
-    const refund = reservation.refund;
+    // A PENDING refund is a durable capture-wide reservation. The serializable
+    // claim commits before we contact the PSP, shared with professional decline.
+    const reservation = await reserveCapturedRefund(this.prisma, {
+      paymentIntentId: intent.id, idempotencyKey, amountMinor: input.amountMinor,
+      currency: intent.currency, ...(reason ? { reason } : {}),
+      allowPendingReplay: this.payments.name() === "MOCK_PSP" ||
+        (process.env.NODE_ENV !== "production" &&
+          process.env.PAYMENT_REFUND_IDEMPOTENT_REPLAY_ALLOWED === "true"),
+      replayFailed: false,
+    }).catch(error => {
+      const code = (error as Error).message;
+      if (code === "REFUND_EXCEEDS_CAPTURE") {
+        throw new ConflictException("Refund exceeds the remaining refundable payment amount.");
+      }
+      if (code === "REFUND_IDEMPOTENCY_CONFLICT") {
+        throw new ConflictException("idempotencyKey is already in use.");
+      }
+      if (code === "INVALID_PAYMENT_SOURCE" || code === "REFUND_RESERVATION_CONFLICT") {
+        throw new ConflictException("Payment state changed while reserving the refund.");
+      }
+      throw error;
+    });
+    const { refund, createdOrReopened } = reservation;
+    if (!createdOrReopened) return refund;
+    // Snapshot this claim before the PSP call. An older worker may receive a
+    // late PENDING/FAILED reply after another worker atomically reclaimed the
+    // same pending refund. It must not overwrite the newer claim.
+    const claimUpdatedAt = refund.updatedAt;
     const gateway = await this.payments.refund({
       idempotencyKey,
       paymentReference: intent.gatewayIntentRef,
@@ -145,89 +227,10 @@ export class BillingService {
     }
     // A late PSP reply cannot downgrade a refund another request already settled.
     await this.prisma.paymentRefund.updateMany({
-      where: { id: refund.id, status: "PENDING" },
+      where: { id: refund.id, status: "PENDING", updatedAt: claimUpdatedAt },
       data: { gatewayRefundRef: gateway.reference, status: gateway.status },
     });
     return this.prisma.paymentRefund.findUniqueOrThrow({ where: { id: refund.id } });
-  }
-
-  private async reserveRefund(
-    intent: { id: string; invoiceId: string; providerId: string; amountMinor: number; currency: string },
-    amountMinor: number,
-    idempotencyKey: string,
-    reason?: string,
-  ) {
-    for (let attempt = 1; attempt <= FINANCIAL_RETRIES; attempt += 1) {
-      try {
-        return await this.prisma.$transaction(async (tx) => {
-          const duplicate = await tx.paymentRefund.findUnique({ where: { idempotencyKey } });
-          if (duplicate) {
-            if (duplicate.paymentIntentId !== intent.id || duplicate.amountMinor !== amountMinor) {
-              throw new ConflictException("idempotencyKey is already in use.");
-            }
-            // A timeout does not prove the PSP failed. Replay only after a
-            // grace period, with the exact original key and persisted payload.
-            // External PSPs require explicit opt-in outside production.
-            const safeToReplay = this.payments.name() === "MOCK_PSP" ||
-              (process.env.NODE_ENV !== "production" &&
-                process.env.PAYMENT_REFUND_IDEMPOTENT_REPLAY_ALLOWED === "true");
-            if (duplicate.status === "PENDING" && safeToReplay &&
-                duplicate.updatedAt instanceof Date &&
-                Date.now() - duplicate.updatedAt.getTime() >= 60_000) {
-              const claimedAt = new Date();
-              const claim = await tx.paymentRefund.updateMany({
-                where: { id: duplicate.id, status: "PENDING", updatedAt: duplicate.updatedAt },
-                data: { updatedAt: claimedAt },
-              });
-              if (claim.count === 1) {
-                return { refund: { ...duplicate, updatedAt: claimedAt }, claimed: true };
-              }
-            }
-            return { refund: duplicate, claimed: false };
-          }
-
-          // All non-failed reservations consume capacity. PENDING protects the
-          // interval between the DB commit and PSP settlement; unknown future
-          // states fail closed until explicitly reconciled.
-          const reservedRows = await tx.paymentRefund.findMany({
-            where: { paymentIntentId: intent.id, status: { not: "FAILED" } },
-            select: { amountMinor: true },
-          });
-          const reservedMinor = reservedRows.reduce((sum, row) => sum + row.amountMinor, 0);
-          if (amountMinor > intent.amountMinor - reservedMinor) {
-            throw new ConflictException("Refund exceeds the remaining refundable payment amount.");
-          }
-          const refund = await tx.paymentRefund.create({
-            data: {
-              invoiceId: intent.invoiceId,
-              paymentIntentId: intent.id,
-              providerId: intent.providerId,
-              amountMinor,
-              currency: intent.currency,
-              ...(reason ? { reason } : {}),
-              idempotencyKey,
-              status: "PENDING",
-            },
-          });
-          return { refund, claimed: true };
-        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-      } catch (error) {
-        if (this.isPrismaError(error, "P2002")) {
-          const concurrent = await this.prisma.paymentRefund.findUnique({ where: { idempotencyKey } });
-          if (!concurrent) throw error;
-          if (concurrent.paymentIntentId !== intent.id || concurrent.amountMinor !== amountMinor) {
-            throw new ConflictException("idempotencyKey is already in use.");
-          }
-          return { refund: concurrent, claimed: false };
-        }
-        if (this.isPrismaError(error, "P2034") && attempt < FINANCIAL_RETRIES) continue;
-        if (this.isPrismaError(error, "P2034")) {
-          throw new ConflictException("Refund reservation could not complete because of concurrent financial activity.");
-        }
-        throw error;
-      }
-    }
-    throw new ConflictException("Refund reservation could not complete because of concurrent financial activity.");
   }
 
   async professionalDashboard(principal: AuthPrincipal, periodRaw?: string) {
@@ -415,6 +418,10 @@ export class BillingService {
     const duplicate = await this.prisma.insuranceEligibilityCheck.findUnique({ where: { idempotencyKey } });
     if (duplicate) {
       if (duplicate.appointmentId !== appointment.id || duplicate.coverageId !== coverage.id) throw new ConflictException("idempotencyKey is already in use.");
+      // If an earlier attempt persisted the insurer response but crashed before
+      // promotion, retrying the same idempotent request must reconcile state.
+      if (duplicate.status === "ELIGIBLE")
+        await this.confirmAfterInsuranceChange(appointment.id, principal.accountId);
       return duplicate;
     }
     const gateway = await this.insurance.checkEligibility({
@@ -457,6 +464,7 @@ export class BillingService {
         },
       });
     }
+    if (gateway.status === "ELIGIBLE") await this.confirmAfterInsuranceChange(appointment.id, principal.accountId);
     await this.audit.write({ actorId: principal.accountId, action: "INSURANCE_ELIGIBILITY_CHECKED", objectType: "INSURANCE_ELIGIBILITY", objectId: check.id, result: "SUCCESS", metadata: { appointmentId, status: check.status, payerCode: coverage.payerCode } });
     return check;
   }
@@ -472,6 +480,8 @@ export class BillingService {
     const duplicate = await this.prisma.priorAuthorization.findUnique({ where: { idempotencyKey } });
     if (duplicate) {
       if (duplicate.appointmentId !== appointment.id || duplicate.coverageId !== coverage.id) throw new ConflictException("idempotencyKey is already in use.");
+      if (["APPROVED", "NOT_REQUIRED"].includes(duplicate.status))
+        await this.confirmAfterInsuranceChange(appointment.id, principal.accountId);
       return duplicate;
     }
     let eligibilityReference: string | undefined;
@@ -505,8 +515,33 @@ export class BillingService {
         ...(gateway.validUntil ? { validUntil: gateway.validUntil } : {}),
       },
     });
+    if (["APPROVED", "NOT_REQUIRED"].includes(authorization.status))
+      await this.confirmAfterInsuranceChange(appointment.id, principal.accountId);
     await this.audit.write({ actorId: principal.accountId, action: "INSURANCE_PRIOR_AUTH_REQUESTED", objectType: "PRIOR_AUTHORIZATION", objectId: authorization.id, result: "SUCCESS", metadata: { appointmentId, status: authorization.status, payerCode: coverage.payerCode } });
     return authorization;
+  }
+
+  /** Refreshes a pending invoice after verified insurance evidence changes. */
+  private async confirmAfterInsuranceChange(appointmentId: string, actorId: string) {
+    for (let attempt = 1; attempt <= FINANCIAL_RETRIES; attempt += 1) {
+      try {
+        const confirmation = await this.prisma.$transaction(
+          async tx => confirmRequestedAppointmentIfCleared(tx, appointmentId),
+          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        );
+        if (confirmation.changed) await this.audit.write({
+          actorId, action: "APPOINTMENT_FINANCIALLY_CONFIRMED",
+          objectType: "APPOINTMENT", objectId: appointmentId, result: "SUCCESS",
+          metadata: { source: "INSURANCE", clearance: confirmation.reason },
+        });
+        if (confirmation.changed)
+          await this.questionnaireTriggers.safeDispatchAppointmentConfirmed(appointmentId);
+        return;
+      } catch (error) {
+        if (this.isPrismaError(error, "P2034") && attempt < FINANCIAL_RETRIES) continue;
+        throw error;
+      }
+    }
   }
 
   private async settleSuccessfulPayment(intentId: string, gatewayReference: string) {
@@ -516,7 +551,10 @@ export class BillingService {
           const intent = await tx.paymentIntent.findUnique({ where: { id: intentId } });
           if (!intent) throw new NotFoundException("Payment intent not found.");
           const existingReceipt = await tx.paymentReceipt.findUnique({ where: { paymentIntentId: intent.id } });
-          if (existingReceipt) return { intent, receipt: existingReceipt };
+          if (existingReceipt) {
+            const confirmation = await confirmRequestedAppointmentIfCleared(tx, (await tx.invoice.findUniqueOrThrow({ where: { id: intent.invoiceId } })).appointmentId);
+            return { intent, receipt: existingReceipt, confirmation };
+          }
           const claim = await tx.paymentIntent.updateMany({
             where: { id: intent.id, status: { not: "SUCCEEDED" } },
             data: { status: "SUCCEEDED", gatewayIntentRef: gatewayReference, succeededAt: new Date(), failureCode: null },
@@ -524,7 +562,9 @@ export class BillingService {
           if (claim.count !== 1) {
             const receipt = await tx.paymentReceipt.findUnique({ where: { paymentIntentId: intent.id } });
             if (!receipt) throw new ConflictException("Payment settlement is already being processed.");
-            return { intent: await tx.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } }), receipt };
+            const existingInvoice = await tx.invoice.findUniqueOrThrow({ where: { id: intent.invoiceId } });
+            const confirmation = await confirmRequestedAppointmentIfCleared(tx, existingInvoice.appointmentId);
+            return { intent: await tx.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } }), receipt, confirmation };
           }
           const invoice = await tx.invoice.findUnique({ where: { id: intent.invoiceId } });
           if (!invoice || invoice.status === "VOID" || invoice.status === "REFUNDED") throw new ConflictException("Invoice cannot be settled.");
@@ -554,7 +594,8 @@ export class BillingService {
               reference: receipt.number,
             },
           });
-          return { intent: await tx.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } }), receipt };
+          const confirmation = await confirmRequestedAppointmentIfCleared(tx, invoice.appointmentId);
+          return { intent: await tx.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } }), receipt, confirmation };
         }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
       } catch (error) {
         if (this.isPrismaError(error, "P2034") && attempt < FINANCIAL_RETRIES) continue;
@@ -564,7 +605,9 @@ export class BillingService {
     throw new ConflictException("Payment settlement could not complete because of concurrent financial activity.");
   }
 
-  private async settleSuccessfulRefund(refundId: string, gatewayReference: string) {
+  // Internal finance adapter: the decline-compensation worker reuses the same
+  // serializable ledger reconciliation as operator-triggered refunds.
+  async settleSuccessfulRefund(refundId: string, gatewayReference: string) {
     // A committed clinic care-start may read this invoice in another
     // serializable transaction. Retry only PostgreSQL P2034 conflicts,
     // including the complete refund ledger, so an aborted transaction

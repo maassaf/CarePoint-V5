@@ -2,6 +2,7 @@ import { BadRequestException, Body, Controller, Get, Headers, HttpCode, Module, 
 import type { TelehealthReadinessInput } from "@carepoint/contracts";
 import type { AuthPrincipal } from "@carepoint/identity";
 import { PrismaModule } from "../../infrastructure/prisma/prisma.module";
+import { SchedulingModule } from "../scheduling/scheduling.module";
 import { CurrentPrincipal, Public, RequirePermissions } from "../../security/api-security.module";
 import { TelehealthEnvelopeService } from "./telehealth-envelope.service";
 import { TelehealthProviderService } from "./telehealth-provider.service";
@@ -57,7 +58,7 @@ class TelehealthController {
 }
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, SchedulingModule],
   controllers: [TelehealthController],
   providers: [TelehealthService, TelehealthEnvelopeService, TelehealthProviderService],
   exports: [TelehealthService],

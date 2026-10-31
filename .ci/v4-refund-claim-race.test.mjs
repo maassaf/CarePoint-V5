@@ -1,20 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { reserveCapturedRefund } from '../services/api/src/modules/billing/refund-reservation.ts';
 
 const source = readFileSync(new URL('../services/api/src/modules/billing/billing.service.ts', import.meta.url), 'utf8');
 const refundStart = source.indexOf('  async refundPayment(');
-const reservationStart = source.indexOf('  private async reserveRefund(', refundStart);
-const nextStart = source.indexOf('  async professionalDashboard(', reservationStart);
-assert.ok(refundStart >= 0 && reservationStart > refundStart && nextStart > reservationStart);
-const body = text => text.slice(text.indexOf(') {') + 3, text.lastIndexOf('}'));
+const refundEnd = source.indexOf('  async professionalDashboard(', refundStart);
+assert.ok(refundStart >= 0 && refundEnd > refundStart);
+const body = text => text.slice(text.indexOf(') {') + 3, text.lastIndexOf('}')).replaceAll('(error as Error)', 'error');
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-const refundFn = new AsyncFunction('principal', 'paymentIntentId', 'input', 'ConflictException', 'BadRequestException', body(source.slice(refundStart, reservationStart)));
-const reserveFn = new AsyncFunction('intent', 'amountMinor', 'idempotencyKey', 'reason', 'ConflictException', 'Prisma', 'FINANCIAL_RETRIES', body(source.slice(reservationStart, nextStart)));
+const refundFn = new AsyncFunction('principal', 'paymentIntentId', 'input', 'ConflictException', 'BadRequestException', 'reserveCapturedRefund', body(source.slice(refundStart, refundEnd)));
 
 class ConflictException extends Error { getStatus() { return 409; } }
 class BadRequestException extends Error {}
-const Prisma = { TransactionIsolationLevel: { Serializable: 'Serializable' } };
 const intent = { id: 'intent-1', invoiceId: 'invoice-1', providerId: 'provider-1', status: 'SUCCEEDED', gatewayIntentRef: 'mock-settled', amountMinor: 100, currency: 'USD' };
 const principal = { accountId: 'synthetic-admin' };
 const STALE_MS = 61_000;
@@ -24,18 +22,25 @@ function harness({ replies = [], provider = 'MOCK_PSP' } = {}) {
   const requests = [];
   let nextId = 1, serial = Promise.resolve();
   const tx = {
+    $queryRaw: async () => [{ id: intent.id }],
+    paymentIntent: { findUnique: async () => intent },
     paymentRefund: {
       findUnique: async ({ where }) => where.id ? rows.get(where.id) ?? null : [...rows.values()].find(r => r.idempotencyKey === where.idempotencyKey) ?? null,
-      findMany: async ({ where }) => [...rows.values()].filter(r => r.paymentIntentId === where.paymentIntentId && r.status !== 'FAILED').map(r => ({ amountMinor: r.amountMinor })),
+      findUniqueOrThrow: async ({ where }) => rows.get(where.id) ?? (() => { throw Error('Missing refund'); })(),
+      aggregate: async ({ where }) => ({
+        _sum: { amountMinor: [...rows.values()].filter(r => r.paymentIntentId === where.paymentIntentId && where.status.in.includes(r.status)).reduce((sum, r) => sum + r.amountMinor, 0) },
+      }),
       create: async ({ data }) => {
+        if ([...rows.values()].some(r => r.idempotencyKey === data.idempotencyKey)) throw Error('Duplicate key');
         const row = { ...data, id: 'refund-' + nextId++, createdAt: new Date(), updatedAt: new Date() };
         rows.set(row.id, row);
         return row;
       },
       updateMany: async ({ where, data }) => {
         const row = rows.get(where.id);
-        if (!row || row.status !== where.status || (where.updatedAt && row.updatedAt.getTime() !== where.updatedAt.getTime())) return { count: 0 };
-        Object.assign(row, data, { updatedAt: new Date() });
+        if (!row || row.status !== where.status ||
+          (where.updatedAt && row.updatedAt.getTime() !== where.updatedAt.getTime())) return { count: 0 };
+        Object.assign(row, data, { updatedAt: data.updatedAt || new Date() });
         return { count: 1 };
       },
     },
@@ -45,13 +50,8 @@ function harness({ replies = [], provider = 'MOCK_PSP' } = {}) {
       paymentIntent: { findUnique: async () => intent },
       paymentRefund: {
         findUnique: tx.paymentRefund.findUnique,
-        findUniqueOrThrow: async ({ where }) => rows.get(where.id) ?? (() => { throw new Error('Missing refund'); })(),
+        findUniqueOrThrow: tx.paymentRefund.findUniqueOrThrow,
         updateMany: tx.paymentRefund.updateMany,
-        update: async ({ where, data }) => {
-          const row = rows.get(where.id);
-          Object.assign(row, data, { updatedAt: new Date() });
-          return row;
-        },
       },
       $transaction: async fn => {
         const result = serial.then(() => fn(tx));
@@ -61,7 +61,6 @@ function harness({ replies = [], provider = 'MOCK_PSP' } = {}) {
     },
     requireRefundAuthority: async () => {},
     idempotencyKey: key => key,
-    isPrismaError: () => false,
     audit: { write: async () => {} },
     payments: {
       name: () => provider,
@@ -79,9 +78,8 @@ function harness({ replies = [], provider = 'MOCK_PSP' } = {}) {
       return row;
     },
   };
-  service.reserveRefund = (...args) => reserveFn.call(service, ...args, ConflictException, Prisma, 3);
   return {
-    refund: input => refundFn.call(service, principal, intent.id, input, ConflictException, BadRequestException),
+    refund: input => refundFn.call(service, principal, intent.id, input, ConflictException, BadRequestException, reserveCapturedRefund),
     age: () => { for (const row of rows.values()) row.updatedAt = new Date(Date.now() - STALE_MS); },
     get gatewayCalls() { return requests.length; },
     get requests() { return requests; },
@@ -257,4 +255,26 @@ test('late PENDING or FAILED PSP response cannot downgrade an already succeeded 
     assert.equal(returned.status, 'SUCCEEDED');
     assert.equal(h.rows[0].status, 'SUCCEEDED', lateStatus + ' must not overwrite terminal success');
   }
+});
+
+test('stale non-success PSP reply cannot overwrite a newer pending replay claim', async () => {
+  let releaseOlderGateway;
+  const oldResponse=new Promise(resolve => { releaseOlderGateway=resolve; });
+  const h=harness({ replies: [oldResponse, { status:'PENDING', reference:'newer-replay-attempt' }] });
+  const input={ idempotencyKey:'same-reservation', amountMinor:45, reason:'retry-safe' };
+  const first=h.refund(input);
+  for(let i=0;i<50&&h.gatewayCalls===0;i++) await Promise.resolve();
+  assert.equal(h.gatewayCalls,1);
+  h.age();
+  // PostgreSQL's timestamp precision is milliseconds; ensure the simulated
+  // replay claim uses a distinct clock tick from the original snapshot.
+  await new Promise(resolve=>setTimeout(resolve,8));
+  const later=await h.refund(input);
+  assert.equal(later.status,'PENDING');
+  assert.equal(h.gatewayCalls,2);
+  assert.equal(h.rows[0].gatewayRefundRef,'newer-replay-attempt');
+  releaseOlderGateway({ status:'FAILED', reference:'stale-old-worker' });
+  const oldFinal=await first;
+  assert.equal(oldFinal.status,'PENDING');
+  assert.equal(h.rows[0].gatewayRefundRef,'newer-replay-attempt');
 });

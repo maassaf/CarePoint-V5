@@ -44,6 +44,12 @@ const refundLinkCopy: Record<Locale, string> = {
   fr: "Rapprochement des remboursements en attente",
   ar: "تسوية المبالغ المستردة المعلقة",
 };
+const compensationLinkCopy: Record<Locale, string> = {
+  en: "Declined-care compensations",
+  es: "Compensaciones por rechazo",
+  fr: "Compensations des soins refusés",
+  ar: "تعويضات الرعاية المرفوضة",
+};
 
 type Queue = "INVOICES" | "PAYMENTS" | "CLAIMS" | "PAYOUTS";
 
@@ -125,6 +131,7 @@ export function FinanceOperations() {
     <div className={styles.toolbar}>
       <div><span className={styles.live}>{c.live}</span>{workspace ? <small>{c.lastUpdated}: {dateTime(workspace.generatedAt, locale)}</small> : null}</div>
       <Link className={styles.refresh} href="/finance/refund-reconciliation">{refundLinkCopy[locale]}</Link>
+      <Link className={styles.refresh} href="/finance/decline-compensations">{compensationLinkCopy[locale]}</Link>
       <button className={styles.refresh} disabled={loading || mutating} onClick={() => void load()}>{loading ? c.refreshing : c.refresh}</button>
     </div>
     {workspace?.privacy.phiNeutral ? <div className={styles.privacy}>{c.privacy}</div> : null}

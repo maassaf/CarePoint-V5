@@ -11,9 +11,12 @@ import type { AuthPrincipal } from "@carepoint/identity";
 import { CurrentPrincipal, RequirePermissions } from "../../security/api-security.module";
 import { BillingIdempotencyService } from "./billing-idempotency.service";
 import { BillingService } from "./billing.service";
+import { QuestionnaireTriggersModule } from "../questionnaire-triggers/questionnaire-triggers.module";
 import { PaymentGatewayService } from "./payment-gateway.service";
 import { InsuranceGatewayService } from "./insurance-gateway.service";
 import { InsurancePresentationService } from "./insurance-presentation.service";
+import { ProfessionalDeclineCompensationService } from "./professional-decline-compensation.service";
+import { ProfessionalDeclineCompensationWorkerService } from "./professional-decline-compensation-worker.service";
 
 @Controller("billing")
 class PatientBillingController {
@@ -138,8 +141,9 @@ class FinanceOperationsController {
 }
 
 @Module({
+  imports: [QuestionnaireTriggersModule],
   controllers: [PatientBillingController, InsuranceController, ProviderFinanceController, FinanceOperationsController],
-  providers: [BillingService, BillingIdempotencyService, InsurancePresentationService, PaymentGatewayService, InsuranceGatewayService],
-  exports: [BillingService],
+  providers: [BillingService, BillingIdempotencyService, InsurancePresentationService, PaymentGatewayService, InsuranceGatewayService, ProfessionalDeclineCompensationService, ProfessionalDeclineCompensationWorkerService],
+  exports: [BillingService, ProfessionalDeclineCompensationService],
 })
 export class BillingModule {}

@@ -8,6 +8,12 @@ import { QuestionnaireTriggersModule } from "../questionnaire-triggers/questionn
 import { ProviderSlotInventoryController } from "./provider-slot-inventory.controller";
 import { PatientJourneysController, ProviderWaitlistController } from "./patient-journeys.controller";
 import { PatientJourneysService } from "./patient-journeys.service";
+import { CareStartEligibilityService } from "./care-start-eligibility.service";
+import { ClinicCareStartService } from "./clinic-care-start.service";
+import { ProfessionalDecisionController } from "./professional-decision.controller";
+import { ProfessionalDecisionReadService } from "./professional-decision-read.service";
+import { ProfessionalDecisionService } from "./professional-decision.service";
+import { ProvisionalBookingExpiryService } from "./provisional-booking-expiry.service";
 import { Release1AvailabilityPolicyService } from "./release1-availability-policy.service";
 import { Release1ContextualBookingService } from "./release1-contextual-booking.service";
 import { Release1LocationDiscoveryService } from "./release1-location-discovery.service";
@@ -102,9 +108,9 @@ class ProviderAvailabilityController {
 
 @Controller("provider/appointments")
 class ProviderAppointmentsController {
-  constructor(private readonly release1: Release1SchedulingContextService) {}
+  constructor(private readonly release1: Release1SchedulingContextService, private readonly careStart: CareStartEligibilityService) {}
   @RequirePermissions("PROVIDER_MANAGE_AVAILABILITY") @Get()
-  list(@CurrentPrincipal() principal: AuthPrincipal, @Query("from") from?: string, @Query("to") to?: string) { return this.release1.listProviderAppointments(principal, { ...(from ? { from } : {}), ...(to ? { to } : {}) }); }
+  async list(@CurrentPrincipal() principal: AuthPrincipal, @Query("from") from?: string, @Query("to") to?: string) { return this.careStart.present(await this.release1.listProviderAppointments(principal, { ...(from ? { from } : {}), ...(to ? { to } : {}) })); }
 }
 
 @Controller("services")
@@ -127,15 +133,16 @@ class AvailabilitySearchController {
 
 @Controller("bookings")
 class BookingController {
-  constructor(private readonly journeys: PatientJourneysService, private readonly release1: Release1SchedulingContextService) {}
+  constructor(private readonly journeys: PatientJourneysService, private readonly release1: Release1SchedulingContextService, private readonly careStart: CareStartEligibilityService) {}
   @RequirePermissions("PATIENT_BOOK_APPOINTMENT") @Post() create(@CurrentPrincipal() principal: AuthPrincipal, @Body() body: Release1BookingInput) { return this.release1.book(principal, body); }
-  @RequirePermissions("PATIENT_MANAGE_APPOINTMENT") @Get("me") mine(@CurrentPrincipal() principal: AuthPrincipal) { return this.release1.listPatientAppointments(principal); }
+  @RequirePermissions("PATIENT_MANAGE_APPOINTMENT") @Get("me") async mine(@CurrentPrincipal() principal: AuthPrincipal) { return this.careStart.present(await this.release1.listPatientAppointments(principal)); }
   @RequirePermissions("PATIENT_MANAGE_APPOINTMENT", "APPOINTMENT_OPERATE") @Post(":appointmentId/cancel") cancel(@CurrentPrincipal() principal: AuthPrincipal, @Param("appointmentId") appointmentId: string, @Body() body: { reason?: string }) { return this.journeys.cancel(principal, appointmentId, body?.reason); }
 }
 
 @Module({
   imports: [ProvidersModule, QuestionnaireTriggersModule],
-  controllers: [PatientJourneysController, ProviderWaitlistController, ProviderSlotInventoryController, ProviderLocationsController, ProviderServicesController, ProviderAvailabilityController, ProviderAppointmentsController, ServiceSearchController, AvailabilitySearchController, BookingController],
-  providers: [PatientJourneysService, SchedulingService, Release1LocationDiscoveryService, Release1AvailabilityPolicyService, Release1ContextualBookingService, Release1SchedulingContextService],
+  controllers: [PatientJourneysController, ProviderWaitlistController, ProviderSlotInventoryController, ProviderLocationsController, ProviderServicesController, ProviderAvailabilityController, ProviderAppointmentsController, ProfessionalDecisionController, ServiceSearchController, AvailabilitySearchController, BookingController],
+  providers: [ProvisionalBookingExpiryService, PatientJourneysService, SchedulingService, Release1LocationDiscoveryService, Release1AvailabilityPolicyService, Release1ContextualBookingService, Release1SchedulingContextService, ProfessionalDecisionService, ProfessionalDecisionReadService, CareStartEligibilityService, ClinicCareStartService],
+  exports: [CareStartEligibilityService],
 })
 export class SchedulingModule {}

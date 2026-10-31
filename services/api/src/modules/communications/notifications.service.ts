@@ -85,24 +85,50 @@ export class NotificationsService {
   }
 
   async list(principal: AuthPrincipal) {
+    // Appointment references are polymorphic, not foreign keys. Synthetic
+    // rebaselines can remove appointments while intentionally retaining their
+    // immutable notification/event-template audit bindings.
+    // Filter BEFORE LIMIT so old orphan events never crowd out valid inbox
+    // entries. Account scope is enforced in SQL, including on the follow-up
+    // Prisma query. No historical notification records are deleted.
+    const visible = await this.prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT n.id
+      FROM "NotificationEvent" n
+      WHERE n."accountId" = ${principal.accountId}
+        AND (
+          n."entityType" <> 'APPOINTMENT'
+          OR EXISTS (SELECT 1 FROM "Appointment" a WHERE a.id = n."entityId")
+        )
+      ORDER BY n."createdAt" DESC, n.id DESC
+      LIMIT 200
+    `;
+    if (visible.length === 0) return [];
+    const ids = visible.map((entry) => entry.id);
     const rows = await this.prisma.notificationEvent.findMany({
-      where: { accountId: principal.accountId },
+      where: { id: { in: ids }, accountId: principal.accountId },
       include: { deliveries: { orderBy: { channel: "asc" } } },
-      orderBy: { createdAt: "desc" },
-      take: 200,
     });
-    const bindings = rows.length === 0
-      ? []
-      : await this.prisma.notificationEventTemplateBinding.findMany({
-          where: { notificationId: { in: rows.map((row) => row.id) } },
-        });
+    const order = new Map(ids.map((id, index) => [id, index]));
+    rows.sort((a, b) => (order.get(a.id) ?? 200) - (order.get(b.id) ?? 200));
+    const bindings = await this.prisma.notificationEventTemplateBinding.findMany({
+      where: { notificationId: { in: rows.map((row) => row.id) } },
+    });
     const byNotification = new Map(bindings.map((binding) => [binding.notificationId, binding]));
     return rows.map((row) => this.presentNotification(row, byNotification.get(row.id) ?? null));
   }
 
   async markRead(principal: AuthPrincipal, notificationId: string) {
-    const updated = await this.prisma.notificationEvent.updateMany({ where: { id: notificationId, accountId: principal.accountId }, data: { readAt: new Date() } });
-    if (updated.count === 0) throw new NotFoundException("Notification not found.");
+    const updated = await this.prisma.$executeRaw`
+      UPDATE "NotificationEvent" n
+      SET "readAt" = ${new Date()}
+      WHERE n.id = ${notificationId}
+        AND n."accountId" = ${principal.accountId}
+        AND (
+          n."entityType" <> 'APPOINTMENT'
+          OR EXISTS (SELECT 1 FROM "Appointment" a WHERE a.id = n."entityId")
+        )
+    `;
+    if (updated === 0) throw new NotFoundException("Notification not found.");
     const [row, binding] = await Promise.all([
       this.prisma.notificationEvent.findUnique({ where: { id: notificationId }, include: { deliveries: { orderBy: { channel: "asc" } } } }),
       this.prisma.notificationEventTemplateBinding.findUnique({ where: { notificationId } }),

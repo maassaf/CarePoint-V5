@@ -1,0 +1,98 @@
+openapi: 3.1.0
+info:
+  title: CarePoint V4 - Independent Professional Decision
+  version: 2026-10-23-feature
+  description: >-
+    Feature-branch API contract. Not deployed. Decisions are independent of
+    appointment confirmation and of financial clearance.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /provider/appointments/{appointmentId}/decision:
+    post:
+      operationId: decideAppointmentProfessionally
+      summary: Accept or decline an assigned appointment
+      description: >-
+        Requires provider availability-management permission AND an active
+        assigned DOCTOR or OTHER_PROVIDER. Validates ownership inside the
+        serializable decision transaction. Repeating the same decision with
+        the same idempotency key returns HTTP 200 (replayed=true); a conflicting
+        decision returns HTTP 409. Decline enqueues compensation, not an
+        immediate refund. No clinical care is started by this operation.
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [decision, idempotencyKey]
+              properties:
+                decision:
+                  type: string
+                  enum: [ACCEPTED, DECLINED]
+                reason:
+                  type: [string, 'null']
+                  maxLength: 500
+                  description: Required and nonblank for DECLINED, absent or null for ACCEPTED.
+                idempotencyKey:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+              if:
+                properties:
+                  decision:
+                    const: DECLINED
+              then:
+                required: [reason]
+                properties:
+                  reason:
+                    type: string
+                    minLength: 1
+      responses:
+        '200':
+          description: Durable original decision or exact idempotent replay
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [appointmentId, appointmentStatus, professionalDecisionStatus, decisionEventId, decidedAt, decidedBy, replayed, compensationJobs, financialClearance, compensationStatus]
+                properties:
+                  appointmentId: {type: string, format: uuid}
+                  appointmentStatus: {type: string}
+                  professionalDecisionStatus: {type: string, enum: [ACCEPTED, DECLINED]}
+                  decisionEventId: {type: string, format: uuid}
+                  decidedAt: {type: string, format: date-time}
+                  decidedBy: {type: string}
+                  replayed: {type: boolean}
+                  compensationJobs: {type: integer, minimum: 0}
+                  financialClearance:
+                    type: object
+                    required: [cleared, reason]
+                    properties:
+                      cleared: {type: boolean}
+                      reason: {type: string}
+                  compensationStatus:
+                    type: [string, 'null']
+                    enum: [PENDING, FAILED, PARTIAL, SUCCEEDED, null]
+        '400': {description: Malformed or invalid decision payload}
+        '401': {description: Missing or invalid bearer token}
+        '403': {description: Missing provider permission or mismatched/inactive provider}
+        '404': {description: Appointment not found}
+        '409': {description: Decision already made or care already started}
+        '503': {description: Durable decision saved but current readback temporarily unavailable; retry with the same key}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

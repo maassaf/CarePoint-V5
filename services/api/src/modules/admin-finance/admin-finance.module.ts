@@ -18,6 +18,7 @@ import { BillingService } from "../billing/billing.service";
 import { ClaimsModule } from "../claims/claims.module";
 import { ClaimsService } from "../claims/claims.service";
 import { classifyPendingRefund } from "./refund-reconciliation.engine";
+import { summarizeDeclineCompensationJobs } from "./professional-decline-operations.engine";
 
 const OUTSTANDING_INVOICE_STATUSES = ["OPEN", "PARTIALLY_PAID"] as const;
 const ACTIVE_PAYMENT_STATUSES = ["REQUIRES_ACTION", "PROCESSING", "FAILED", "SUCCEEDED"] as const;
@@ -281,6 +282,41 @@ class AdminFinanceService {
   }
 
   /**
+   * Read-only triage for professional-decline financial compensation.
+   * Never calls a PSP, cancels an authorization, or requeues a job.
+   */
+  async declineCompensations(principal: AuthPrincipal) {
+    this.requireAdmin(principal);
+    const generatedAt = new Date();
+    const where = { status: { in: ["PENDING", "PROCESSING", "FAILED"] as Array<"PENDING" | "PROCESSING" | "FAILED"> } };
+    const [open, totalOpen] = await Promise.all([
+      this.prisma.professionalDeclineCompensationJob.findMany({
+        where,
+        orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+        take: MAX_QUEUE,
+        select: { decisionEventId: true },
+      }),
+      this.prisma.professionalDeclineCompensationJob.count({ where }),
+    ]);
+    const eventIds = [...new Set(open.map(job => job.decisionEventId))];
+    const allLegs = eventIds.length
+      ? await this.prisma.professionalDeclineCompensationJob.findMany({
+        where: { decisionEventId: { in: eventIds } },
+        include: { decisionEvent: { select: { appointmentId: true, providerId: true } } },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      })
+      : [];
+    return {
+      generatedAt: generatedAt.toISOString(),
+      totalOpen,
+      returnedCount: open.length,
+      hasMore: totalOpen > open.length,
+      readOnly: true,
+      ...summarizeDeclineCompensationJobs(allLegs, generatedAt),
+    };
+  }
+
+  /**
    * Read-only queue for unresolved refund settlements. Requires an Admin
    * principal and FINANCE_OPERATE + REVENUE_CYCLE_OPERATE on the endpoint.
    * No PSP call, no settlement, no audit write, no retry.
@@ -489,6 +525,12 @@ class AdminFinanceController {
   @Get("workspace")
   workspace(@CurrentPrincipal() principal: AuthPrincipal) {
     return this.finance.workspace(principal);
+  }
+
+  @RequirePermissions("FINANCE_OPERATE", "REVENUE_CYCLE_OPERATE")
+  @Get("decline-compensations")
+  declineCompensations(@CurrentPrincipal() principal: AuthPrincipal) {
+    return this.finance.declineCompensations(principal);
   }
 
   @RequirePermissions("FINANCE_OPERATE", "REVENUE_CYCLE_OPERATE")
