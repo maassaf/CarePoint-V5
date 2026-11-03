@@ -11,18 +11,20 @@ The command refuses to run unless:
 - `CAREPOINT_TEST_FIXTURE_PASSWORD` contains at least 16 characters.
 - `CAREPOINT_TEST_FIXTURE_EMAIL_DOMAIN` is an explicit valid test domain.
 
-It truncates application tables with `RESTART IDENTITY CASCADE`, excluding `_prisma_migrations` and `spatial_ref_sys`.
+It truncates application tables with `RESTART IDENTITY CASCADE`, excluding `_prisma_migrations` and `spatial_ref_sys`. **A test-like database name is insufficient isolation proof:** independently verify the database host, port, instance, disposable credentials and target before invoking any reset. Never run this against shared V3, production or existing pilot data.
+
+The extended specialty and provider-category entries are synthetic UAT catalog labels, not regulatory credentialing or production licensing approvals.
 
 ## Default dataset
 
 - 300 patients.
-- 40 medical specialties, including Cardiology, Dermatology, Psychiatry, Pediatrics, surgical specialties, rehabilitation, palliative medicine, sleep medicine and others.
-- 2 active doctors per specialty.
-- 37 extensible Other Provider categories, including Special Education, Nutrition, multiple Psychology branches, therapies, laboratory, pharmacy, home health, ground transport, air transport and emergency ambulance.
-- 2 active providers per provider category.
-- Pending Doctor and Other Provider credentialing/onboarding cases.
-- 16 measurement units with conversions.
-- 12 versioned clinical observation/metric types.
+- 74 medical specialties, including Cardiology, Dermatology, Psychiatry, Pediatrics, surgical specialties, rehabilitation, palliative medicine, sleep medicine and others.
+- 2 active doctors per specialty (148 active doctors in total by default).
+- 70 extensible Other Provider categories, including Special Education, Nutrition, multiple Psychology branches, therapies, laboratory, pharmacy, home health, ground transport, air transport and emergency ambulance.
+- 2 active providers per provider category (140 active Other Providers in total by default).
+- 8 pending Doctor and 10 pending Other Provider credentialing/onboarding cases in addition to the active cohorts.
+- 24 measurement units; existing compatible unit conversions are preserved. Newly added unit definitions require separate clinical conversion approval when equivalence applies.
+- 30 versioned clinical observation/metric types with typed units and numeric ranges. All 30 receive deterministic synthetic observation values per patient (four time points each; selected glucose cases receive eight), and test contracts reject out-of-range or missing metric values.
 - 330 days of historical activity.
 - Completed, no-show and cancelled historical appointments.
 - Requested and confirmed appointments for the next 30 days.

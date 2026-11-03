@@ -123,6 +123,40 @@ const SPECIALTIES: SpecialtySeed[] = [
   { code: "PAIN", suffix: "PAI", name: "Pain Medicine" },
   { code: "NUCMED", suffix: "NUC", name: "Nuclear Medicine" },
   { code: "REPRO", suffix: "REP", name: "Reproductive Medicine / Fertility" },
+  { code: "CRIT", suffix: "CRI", name: "Critical Care Medicine" },
+  { code: "NEON", suffix: "NEO", name: "Neonatology" },
+  { code: "PEDCARD", suffix: "PCA", name: "Pediatric Cardiology" },
+  { code: "PEDNEUR", suffix: "PNE", name: "Pediatric Neurology" },
+  { code: "PEDENDO", suffix: "PEN", name: "Pediatric Endocrinology" },
+  { code: "PEDHEMONC", suffix: "PHO", name: "Pediatric Hematology and Oncology" },
+  { code: "PEDPULM", suffix: "PPU", name: "Pediatric Pulmonology" },
+  { code: "DEVPED", suffix: "DBP", name: "Developmental and Behavioral Pediatrics" },
+  { code: "ADOLMED", suffix: "ADO", name: "Adolescent Medicine" },
+  { code: "HOSPMED", suffix: "HOS", name: "Hospital Medicine" },
+  { code: "PREVMED", suffix: "PRE", name: "Preventive Medicine" },
+  { code: "PUBHEALTH", suffix: "PUB", name: "Public Health Medicine" },
+  { code: "MEDGEN", suffix: "MGE", name: "Medical Genetics" },
+  { code: "CLPHARM", suffix: "CPH", name: "Clinical Pharmacology" },
+  { code: "TRANSF", suffix: "TFM", name: "Transfusion Medicine" },
+  { code: "INTRAD", suffix: "IRD", name: "Interventional Radiology" },
+  { code: "RADONC", suffix: "RON", name: "Radiation Oncology" },
+  { code: "SURGONC", suffix: "SON", name: "Surgical Oncology" },
+  { code: "PEDSURG", suffix: "PSU", name: "Pediatric Surgery" },
+  { code: "TRANSPSURG", suffix: "TRS", name: "Transplant Surgery" },
+  { code: "COLSURG", suffix: "CRS", name: "Colorectal Surgery" },
+  { code: "HANDSURG", suffix: "HSU", name: "Hand Surgery" },
+  { code: "TRAUMASURG", suffix: "TRM", name: "Trauma Surgery" },
+  { code: "MAXSURG", suffix: "MAX", name: "Oral and Maxillofacial Surgery" },
+  { code: "ADDICTMED", suffix: "ADM", name: "Addiction Medicine" },
+  { code: "FORENSICMED", suffix: "FOM", name: "Forensic Medicine" },
+  { code: "AVIATIONMED", suffix: "AVM", name: "Aviation Medicine" },
+  { code: "HYPERBARIC", suffix: "HYP", name: "Hyperbaric Medicine" },
+  { code: "INTEGRMED", suffix: "IMG", name: "Integrative Medicine" },
+  { code: "CLNEUROPHYS", suffix: "CNP", name: "Clinical Neurophysiology" },
+  { code: "EPILEPSY", suffix: "EPL", name: "Epileptology" },
+  { code: "HEPATOLOGY", suffix: "HEP", name: "Hepatology" },
+  { code: "BREASTSURG", suffix: "BRS", name: "Breast Surgery" },
+  { code: "PEDEMERG", suffix: "PEM", name: "Pediatric Emergency Medicine" },
 ];
 
 const PROVIDER_CATEGORIES: CategorySeed[] = [
@@ -163,6 +197,39 @@ const PROVIDER_CATEGORIES: CategorySeed[] = [
   { slug:"emergency-ambulance", suffix:"EMS", name:"Emergency Ambulance", family:"EMERGENCY_AMBULANCE", credentialTypes:["transport-license","emergency-medical-license"], modalities:[], capabilities:{canManageTransport:true,transportMode:"GROUND",emergency:true} },
   { slug:"paramedicine", suffix:"PAR", name:"Paramedicine", family:"EMERGENCY_CARE", credentialTypes:["professional-license"], modalities:["HOME_VISIT"] },
   { slug:"care-coordination", suffix:"CCO", name:"Care Coordination", family:"CARE_COORDINATION", credentialTypes:["professional-certificate"], modalities:["TELEMEDICINE"] },
+  { slug:"occupational-health-nursing", suffix:"OCN", name:"Occupational Health Nursing", family:"NURSING", credentialTypes:["professional-license"], modalities:["CLINIC","HOME_VISIT"] },
+  { slug:"community-nursing", suffix:"CMN", name:"Community Nursing", family:"NURSING", credentialTypes:["professional-license"], modalities:["CLINIC","HOME_VISIT"] },
+  { slug:"geriatric-nursing", suffix:"GNN", name:"Geriatric Nursing", family:"NURSING", credentialTypes:["professional-license"], modalities:["CLINIC","HOME_VISIT"] },
+  { slug:"home-infusion-therapy", suffix:"HIT", name:"Home Infusion Therapy", family:"HOME_HEALTH", credentialTypes:["professional-license"], modalities:["HOME_VISIT"] },
+  { slug:"respiratory-care-assistance", suffix:"RCA", name:"Respiratory Care Assistance", family:"ALLIED_HEALTH", credentialTypes:["professional-certificate"], modalities:["CLINIC","HOME_VISIT"] },
+  { slug:"physical-therapy-assistance", suffix:"PTA", name:"Physical Therapy Assistance", family:"THERAPY", credentialTypes:["professional-certificate"], modalities:["CLINIC","HOME_VISIT"] },
+  { slug:"speech-therapy-assistance", suffix:"STA", name:"Speech Therapy Assistance", family:"THERAPY", credentialTypes:["professional-certificate"], modalities:["CLINIC","HOME_VISIT"] },
+  { slug:"dietetic-counseling", suffix:"DTC", name:"Dietetic Counseling", family:"NON_DOCTOR_HEALTHCARE", credentialTypes:["professional-license"], modalities:["CLINIC","TELEMEDICINE"] },
+  { slug:"medical-interpretation", suffix:"MIN", name:"Medical Interpretation", family:"CARE_COORDINATION", credentialTypes:["professional-certificate"], modalities:["CLINIC","TELEMEDICINE"] },
+  { slug:"patient-navigation", suffix:"NAV", name:"Patient Navigation", family:"CARE_COORDINATION", credentialTypes:["professional-certificate"], modalities:["CLINIC","TELEMEDICINE"] },
+  { slug:"clinical-case-management", suffix:"CSM", name:"Clinical Case Management", family:"CARE_COORDINATION", credentialTypes:["professional-certificate"], modalities:["CLINIC","TELEMEDICINE"] },
+  { slug:"clinical-pharmacy-support", suffix:"CPV", name:"Clinical Pharmacy Support", family:"PHARMACY", credentialTypes:["professional-license"], modalities:["CLINIC","TELEMEDICINE"] },
+  { slug:"medication-therapy-management", suffix:"MTM", name:"Medication Therapy Management", family:"PHARMACY", credentialTypes:["professional-license"], modalities:["CLINIC","TELEMEDICINE"] },
+  { slug:"laboratory-specimen-collection", suffix:"LSC", name:"Laboratory Specimen Collection", family:"LABORATORY", credentialTypes:["professional-certificate"], modalities:["CLINIC","HOME_VISIT"] },
+  { slug:"phlebotomy", suffix:"PHL", name:"Phlebotomy", family:"LABORATORY", credentialTypes:["professional-certificate"], modalities:["CLINIC","HOME_VISIT"] },
+  { slug:"diagnostic-sonography", suffix:"DSO", name:"Diagnostic Sonography", family:"DIAGNOSTIC", credentialTypes:["professional-license"], modalities:["CLINIC"] },
+  { slug:"echocardiography-technology", suffix:"ECT", name:"Echocardiography Technology", family:"DIAGNOSTIC", credentialTypes:["professional-certificate"], modalities:["CLINIC"] },
+  { slug:"electrocardiography-technology", suffix:"ECG", name:"Electrocardiography Technology", family:"DIAGNOSTIC", credentialTypes:["professional-certificate"], modalities:["CLINIC"] },
+  { slug:"electroencephalography-technology", suffix:"EEG", name:"Electroencephalography Technology", family:"DIAGNOSTIC", credentialTypes:["professional-certificate"], modalities:["CLINIC"] },
+  { slug:"sleep-medicine-support", suffix:"SMS", name:"Sleep Medicine Support", family:"DIAGNOSTIC", credentialTypes:["professional-certificate"], modalities:["CLINIC"] },
+  { slug:"orthopedic-technology", suffix:"OTH", name:"Orthopedic Technology", family:"ALLIED_HEALTH", credentialTypes:["professional-certificate"], modalities:["CLINIC"] },
+  { slug:"orthopedic-bracing", suffix:"OBR", name:"Orthopedic Bracing", family:"ALLIED_HEALTH", credentialTypes:["professional-certificate"], modalities:["CLINIC"] },
+  { slug:"mobility-aid-services", suffix:"MAD", name:"Mobility Aid Services", family:"ALLIED_HEALTH", credentialTypes:["professional-certificate"], modalities:["CLINIC","HOME_VISIT"] },
+  { slug:"rehabilitation-equipment", suffix:"REQ", name:"Rehabilitation Equipment Services", family:"ALLIED_HEALTH", credentialTypes:["professional-certificate"], modalities:["CLINIC","HOME_VISIT"] },
+  { slug:"hearing-aid-services", suffix:"HES", name:"Hearing Aid Services", family:"ALLIED_HEALTH", credentialTypes:["professional-certificate"], modalities:["CLINIC"] },
+  { slug:"low-vision-rehabilitation", suffix:"LVR", name:"Low Vision Rehabilitation", family:"THERAPY", credentialTypes:["professional-certificate"], modalities:["CLINIC","HOME_VISIT"] },
+  { slug:"vision-therapy", suffix:"VIT", name:"Vision Therapy", family:"THERAPY", credentialTypes:["professional-certificate"], modalities:["CLINIC"] },
+  { slug:"dental-assisting", suffix:"DAS", name:"Dental Assisting", family:"ALLIED_HEALTH", credentialTypes:["professional-certificate"], modalities:["CLINIC"] },
+  { slug:"dental-prosthetics-laboratory", suffix:"DPL", name:"Dental Prosthetics Laboratory", family:"DIAGNOSTIC", credentialTypes:["laboratory-license"], modalities:["CLINIC"] },
+  { slug:"palliative-support-services", suffix:"PSS", name:"Palliative Support Services", family:"SOCIAL_CARE", credentialTypes:["professional-certificate"], modalities:["CLINIC","HOME_VISIT"] },
+  { slug:"community-mental-health-support", suffix:"CMH", name:"Community Mental Health Support", family:"BEHAVIORAL_HEALTH", credentialTypes:["professional-certificate"], modalities:["CLINIC","TELEMEDICINE","HOME_VISIT"] },
+  { slug:"health-coaching", suffix:"HCO", name:"Health Coaching", family:"HEALTH_EDUCATION", credentialTypes:["professional-certificate"], modalities:["CLINIC","TELEMEDICINE"] },
+  { slug:"genetic-counseling", suffix:"GNC", name:"Genetic Counseling", family:"HEALTH_EDUCATION", credentialTypes:["professional-license"], modalities:["CLINIC","TELEMEDICINE"] },
 ];
 
 const UNITS = [
@@ -182,6 +249,14 @@ const UNITS = [
   { code:"COUNT", dimension:"COUNT", name:"count" },
   { code:"L_MIN", dimension:"FLOW", name:"L/min" },
   { code:"SCORE", dimension:"SCORE", name:"score" },
+  { code:"MS", dimension:"TIME", name:"ms" },
+  { code:"LITER", dimension:"VOLUME", name:"L" },
+  { code:"ML", dimension:"VOLUME", name:"mL" },
+  { code:"ML_H", dimension:"FLOW", name:"mL/hour" },
+  { code:"MMOL_L_SERUM", dimension:"CONCENTRATION", name:"mmol/L (serum)" },
+  { code:"MG_DL_SERUM", dimension:"CONCENTRATION", name:"mg/dL (serum)" },
+  { code:"ML_MIN_1_73M2", dimension:"RENAL_FUNCTION", name:"mL/min/1.73 m2" },
+  { code:"HOURS", dimension:"TIME", name:"hours" },
 ] as const;
 
 const METRICS = [
@@ -197,6 +272,24 @@ const METRICS = [
   { code:"PAIN_SCORE", category:"SYMPTOM", name:"Pain score", unit:"SCORE", allowed:["SCORE"], min:0, max:10, precision:0 },
   { code:"STEPS", category:"ACTIVITY", name:"Daily steps", unit:"COUNT", allowed:["COUNT"], min:0, max:100000, precision:0 },
   { code:"HEIGHT", category:"BODY", name:"Height", unit:"CM", allowed:["CM","IN"], min:30, max:260, precision:1 },
+  { code:"HEART_RATE_VARIABILITY", category:"VITALS", name:"Heart rate variability", unit:"MS", allowed:["MS"], min:0, max:500, precision:1 },
+  { code:"WAIST_CIRCUMFERENCE", category:"BODY", name:"Waist circumference", unit:"CM", allowed:["CM"], min:20, max:300, precision:1 },
+  { code:"HIP_CIRCUMFERENCE", category:"BODY", name:"Hip circumference", unit:"CM", allowed:["CM"], min:20, max:300, precision:1 },
+  { code:"BODY_FAT_PERCENTAGE", category:"BODY", name:"Body fat percentage", unit:"PERCENT", allowed:["PERCENT"], min:1, max:80, precision:1 },
+  { code:"MUSCLE_MASS", category:"BODY", name:"Muscle mass", unit:"KG", allowed:["KG"], min:1, max:200, precision:1 },
+  { code:"ARTERIAL_OXYGEN_PRESSURE", category:"RESPIRATORY", name:"Arterial oxygen partial pressure", unit:"MMHG", allowed:["MMHG"], min:10, max:800, precision:1 },
+  { code:"END_TIDAL_CO2", category:"RESPIRATORY", name:"End tidal carbon dioxide", unit:"MMHG", allowed:["MMHG"], min:0, max:150, precision:1 },
+  { code:"PEAK_EXPIRATORY_FLOW", category:"RESPIRATORY", name:"Peak expiratory flow", unit:"L_MIN", allowed:["L_MIN"], min:0, max:1000, precision:1 },
+  { code:"FEV1", category:"RESPIRATORY", name:"Forced expiratory volume in one second", unit:"LITER", allowed:["LITER"], min:0, max:10, precision:2 },
+  { code:"FVC", category:"RESPIRATORY", name:"Forced vital capacity", unit:"LITER", allowed:["LITER"], min:0, max:12, precision:2 },
+  { code:"TOTAL_CHOLESTEROL", category:"LIPID", name:"Total cholesterol", unit:"MG_DL_SERUM", allowed:["MG_DL_SERUM"], min:20, max:1000, precision:1 },
+  { code:"TRIGLYCERIDES", category:"LIPID", name:"Triglycerides", unit:"MG_DL_SERUM", allowed:["MG_DL_SERUM"], min:20, max:3000, precision:1 },
+  { code:"SERUM_SODIUM", category:"METABOLIC", name:"Serum sodium", unit:"MMOL_L_SERUM", allowed:["MMOL_L_SERUM"], min:80, max:200, precision:1 },
+  { code:"SERUM_POTASSIUM", category:"METABOLIC", name:"Serum potassium", unit:"MMOL_L_SERUM", allowed:["MMOL_L_SERUM"], min:1, max:10, precision:2 },
+  { code:"SERUM_CREATININE", category:"RENAL", name:"Serum creatinine", unit:"MG_DL_SERUM", allowed:["MG_DL_SERUM"], min:0, max:30, precision:2 },
+  { code:"EGFR", category:"RENAL", name:"Estimated glomerular filtration rate", unit:"ML_MIN_1_73M2", allowed:["ML_MIN_1_73M2"], min:0, max:200, precision:1 },
+  { code:"URINE_OUTPUT_RATE", category:"RENAL", name:"Urine output rate", unit:"ML_H", allowed:["ML_H"], min:0, max:5000, precision:1 },
+  { code:"SLEEP_DURATION", category:"SLEEP", name:"Sleep duration", unit:"HOURS", allowed:["HOURS"], min:0, max:24, precision:1 },
 ] as const;
 
 const FIRST_NAMES = ["Omar","Layla","Yousef","Mariam","Khalid","Noura","Tariq","Sara","Hassan","Rania","Adam","Lina","Fadi","Maya","Sami","Huda","Karim","Dina","Nabil","Salma"];
@@ -764,14 +857,32 @@ function metricValue(code:string,patient:PatientFixture,patientIndex:number,poin
     case "PAIN_SCORE": return (patientIndex+point)%7;
     case "STEPS": return 2500+((patientIndex*641+point*903)%12000);
     case "HEIGHT": return patient.heightCm;
-    default: return 0;
+    case "HEART_RATE_VARIABILITY": return 25+((patientIndex*3+point*5)%75);
+    case "WAIST_CIRCUMFERENCE": return Math.round((70+(patientIndex%35)+(point-2)*0.3)*10)/10;
+    case "HIP_CIRCUMFERENCE": return Math.round((88+(patientIndex%30)+(point-2)*0.3)*10)/10;
+    case "BODY_FAT_PERCENTAGE": return Math.round((18+(patientIndex%27)+(point%3)*0.2)*10)/10;
+    case "MUSCLE_MASS": return Math.round((25+(patientIndex%25)+(point%3)*0.4)*10)/10;
+    case "ARTERIAL_OXYGEN_PRESSURE": return 75+(patientIndex%25)+(point%4);
+    case "END_TIDAL_CO2": return 30+(patientIndex%14)+(point%3);
+    case "PEAK_EXPIRATORY_FLOW": return 250+((patientIndex*7+point*11)%300);
+    case "FEV1": return Math.round((2.1+(patientIndex%20)*0.08+(point%3)*0.01)*100)/100;
+    case "FVC": return Math.round((2.8+(patientIndex%20)*0.1+(point%3)*0.02)*100)/100;
+    case "TOTAL_CHOLESTEROL": return 150+((patientIndex*3+point*7)%120);
+    case "TRIGLYCERIDES": return 90+((patientIndex*5+point*11)%170);
+    case "SERUM_SODIUM": return 135+((patientIndex+point)%11);
+    case "SERUM_POTASSIUM": return Math.round((3.6+((patientIndex+point)%12)*0.1)*100)/100;
+    case "SERUM_CREATININE": return Math.round((0.7+((patientIndex+point)%12)*0.05)*100)/100;
+    case "EGFR": return 75+((patientIndex*3+point)%45);
+    case "URINE_OUTPUT_RATE": return 35+((patientIndex*5+point*6)%140);
+    case "SLEEP_DURATION": return Math.round((5.5+((patientIndex*2+point)%25)*0.1)*10)/10;
+    default: throw new Error(`Unsupported synthetic observation code: ${code}`);
   }
 }
 
 async function createClinicalData(patients:PatientFixture[],metricVersions:Map<string,{typeId:string;versionId:string;version:number;unit:string}>,providers:SchedulableProvider[],config:FixtureConfig){
   const now=dayjs().tz(config.timezone);
   let observationCount=0,hospitalizationCount=0,immunizationCount=0,recordCount=0;
-  const metricCodes=["HEART_RATE","SYSTOLIC_BP","DIASTOLIC_BP","BLOOD_GLUCOSE","BODY_WEIGHT","BODY_TEMPERATURE","SPO2","RESPIRATORY_RATE","BMI","PAIN_SCORE","STEPS","HEIGHT"];
+  const metricCodes=METRICS.map(metric=>metric.code);
 
   for(const [patientIndex,patient] of patients.entries()){
     const healthPayload={
