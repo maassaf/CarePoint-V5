@@ -428,6 +428,7 @@ class _ProviderTransportWorkspaceState extends State<ProviderTransportWorkspace>
   Future<void> _tracking(String requestId) async {
     try {
       final state = await api.providerMedicalTransportTracking(requestId);
+      if (!mounted) return;
       Map<String, dynamic> timeline = <String, dynamic>{};
       try {
         timeline = await api.providerMedicalTransportTimeline(requestId);
@@ -435,6 +436,7 @@ class _ProviderTransportWorkspaceState extends State<ProviderTransportWorkspace>
         // Tracking controls remain available if the extended timeline cannot
         // be loaded.
       }
+      if (!mounted) return;
       final milestoneItems = _maps(timeline['items'])
           .where((row) => row['kind']?.toString() == 'MILESTONE')
           .toList(growable: false);
@@ -447,7 +449,6 @@ class _ProviderTransportWorkspaceState extends State<ProviderTransportWorkspace>
         activeTrackingRequestId = requestId;
         _ensureTelemetryTimer(requestId);
       }
-      if (!mounted) return;
       final freshness = state['freshness']?.toString() ?? 'NO_HEARTBEAT';
       final action = await showDialog<String>(
         context: context,
@@ -516,6 +517,7 @@ class _ProviderTransportWorkspaceState extends State<ProviderTransportWorkspace>
           ],
         ),
       );
+      if (!mounted) return;
       if (action == 'start') await _startTracking(requestId);
       if (action == 'send') await _sendHeartbeat(requestId, silent: false);
       if (action == 'stop') await _stopTracking(requestId);
@@ -525,6 +527,7 @@ class _ProviderTransportWorkspaceState extends State<ProviderTransportWorkspace>
   }
 
   Future<void> _startTracking(String requestId) async {
+    if (!mounted) return;
     final provider = widget.telemetryPositionProvider;
     if (provider == null) {
       if (mounted) {
@@ -563,12 +566,15 @@ class _ProviderTransportWorkspaceState extends State<ProviderTransportWorkspace>
       requestId,
       shareWithPatient: true,
     );
+    if (!mounted) return;
     activeTrackingRequestId = requestId;
     await _sendHeartbeat(requestId, silent: false, position: firstPosition);
+    if (!mounted) return;
     _ensureTelemetryTimer(requestId);
   }
 
   void _ensureTelemetryTimer(String requestId) {
+    if (!mounted) return;
     telemetryTimer?.cancel();
     telemetryTimer = Timer.periodic(
       const Duration(seconds: 30),
@@ -577,11 +583,13 @@ class _ProviderTransportWorkspaceState extends State<ProviderTransportWorkspace>
   }
 
   Future<void> _sendHeartbeat(String requestId, {required bool silent, TransportTelemetryPosition? position}) async {
+    if (!mounted) return;
     final provider = widget.telemetryPositionProvider;
     if (provider == null || heartbeatInFlight) return;
     heartbeatInFlight = true;
     try {
       final currentPosition = position ?? await provider.currentTelemetryPosition();
+      if (!mounted) return;
       await api.sendProviderMedicalTransportHeartbeat(
         requestId,
         clientEventId: 'provider-telemetry-$requestId-${DateTime.now().microsecondsSinceEpoch}',
