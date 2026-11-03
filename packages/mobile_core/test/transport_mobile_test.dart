@@ -600,4 +600,85 @@ void main() {
     expect(advanced, 'TRANSPORTING');
   });
 
+  testWidgets('provider does not enable patient tracking when GPS permission is unavailable', (tester) async {
+    var startCalls = 0;
+    final client = MockClient((request) async {
+      final path = request.url.path;
+      if (path == '/api/v1/provider/emergency/ambulance') {
+        return http.Response('{"message":"Forbidden"}', 403);
+      }
+      if (path == '/api/v1/provider/medical-transport/available') {
+        return http.Response('[]', 200);
+      }
+      if (path == '/api/v1/provider/medical-transport') {
+        return http.Response(jsonEncode([
+          {
+            'id': 'tr-no-gps',
+            'mode': 'GROUND',
+            'status': 'EN_ROUTE',
+            'pickupAddress': 'Pickup',
+            'destinationAddress': 'Destination',
+            'patient': {'firstName': 'CI', 'lastName': 'Patient'},
+          }
+        ]), 200);
+      }
+      if (path == '/api/v1/provider/transport/jobs/tr-no-gps/advanced-lifecycle') {
+        return http.Response(jsonEncode({
+          'lifecycleStatus': 'EN_ROUTE',
+          'requiredEquipment': [],
+          'equipmentCheckRequired': false,
+          'routeRevisions': [],
+          'privacyBoundary': {
+            'patientIdentityReturned': false,
+            'pickupCoordinatesReturned': false,
+            'destinationCoordinatesReturned': false,
+            'addressesReturned': false,
+            'callbackPhoneReturned': false,
+          },
+        }), 200);
+      }
+      if (path == '/api/v1/provider/medical-transport/tr-no-gps/tracking') {
+        return http.Response('{"sharingStatus":"STOPPED","shareWithPatient":false}', 200);
+      }
+      if (path == '/api/v1/provider/medical-transport/tr-no-gps/timeline') {
+        return http.Response('{"items":[]}', 200);
+      }
+      if (path.endsWith('/tracking/start')) {
+        startCalls += 1;
+        return http.Response('{"sharingStatus":"ACTIVE","shareWithPatient":true}', 200);
+      }
+      return http.Response('{}', 404);
+    });
+    final api = CarePointApi(baseUrl: 'https://carepoint.test/api/v1', client: client)
+      ..accessToken = 'no-gps'
+      ..refreshToken = 'no-gps-refresh';
+    final session = CarePointSession(account: const {'id': 'provider', 'role': 'OTHER_PROVIDER'}, api: api);
+
+    await tester.pumpWidget(MaterialApp(home: ProviderTransportWorkspace(
+      session: session,
+      locale: CarePointLocale.en,
+      accent: Colors.green,
+      telemetryPositionProvider: const _UnavailableTelemetryPositionProvider(),
+    )));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Job operations'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Vehicle tracking'), 260);
+    await tester.tap(find.text('Vehicle tracking'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start location sharing'));
+    await tester.pumpAndSettle();
+
+    expect(startCalls, 0);
+    expect(find.text('Location permission or service is unavailable.'), findsOneWidget);
+  });
+}
+
+class _UnavailableTelemetryPositionProvider implements TransportTelemetryPositionProvider {
+  const _UnavailableTelemetryPositionProvider();
+
+  @override
+  Future<TransportTelemetryPosition> currentTelemetryPosition() async {
+    throw const TransportLocationUnavailableException('PERMISSION_DENIED');
+  }
 }

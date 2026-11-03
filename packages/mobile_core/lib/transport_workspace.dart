@@ -543,12 +543,28 @@ class _ProviderTransportWorkspaceState extends State<ProviderTransportWorkspace>
       }
       return;
     }
+    // Resolve device location before exposing an ACTIVE session to the patient.
+    // A denied permission or disabled GPS must never activate sharing.
+    TransportTelemetryPosition firstPosition;
+    try {
+      firstPosition = await provider.currentTelemetryPosition();
+    } catch (value) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(value is TransportLocationUnavailableException
+              ? transportText(widget.locale, 'locationPermissionUnavailable')
+              : value.toString()),
+        ));
+      }
+      return;
+    }
+    if (!mounted) return;
     await api.startProviderMedicalTransportTracking(
       requestId,
       shareWithPatient: true,
     );
     activeTrackingRequestId = requestId;
-    await _sendHeartbeat(requestId, silent: false);
+    await _sendHeartbeat(requestId, silent: false, position: firstPosition);
     _ensureTelemetryTimer(requestId);
   }
 
@@ -560,21 +576,21 @@ class _ProviderTransportWorkspaceState extends State<ProviderTransportWorkspace>
     );
   }
 
-  Future<void> _sendHeartbeat(String requestId, {required bool silent}) async {
+  Future<void> _sendHeartbeat(String requestId, {required bool silent, TransportTelemetryPosition? position}) async {
     final provider = widget.telemetryPositionProvider;
     if (provider == null || heartbeatInFlight) return;
     heartbeatInFlight = true;
     try {
-      final position = await provider.currentTelemetryPosition();
+      final currentPosition = position ?? await provider.currentTelemetryPosition();
       await api.sendProviderMedicalTransportHeartbeat(
         requestId,
         clientEventId: 'provider-telemetry-$requestId-${DateTime.now().microsecondsSinceEpoch}',
-        latitude: position.latitude,
-        longitude: position.longitude,
-        accuracyMeters: position.accuracyMeters,
-        headingDegrees: position.headingDegrees,
-        speedKph: position.speedKph,
-        capturedAt: position.capturedAt,
+        latitude: currentPosition.latitude,
+        longitude: currentPosition.longitude,
+        accuracyMeters: currentPosition.accuracyMeters,
+        headingDegrees: currentPosition.headingDegrees,
+        speedKph: currentPosition.speedKph,
+        capturedAt: currentPosition.capturedAt,
       );
       if (!silent && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
