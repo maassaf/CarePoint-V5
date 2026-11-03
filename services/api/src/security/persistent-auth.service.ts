@@ -847,16 +847,25 @@ export class PersistentAuthService {
   }
 
   private registrationOtpDeliveryMode(): "display" | "sms" {
+    // Fail closed: only the explicit nonproduction test/development runtimes
+    // may disclose an OTP in an HTTP response.
+    const runtime = process.env.NODE_ENV?.trim().toLowerCase();
+    const displayAllowed = runtime === "development" || runtime === "test";
     const configured = process.env.REGISTRATION_OTP_DELIVERY_MODE?.trim().toLowerCase();
-    const mode = configured || (process.env.NODE_ENV === "production" ? "sms" : "display");
+    const mode = configured || (displayAllowed ? "display" : "sms");
     if (mode !== "display" && mode !== "sms") {
       throw new InternalServerErrorException(
         "REGISTRATION_OTP_DELIVERY_MODE must be 'display' or 'sms'.",
       );
     }
-    if (process.env.NODE_ENV === "production" && mode !== "sms") {
+    if (runtime === "production" && mode !== "sms") {
       throw new InternalServerErrorException(
         "Production registration OTP delivery must use SMS.",
+      );
+    }
+    if (mode === "display" && !displayAllowed) {
+      throw new InternalServerErrorException(
+        "Registration OTP display mode requires NODE_ENV=development or NODE_ENV=test.",
       );
     }
     return mode;
