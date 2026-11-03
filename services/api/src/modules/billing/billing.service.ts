@@ -6,7 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { Prisma, type PaymentRefund } from "@prisma/client";
 import type {
   CreateInsuranceCoverageInput,
   CreatePaymentIntentInput,
@@ -121,30 +121,57 @@ export class BillingService {
     if (!intent || intent.status !== "SUCCEEDED" || !intent.gatewayIntentRef) throw new ConflictException("Only a settled payment can be refunded.");
     await this.requireRefundAuthority(principal, intent.providerId);
     const idempotencyKey = this.idempotencyKey(input.idempotencyKey);
-    const duplicate = await this.prisma.paymentRefund.findUnique({ where: { idempotencyKey } });
-    if (duplicate) {
-      if (duplicate.paymentIntentId !== intent.id) throw new ConflictException("idempotencyKey is already in use.");
-      return duplicate;
-    }
     if (!Number.isInteger(input.amountMinor) || input.amountMinor <= 0) throw new BadRequestException("amountMinor must be a positive integer.");
-    const successful = await this.prisma.paymentRefund.findMany({ where: { paymentIntentId: intent.id, status: "SUCCEEDED" }, select: { amountMinor: true } });
-    const refunded = successful.reduce((sum, item) => sum + item.amountMinor, 0);
-    if (input.amountMinor > intent.amountMinor - refunded) throw new ConflictException("Refund exceeds the remaining refundable payment amount.");
     const reason = input.reason?.trim();
     if (reason && reason.length > 500) throw new BadRequestException("reason cannot exceed 500 characters.");
 
-    const refund = await this.prisma.paymentRefund.create({
-      data: {
-        invoiceId: intent.invoiceId,
-        paymentIntentId: intent.id,
-        providerId: intent.providerId,
-        amountMinor: input.amountMinor,
-        currency: intent.currency,
-        ...(reason ? { reason } : {}),
-        idempotencyKey,
-        status: "PENDING",
-      },
-    });
+    // PENDING refunds reserve capacity until a known FAILED result releases it.
+    // SERIALIZABLE guards the predicate read and insert across simultaneous keys.
+    let refund: PaymentRefund | undefined;
+    let created = false;
+    for (let attempt = 1; attempt <= FINANCIAL_RETRIES; attempt += 1) {
+      try {
+        const reservation = await this.prisma.$transaction(async (tx) => {
+          const duplicate = await tx.paymentRefund.findUnique({ where: { idempotencyKey } });
+          if (duplicate) {
+            if (duplicate.paymentIntentId !== intent.id || duplicate.amountMinor !== input.amountMinor ||
+                (duplicate.reason ?? null) !== (reason || null)) {
+              throw new ConflictException("idempotencyKey is already in use.");
+            }
+            return { refund: duplicate, created: false };
+          }
+          const existing = await tx.paymentRefund.findMany({
+            where: { paymentIntentId: intent.id, status: { in: ["PENDING", "SUCCEEDED"] } },
+            select: { amountMinor: true },
+          });
+          const reserved = existing.reduce((sum, item) => sum + item.amountMinor, 0);
+          if (input.amountMinor > intent.amountMinor - reserved) {
+            throw new ConflictException("Refund exceeds the remaining refundable payment amount.");
+          }
+          const pending = await tx.paymentRefund.create({
+            data: {
+              invoiceId: intent.invoiceId,
+              paymentIntentId: intent.id,
+              providerId: intent.providerId,
+              amountMinor: input.amountMinor,
+              currency: intent.currency,
+              ...(reason ? { reason } : {}),
+              idempotencyKey,
+              status: "PENDING",
+            },
+          });
+          return { refund: pending, created: true };
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+        refund = reservation.refund;
+        created = reservation.created;
+        break;
+      } catch (error) {
+        if ((this.isPrismaError(error, "P2034") || this.isPrismaError(error, "P2002")) && attempt < FINANCIAL_RETRIES) continue;
+        throw error;
+      }
+    }
+    if (!refund) throw new ConflictException("Refund reservation could not complete because of concurrent financial activity.");
+    if (!created) return refund;
     const gateway = await this.payments.refund({
       idempotencyKey,
       paymentReference: intent.gatewayIntentRef,
@@ -432,29 +459,39 @@ export class BillingService {
   }
 
   private async settleSuccessfulRefund(refundId: string, gatewayReference: string) {
-    return this.prisma.$transaction(async (tx) => {
-      const refund = await tx.paymentRefund.findUnique({ where: { id: refundId } });
-      if (!refund) throw new NotFoundException("Refund not found.");
-      if (refund.status === "SUCCEEDED") return refund;
-      const claim = await tx.paymentRefund.updateMany({ where: { id: refund.id, status: "PENDING" }, data: { status: "SUCCEEDED", gatewayRefundRef: gatewayReference, succeededAt: new Date() } });
-      if (claim.count !== 1) return tx.paymentRefund.findUniqueOrThrow({ where: { id: refund.id } });
-      const invoice = await tx.invoice.findUniqueOrThrow({ where: { id: refund.invoiceId } });
-      const amountRefundedMinor = invoice.amountRefundedMinor + refund.amountMinor;
-      await tx.invoice.update({ where: { id: invoice.id }, data: { amountRefundedMinor, status: "REFUNDED" } });
-      await tx.providerLedgerEntry.create({
-        data: {
-          providerId: refund.providerId,
-          invoiceId: refund.invoiceId,
-          paymentIntentId: refund.paymentIntentId,
-          refundId: refund.id,
-          type: "REFUND",
-          amountMinor: -refund.amountMinor,
-          currency: refund.currency,
-          reference: gatewayReference,
-        },
-      });
-      return tx.paymentRefund.findUniqueOrThrow({ where: { id: refund.id } });
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    for (let attempt = 1; attempt <= FINANCIAL_RETRIES; attempt += 1) {
+      try {
+        return await this.prisma.$transaction(async (tx) => {
+          const refund = await tx.paymentRefund.findUnique({ where: { id: refundId } });
+          if (!refund) throw new NotFoundException("Refund not found.");
+          if (refund.status === "SUCCEEDED") return refund;
+          const claim = await tx.paymentRefund.updateMany({ where: { id: refund.id, status: "PENDING" }, data: { status: "SUCCEEDED", gatewayRefundRef: gatewayReference, succeededAt: new Date() } });
+          if (claim.count !== 1) return tx.paymentRefund.findUniqueOrThrow({ where: { id: refund.id } });
+          const invoice = await tx.invoice.findUniqueOrThrow({ where: { id: refund.invoiceId } });
+          const amountRefundedMinor = invoice.amountRefundedMinor + refund.amountMinor;
+          const status = amountRefundedMinor >= invoice.amountPaidMinor ? "REFUNDED" : invoice.status;
+          await tx.invoice.update({ where: { id: invoice.id }, data: { amountRefundedMinor, status } });
+          await tx.providerLedgerEntry.create({
+            data: {
+              providerId: refund.providerId,
+              invoiceId: refund.invoiceId,
+              paymentIntentId: refund.paymentIntentId,
+              refundId: refund.id,
+              type: "REFUND",
+              amountMinor: -refund.amountMinor,
+              currency: refund.currency,
+              reference: gatewayReference,
+            },
+          });
+          return tx.paymentRefund.findUniqueOrThrow({ where: { id: refund.id } });
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      } catch (error) {
+        if (this.isPrismaError(error, "P2034") && attempt < FINANCIAL_RETRIES) continue;
+        if (this.isPrismaError(error, "P2034")) throw new ConflictException("Refund settlement could not complete because of concurrent financial activity.");
+        throw error;
+      }
+    }
+    throw new ConflictException("Refund settlement could not complete because of concurrent financial activity.");
   }
 
   private async settlePaidPayout(payoutId: string, gatewayReference: string) {
