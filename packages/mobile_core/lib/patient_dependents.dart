@@ -112,8 +112,15 @@ class _PatientDependentsPageState extends State<PatientDependentsPage> {
 
   Future<void> _switchSelf() async {
     try {
-      await api.switchPatientContext(mode: 'SELF');
-      if (mounted) Navigator.pop(context, true);
+      final selected = await api.switchPatientContext(mode: 'SELF');
+      final patientId = selected['patientId']?.toString().trim() ?? '';
+      if (selected['mode'] != 'SELF' || patientId.isEmpty) {
+        throw StateError(t('contextUnavailable'));
+      }
+      if (mounted) Navigator.pop<Map<String, dynamic>>(context, {
+        'mode': 'SELF',
+        'patientId': patientId,
+      });
     } catch (value) {
       _message(value.toString());
     }
@@ -122,11 +129,20 @@ class _PatientDependentsPageState extends State<PatientDependentsPage> {
   Future<void> _switchDependent(Map<String, dynamic> relation) async {
     if (relation['effective'] != true || relation['clinicalAccessEnabled'] != true) return;
     try {
-      await api.switchPatientContext(
+      final requestedId = relation['dependentPatientId']?.toString().trim() ?? '';
+      if (requestedId.isEmpty) throw StateError(t('contextUnavailable'));
+      final selected = await api.switchPatientContext(
         mode: 'DEPENDENT',
-        patientId: relation['dependentPatientId']?.toString(),
+        patientId: requestedId,
       );
-      if (mounted) Navigator.pop(context, true);
+      if (selected['mode'] != 'DEPENDENT' ||
+          selected['patientId']?.toString() != requestedId) {
+        throw StateError(t('contextUnavailable'));
+      }
+      if (mounted) Navigator.pop<Map<String, dynamic>>(context, {
+        'mode': 'DEPENDENT',
+        'patientId': requestedId,
+      });
     } catch (value) {
       _message(value.toString());
     }
@@ -611,7 +627,7 @@ String patientDependentsText(CarePointLocale locale, String key) {
       'expiresAtOptional':'Consent expires at (optional)','purpose':'Purpose','version':'Version','state':'State','provider':'Provider',
       'consentIsolation':'These consents belong only to this dependent. Changes do not modify the account holder or other dependents.',
       'revokeConsentIsolation':'Only this dependent consent will be revoked.','noConsents':'No dependent consents.','empty':'No dependent relationships yet.',
-      'refresh':'Refresh','cancel':'Cancel','confirm':'Confirm'
+      'contextUnavailable':'Unable to confirm the selected patient. Please retry before opening clinical information.','refresh':'Refresh','cancel':'Cancel','confirm':'Confirm'
     },
     CarePointLocale.ar: {
       'saving':'جارٍ الحفظ…',
@@ -638,7 +654,7 @@ String patientDependentsText(CarePointLocale locale, String key) {
       'expiresAtOptional':'انتهاء الموافقة (اختياري)','purpose':'الغرض','version':'الإصدار','state':'الحالة','provider':'مقدم الخدمة',
       'consentIsolation':'هذه الموافقات تخص هذا التابع فقط ولا تغيّر موافقات صاحب الحساب أو التابعين الآخرين.',
       'revokeConsentIsolation':'سيتم إلغاء موافقة هذا التابع فقط.','noConsents':'لا توجد موافقات للتابع.','empty':'لا توجد علاقات تابعين بعد.',
-      'refresh':'تحديث','cancel':'إلغاء','confirm':'تأكيد'
+      'contextUnavailable':'تعذّر التحقق من هوية المريض المحدد. أعد المحاولة قبل فتح المعلومات الطبية.','refresh':'تحديث','cancel':'إلغاء','confirm':'تأكيد'
     },
     CarePointLocale.fr: {
       'saving':'Enregistrement…',
@@ -665,7 +681,7 @@ String patientDependentsText(CarePointLocale locale, String key) {
       'expiresAtOptional':'Expiration du consentement (facultatif)','purpose':'Finalité','version':'Version','state':'État','provider':'Prestataire',
       'consentIsolation':'Ces consentements appartiennent uniquement à cette personne à charge; les autres profils ne sont pas modifiés.',
       'revokeConsentIsolation':'Seul ce consentement du dépendant sera révoqué.','noConsents':'Aucun consentement du dépendant.','empty':'Aucune relation de dépendance.',
-      'refresh':'Actualiser','cancel':'Annuler','confirm':'Confirmer'
+      'contextUnavailable':'Impossible de vérifier le patient sélectionné. Réessayez avant d’ouvrir les données cliniques.','refresh':'Actualiser','cancel':'Annuler','confirm':'Confirmer'
     },
     CarePointLocale.es: {
       'saving':'Guardando…',
@@ -692,7 +708,7 @@ String patientDependentsText(CarePointLocale locale, String key) {
       'expiresAtOptional':'Caducidad del consentimiento (opcional)','purpose':'Finalidad','version':'Versión','state':'Estado','provider':'Proveedor',
       'consentIsolation':'Estos consentimientos pertenecen sólo a este dependiente; no modifican al titular ni a otros dependientes.',
       'revokeConsentIsolation':'Sólo se revocará este consentimiento del dependiente.','noConsents':'No hay consentimientos del dependiente.','empty':'Todavía no hay relaciones de dependientes.',
-      'refresh':'Actualizar','cancel':'Cancelar','confirm':'Confirmar'
+      'contextUnavailable':'No se pudo verificar el paciente seleccionado. Reinténtalo antes de abrir datos clínicos.','refresh':'Actualizar','cancel':'Cancelar','confirm':'Confirmar'
     },
   };
   return values[locale]?[key] ?? values[CarePointLocale.en]![key] ?? key;

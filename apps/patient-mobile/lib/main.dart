@@ -99,19 +99,37 @@ class PatientShell extends StatefulWidget {
   State<PatientShell> createState() => _PatientShellState();
 }
 class _PatientShellState extends State<PatientShell> {
-  int tab = 0, visitsVersion = 0;
+  int tab = 0, visitsVersion = 0, contextVersion = 0;
+  int contextRequestEpoch = 0, contextRefreshEpoch = 0;
+  bool refreshingPatientContext = true, patientContextUnavailable = false;
+  String? expectedPatientId, expectedPatientMode;
   Map<String, dynamic> activePatientContext = const {};
 
   @override
   void initState() {
     super.initState();
-    _loadPatientContext();
+    _finishPatientContextSwitch();
     WidgetsBinding.instance.addPostFrameCallback((_) => _syncPersistentNavigation());
   }
 
   @override
   void didUpdateWidget(covariant PatientShell oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.session, widget.session)) {
+      // A new authenticated account must never inherit the prior patient's tabs.
+      contextRequestEpoch++;
+      contextRefreshEpoch++;
+      contextVersion++;
+      visitsVersion++;
+      expectedPatientId = null;
+      expectedPatientMode = null;
+      activePatientContext = const {};
+      refreshingPatientContext = true;
+      patientContextUnavailable = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _finishPatientContextSwitch();
+      });
+    }
     if (oldWidget.locale != widget.locale ||
         oldWidget.sessionUiController != widget.sessionUiController) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _syncPersistentNavigation());
@@ -149,12 +167,87 @@ class _PatientShellState extends State<PatientShell> {
     widget.sessionUiController.updateNavigationIndex(value);
   }
 
-  Future<void> _loadPatientContext() async {
+  Future<bool> _loadPatientContext({
+    String? requiredPatientId,
+    String? requiredMode,
+  }) async {
+    final requestEpoch = ++contextRequestEpoch;
     try {
       final value = await widget.session.api.patientContext();
-      if (mounted) setState(() => activePatientContext = value);
+      if (!mounted || requestEpoch != contextRequestEpoch) return false;
+      final patientId = value['patientId']?.toString().trim() ?? '';
+      final mode = value['mode']?.toString() ?? '';
+      final confirmed = patientId.isNotEmpty &&
+          (mode == 'SELF' || mode == 'DEPENDENT') &&
+          (requiredPatientId == null || patientId == requiredPatientId) &&
+          (requiredMode == null || mode == requiredMode);
+      setState(() => activePatientContext = confirmed ? value : const {});
+      return confirmed;
     } catch (_) {
-      if (mounted) setState(() => activePatientContext = const {});
+      if (!mounted || requestEpoch != contextRequestEpoch) return false;
+      setState(() => activePatientContext = const {});
+      return false;
+    }
+  }
+
+  Future<void> _finishPatientContextSwitch() async {
+    final refreshEpoch = ++contextRefreshEpoch;
+    final requiredPatientId = expectedPatientId;
+    final requiredMode = expectedPatientMode;
+    final confirmed = await _loadPatientContext(
+      requiredPatientId: requiredPatientId,
+      requiredMode: requiredMode,
+    );
+    if (!mounted || refreshEpoch != contextRefreshEpoch) return;
+    setState(() {
+      refreshingPatientContext = false;
+      patientContextUnavailable = !confirmed;
+    });
+  }
+
+  Future<void> _retryPatientContextRefresh() async {
+    if (!mounted) return;
+    setState(() {
+      refreshingPatientContext = true;
+      patientContextUnavailable = false;
+    });
+    await _finishPatientContextSwitch();
+  }
+
+  Future<void> _resetPatientContextToSelf() async {
+    if (!mounted) return;
+    final originalSession = widget.session;
+    // Explicitly ask the server to reset this session: never trust a mismatched GET.
+    contextRequestEpoch++;
+    final recoveryEpoch = ++contextRefreshEpoch;
+    setState(() {
+      refreshingPatientContext = true;
+      patientContextUnavailable = false;
+      activePatientContext = const {};
+    });
+    try {
+      final selected = await originalSession.api.switchPatientContext(mode: 'SELF');
+      if (!mounted || !identical(widget.session, originalSession) ||
+          recoveryEpoch != contextRefreshEpoch) return;
+      final patientId = selected['patientId']?.toString().trim() ?? '';
+      if (selected['mode'] != 'SELF' || patientId.isEmpty) {
+        throw StateError('Self context was not acknowledged.');
+      }
+      if (!mounted) return;
+      setState(() {
+        expectedPatientId = patientId;
+        expectedPatientMode = 'SELF';
+        visitsVersion++;
+        contextVersion++;
+      });
+      await _finishPatientContextSwitch();
+    } catch (_) {
+      if (!mounted || !identical(widget.session, originalSession) ||
+          recoveryEpoch != contextRefreshEpoch) return;
+      setState(() {
+        refreshingPatientContext = false;
+        patientContextUnavailable = true;
+      });
     }
   }
   Future<void> openAvailability({String? requestId}) async {
@@ -182,16 +275,23 @@ class _PatientShellState extends State<PatientShell> {
   }
   Future<void> openConsents() async { await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => PatientConsentLifecyclePage(session: widget.session, locale: widget.locale))); }
   Future<void> openDependents() async {
-    final changed = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => Directionality(
+    final originalSession = widget.session;
+    final selected = await Navigator.push<Map<String, dynamic>>(context, MaterialPageRoute(builder: (_) => Directionality(
       textDirection: widget.locale.textDirection,
-      child: PatientDependentsPage(session: widget.session, locale: widget.locale),
+      child: PatientDependentsPage(session: originalSession, locale: widget.locale),
     )));
-    if (changed == true) {
-      await _loadPatientContext();
-      if (mounted) setState(() => visitsVersion++);
-    } else {
-      await _loadPatientContext();
-    }
+    if (!mounted || !identical(widget.session, originalSession)) return;
+    setState(() {
+      visitsVersion++;
+      // Always retire old tabs, even if dependent authority was revoked on this page.
+      contextVersion++;
+      activePatientContext = const {};
+      expectedPatientId = selected?['patientId']?.toString().trim();
+      expectedPatientMode = selected?['mode']?.toString();
+      refreshingPatientContext = true;
+      patientContextUnavailable = false;
+    });
+    await _finishPatientContextSwitch();
   }
   Future<void> openEmergencyContacts() async { await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => PatientEmergencyContactsPage(session: widget.session, locale: widget.locale))); }
   Future<void> openEmergencyCard() async { await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => Directionality(textDirection: widget.locale.textDirection, child: PatientEmergencyCardPage(session: widget.session, locale: widget.locale)))); }
@@ -474,7 +574,31 @@ class _PatientShellState extends State<PatientShell> {
           ),
       ]),
     ),
-    body: IndexedStack(index: tab, children: [
+    body: refreshingPatientContext
+        ? const Center(child: CircularProgressIndicator())
+        : patientContextUnavailable
+            ? Center(child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(patientDependentsText(widget.locale, 'contextUnavailable'), textAlign: TextAlign.center),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _retryPatientContextRefresh,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(patientDependentsText(widget.locale, 'refresh')),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.tonalIcon(
+                    key: const ValueKey('patient-context-switch-to-self'),
+                    onPressed: _resetPatientContextToSelf,
+                    icon: const Icon(Icons.person_outline),
+                    label: Text(patientDependentsText(widget.locale, 'switchToSelf')),
+                  ),
+                ],
+              ))
+            : IndexedStack(key: ValueKey('patient-context-$contextVersion'), index: tab, children: [
       _withPatientContext(PatientHomeDashboard(
         key: ValueKey('patient-home-$visitsVersion'),
         session: widget.session,
