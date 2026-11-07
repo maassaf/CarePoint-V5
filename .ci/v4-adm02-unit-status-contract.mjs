@@ -14,7 +14,7 @@ export function validateUnitStatusContract({ service, controller }) {
   const require = (condition, message) => { if (!condition) throw new Error(message); };
   const body = updateUnitSource(service);
   const dto = service.match(/export interface UpdateUnitInput \{([^}]+)\}/)?.[1];
-  require(dto && !/\bactive\s*\?\s*:/.test(dto), "generic DTO must not accept active");
+  require(dto && !/\bactive\s*\??\s*:/.test(dto), "generic DTO must not accept active");
   require(!/\b(?:input|details)\.active\b|\bactive\s*:/.test(body), "generic projection must not write active");
   // Match executable initial statements, not a stray comment/string elsewhere.
   // Guards must be unconditional and before even the unit-code normalization.
