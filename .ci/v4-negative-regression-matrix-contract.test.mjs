@@ -199,3 +199,28 @@ test("accepts ordinary prose and inline email autolink", () => {
   f.ledger += "\nContact <netctc@gmail.com>; all cases remain unexecuted.\n";
   assert.equal(validateMatrix(f).caseCount, 38);
 });
+
+// Catches a missing, skipped, misordered or wrong-command pre-install gate.
+// Exercise the actual configured CLI as well as its node-build placement.
+test("node-build runs the spec-only gate immediately after branch policy and before npm ci", () => {
+  const workflow = read(".github/workflows/v4-test.yml").replaceAll("\r\n", "\n");
+  const nodeBuild = workflow.match(/^  node-build:\n([\s\S]*?)(?=^  [\w-]+:|(?![\s\S]))/m)?.[1];
+  assert.ok(nodeBuild, "node-build job must exist");
+  const steps = nodeBuild.split(/^      - /m).slice(1);
+  const gateIndex = steps.findIndex((step) => step.startsWith("name: Verify negative regression specification integrity\n"));
+  assert.ok(gateIndex >= 0, "node-build must include the negative regression specification gate");
+  assert.match(steps[gateIndex - 1] ?? "", /^name: Verify V4 PR branch policy\n        run: node \.ci\/v4-test-pr-branch-contract\.mjs\s*$/);
+  assert.match(steps[gateIndex + 1] ?? "", /^run: npm ci\s*$/);
+  const gate = steps[gateIndex];
+  assert.match(gate, /^name: Verify negative regression specification integrity\n        run: node \.ci\/v4-negative-regression-matrix-contract\.mjs\s*$/);
+  const [, command, script] = gate.match(/run: (node) (\S+)/);
+  assert.equal(command, "node");
+  const result = spawnSync(process.execPath, [script], {
+    cwd: new URL("../", import.meta.url),
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /SPEC_CONTRACT_PASS/);
+  assert.match(result.stdout, /humanUatExecuted=false/);
+  assert.match(result.stdout, /productionAcceptance=false/);
+});

@@ -74,6 +74,19 @@ financial cases. The matrix records `NOT_RUN` or `BLOCKED_POLICY`, never a
 runtime/clinical PASS; approved policy decisions and an isolated runner are
 required before execution.
 
+The source-only integrity gate is
+`node .ci/v4-negative-regression-matrix-contract.mjs`, with its behavioral
+suite at `.ci/v4-negative-regression-matrix-contract.test.mjs` and independent
+inventory at `docs/testing/v4-negative-regression-inventory.json`. The V4
+`node-build` workflow now invokes it immediately after the PR branch-policy
+contract and before `npm ci`. `SPEC_CONTRACT_PASS` establishes document and
+inventory integrity only: `humanUatExecuted=false` and
+`productionAcceptance=false`. All 38 cases remain unexecuted; no clinical,
+financial, runtime/UAT or release PASS is granted. Actual Forgejo Actions
+execution of this step is NOT_RUN/unverified. Full npm/Flutter/PostgreSQL
+integration remains NOT_RUN because the observer runtime/resources are
+incompatible or unavailable (ENV-01 through ENV-03).
+
 ## Open safety and functional findings (source-derived, not exploited)
 
 | ID | Priority | Observation and trace | Required negative/behavioral acceptance |

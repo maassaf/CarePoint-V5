@@ -34,6 +34,8 @@ jobs:
           cache-dependency-path: package-lock.json
       - name: Verify V4 PR branch policy
         run: node .ci/v4-test-pr-branch-contract.mjs
+      - name: Verify negative regression specification integrity
+        run: node .ci/v4-negative-regression-matrix-contract.mjs
       - run: npm ci
       - run: npm run build
 
