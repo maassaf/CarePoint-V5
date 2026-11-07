@@ -58,7 +58,6 @@ export interface CreateUnitInput {
 export interface UpdateUnitInput {
   dimension?: string;
   labels?: Labels;
-  active?: boolean;
 }
 
 export interface CreateConversionInput {
@@ -133,10 +132,17 @@ export class ObservationService {
   }
 
   async updateUnit(_principal: AuthPrincipal, code: string, input: UpdateUnitInput) {
+    const details = input ?? {};
+    if (typeof details !== "object" || Array.isArray(details)) {
+      throw new BadRequestException("Measurement unit details must be an object.");
+    }
+    if (Object.prototype.hasOwnProperty.call(details, "active")) {
+      throw new BadRequestException("Use /status to change measurement unit activation.");
+    }
     const unitCode = normalizeUnitCode(code);
     const current = await this.prisma.measurementUnit.findUnique({ where: { code: unitCode } });
     if (!current) throw new NotFoundException("Measurement unit not found.");
-    const nextDimension = input.dimension === undefined ? current.dimension : this.dimension(input.dimension);
+    const nextDimension = details.dimension === undefined ? current.dimension : this.dimension(details.dimension);
     if (nextDimension !== current.dimension) {
       const conversionCount = await this.prisma.unitConversion.count({
         where: { OR: [{ fromUnitCode: unitCode }, { toUnitCode: unitCode }] },
@@ -146,9 +152,8 @@ export class ObservationService {
     return this.prisma.measurementUnit.update({
       where: { code: unitCode },
       data: {
-        ...(input.dimension !== undefined ? { dimension: nextDimension } : {}),
-        ...(input.labels !== undefined ? { labels: this.labels(input.labels, "labels") as unknown as Prisma.InputJsonValue } : {}),
-        ...(input.active !== undefined ? { active: Boolean(input.active) } : {}),
+        ...(details.dimension !== undefined ? { dimension: nextDimension } : {}),
+        ...(details.labels !== undefined ? { labels: this.labels(details.labels, "labels") as unknown as Prisma.InputJsonValue } : {}),
       },
     });
   }
