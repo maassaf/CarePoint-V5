@@ -2,7 +2,7 @@ name: CarePoint V4 Validation Lane
 
 on:
   pull_request:
-    branches: [main, v4/development]
+    branches: [main, v4/development, desarrollo]
   push:
     branches: [v4/development, entorno-v4]
   workflow_dispatch:
@@ -32,6 +32,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: package-lock.json
+      - name: Verify V4 PR branch policy
+        run: node .ci/v4-test-pr-branch-contract.mjs
       - run: npm ci
       - run: npm run build
 
