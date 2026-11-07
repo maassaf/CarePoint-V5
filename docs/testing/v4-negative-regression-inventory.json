@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "inventoryVersion": 1,
+  "cases": [
+    {
+      "id": "TR-NEG-01",
+      "requiresPolicy": true
+    },
+    {
+      "id": "TR-NEG-02",
+      "requiresPolicy": false
+    },
+    {
+      "id": "TR-NEG-03",
+      "requiresPolicy": true
+    },
+    {
+      "id": "TR-NEG-04",
+      "requiresPolicy": true
+    },
+    {
+      "id": "TR-NEG-05",
+      "requiresPolicy": true
+    },
+    {
+      "id": "TR-NEG-06",
+      "requiresPolicy": false
+    },
+    {
+      "id": "PAT-NEG-01",
+      "requiresPolicy": true
+    },
+    {
+      "id": "PAT-NEG-02",
+      "requiresPolicy": true
+    },
+    {
+      "id": "PAT-NEG-03",
+      "requiresPolicy": false
+    },
+    {
+      "id": "PAT-NEG-04",
+      "requiresPolicy": false
+    },
+    {
+      "id": "PAT-NEG-05",
+      "requiresPolicy": false
+    },
+    {
+      "id": "PAT-NEG-06",
+      "requiresPolicy": true
+    },
+    {
+      "id": "PAT-NEG-07",
+      "requiresPolicy": false
+    },
+    {
+      "id": "ADM-NEG-01",
+      "requiresPolicy": false
+    },
+    {
+      "id": "ADM-NEG-02",
+      "requiresPolicy": false
+    },
+    {
+      "id": "ADM-NEG-03",
+      "requiresPolicy": false
+    },
+    {
+      "id": "ADM-NEG-04",
+      "requiresPolicy": false
+    },
+    {
+      "id": "ADM-NEG-05",
+      "requiresPolicy": false
+    },
+    {
+      "id": "ADM-NEG-06",
+      "requiresPolicy": false
+    },
+    {
+      "id": "ADM-NEG-07",
+      "requiresPolicy": false
+    },
+    {
+      "id": "ADM-NEG-08",
+      "requiresPolicy": false
+    },
+    {
+      "id": "ADM-NEG-09",
+      "requiresPolicy": false
+    },
+    {
+      "id": "ADM-NEG-10",
+      "requiresPolicy": false
+    },
+    {
+      "id": "ADM-NEG-11",
+      "requiresPolicy": false
+    },
+    {
+      "id": "FIN-NEG-01",
+      "requiresPolicy": true
+    },
+    {
+      "id": "FIN-NEG-02",
+      "requiresPolicy": true
+    },
+    {
+      "id": "FIN-NEG-03",
+      "requiresPolicy": true
+    },
+    {
+      "id": "FIN-NEG-04",
+      "requiresPolicy": true
+    },
+    {
+      "id": "FIN-NEG-05",
+      "requiresPolicy": false
+    },
+    {
+      "id": "FIN-NEG-06",
+      "requiresPolicy": false
+    },
+    {
+      "id": "FIN-NEG-07",
+      "requiresPolicy": false
+    },
+    {
+      "id": "FIN-NEG-08",
+      "requiresPolicy": true
+    },
+    {
+      "id": "FIN-NEG-09",
+      "requiresPolicy": true
+    },
+    {
+      "id": "FIN-NEG-10",
+      "requiresPolicy": false
+    },
+    {
+      "id": "FIN-NEG-11",
+      "requiresPolicy": false
+    },
+    {
+      "id": "FIN-NEG-12",
+      "requiresPolicy": false
+    },
+    {
+      "id": "FIN-NEG-13",
+      "requiresPolicy": true
+    },
+    {
+      "id": "FIN-NEG-14",
+      "requiresPolicy": true
+    }
+  ]
+}
