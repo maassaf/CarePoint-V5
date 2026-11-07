@@ -67,6 +67,13 @@ They did not call live endpoints or establish production exposure.
 | G-10 R7 release UAT | Contract defines 65 cases: Patient 18, Doctor 14, Other 9, Admin 11, Cross 12, WEB-05 1. | NOT_RUN for release acceptance; `--self-test` execution was denied by approval review and was not retried. |
 | G-11 MED-T04 | Earlier external UAT workstream reported ten financial scenario steps; clinical steps 11–15 require visual, media, end-session, audit and multi-service reconciliation evidence. This checkpoint did not locate a tracked scenario artifact in the candidate. | Clinical UAT NOT_RUN/UNVERIFIED here; no clinical PASS inferred. |
 
+The companion negative regression specification at
+`docs/testing/CAREPOINT_V4_NEGATIVE_REGRESSION_MATRIX_2026-11-07.md`
+defines **38 unexecuted** transport, patient context, clinical-master and
+financial cases. The matrix records `NOT_RUN` or `BLOCKED_POLICY`, never a
+runtime/clinical PASS; approved policy decisions and an isolated runner are
+required before execution.
+
 ## Open safety and functional findings (source-derived, not exploited)
 
 | ID | Priority | Observation and trace | Required negative/behavioral acceptance |
