@@ -11,6 +11,7 @@ on:
     paths:
       - ".github/workflows/integrated-test-version.yml"
       - ".ci/integrated-test-version-contract.mjs"
+      - "ops/test-version/**"
       - "Dockerfile"
       - "apps/admin/**"
       - "apps/patient-mobile/**"

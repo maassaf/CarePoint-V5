@@ -11,6 +11,7 @@ const runtimeContract = read("ops/test-version/runtime-contract.json");
 
 assert.match(workflow, /workflow_dispatch:/);
 assert.match(workflow, /^  pull_request:\n(?:(?!^  [\w-]+:)[\s\S])*?^    branches:\n(?:      - .*\n)*      - desarrollo\n/m);
+assert.match(workflow, /^      - "ops\/test-version\/\*\*"$/m);
 assert.match(workflow, /if: github\.event_name == 'workflow_dispatch'/);
 assert.match(workflow, /CAREPOINT_TEST_SOURCE_SHA/);
 assert.match(workflow, /git rev-parse HEAD/);
