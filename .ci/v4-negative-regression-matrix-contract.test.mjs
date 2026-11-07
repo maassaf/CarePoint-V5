@@ -112,3 +112,71 @@ test("CLI communicates spec-only success", () => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /SPEC_CONTRACT_PASS.*humanUatExecuted=false.*productionAcceptance=false/);
 });
+
+for (const version of [1, 2]) {
+  test("rejects coordinated policy flag and state downgrade v" + version, () => reject((f) => {
+    f.inventory.inventoryVersion = version;
+    f.inventory.cases.find((c) => c.id === "TR-NEG-01").requiresPolicy = false;
+    f.matrix = f.matrix.replace(row(f.matrix, "TR-NEG-01"), row(f.matrix, "TR-NEG-01").replace("BLOCKED_POLICY", "NOT_RUN"));
+  }, /TR-NEG-01.*requiresPolicy/));
+  test("rejects all fifteen coordinated policy downgrades v" + version, () => reject((f) => {
+    f.inventory.inventoryVersion = version;
+    for (const entry of f.inventory.cases) entry.requiresPolicy = false;
+    f.matrix = f.matrix.replaceAll("BLOCKED_POLICY |", "NOT_RUN |");
+  }, /TR-NEG-01.*requiresPolicy/));
+}
+test("rejects removal of initial policy case in future inventory", () => reject((f) => {
+  f.inventory.inventoryVersion = 2;
+  f.inventory.cases = f.inventory.cases.filter((c) => c.id !== "TR-NEG-01");
+  f.matrix = f.matrix.replace(row(f.matrix, "TR-NEG-01") + "\n", "");
+  f.ledger = f.ledger.replace("38 unexecuted", "37 unexecuted");
+}, /TR-NEG-01.*requiresPolicy/));
+for (const [kind, open, close] of [
+  ["HTML comment", "<!--", "-->"],
+  ["backtick fence", "```markdown", "```"],
+  ["tilde fence", "~~~markdown", "~~~"],
+  ["hidden HTML", "<div hidden>", "</div>"],
+]) {
+  test("rejects matrix hidden in " + kind, () => reject((f) => {
+    f.matrix = open + "\n" + f.matrix + "\n" + close;
+  }, /matrix.*line \d+.*nonrendered/));
+  test("rejects hidden ledger anchor in " + kind, () => reject((f) => {
+    f.ledger = f.ledger.replace("defines **38 unexecuted**", "  defines **37 unexecuted**");
+    f.ledger += "\n" + open + "\ndefines **38 unexecuted**\n" + close;
+  }, /ledger.*line \d+.*nonrendered/));
+}
+test("accepts legitimate two-space ledger anchor indentation", () => {
+  const f = baseline();
+  f.ledger = f.ledger.replace("defines **38 unexecuted**", "  defines **38 unexecuted**");
+  assert.equal(validateMatrix(f).caseCount, 38);
+});
+test("rejects wrong visible indented ledger count", () => reject((f) => {
+  f.ledger = f.ledger.replace("defines **38 unexecuted**", "  defines **37 unexecuted**");
+}, /ledger.*38/));
+test("rejects four-space code-indented matrix", () => reject((f) => {
+  f.matrix = f.matrix.split("\n").map((line) => "    " + line).join("\n");
+}, /matrix.*line \d+.*nonrendered/));
+test("rejects four-space code-indented ledger anchor", () => reject((f) => {
+  f.ledger = f.ledger.replace("defines **38 unexecuted**", "    defines **38 unexecuted**");
+}, /ledger.*line \d+.*nonrendered/));
+
+const initialPolicyIds = [
+  "TR-NEG-01", "TR-NEG-03", "TR-NEG-04", "TR-NEG-05",
+  "PAT-NEG-01", "PAT-NEG-02", "PAT-NEG-06",
+  "FIN-NEG-01", "FIN-NEG-02", "FIN-NEG-03", "FIN-NEG-04",
+  "FIN-NEG-08", "FIN-NEG-09", "FIN-NEG-13", "FIN-NEG-14",
+];
+for (const version of [1, 2]) for (const id of initialPolicyIds) {
+  test("preserves pinned policy " + id + " v" + version, () => reject((f) => {
+    f.inventory.inventoryVersion = version;
+    f.inventory.cases.find((c) => c.id === id).requiresPolicy = false;
+    f.matrix = f.matrix.replace(row(f.matrix, id), row(f.matrix, id).replace("BLOCKED_POLICY", "NOT_RUN"));
+  }, new RegExp(id + ".*requiresPolicy")));
+}
+
+test("rejects unclosed multiline hidden HTML matrix", () => reject((f) => {
+  f.matrix = "<div\nhidden>\n" + f.matrix;
+}, /matrix.*line \d+.*nonrendered/));
+test("rejects mixed-space-tab code-indented matrix", () => reject((f) => {
+  f.matrix = f.matrix.split("\n").map((line) => " \t" + line).join("\n");
+}, /matrix.*line \d+.*nonrendered/));

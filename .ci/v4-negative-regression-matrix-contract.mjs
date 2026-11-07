@@ -10,6 +10,14 @@ const sections = new Map([
   ["## Clinical metric units \u2014 `ADM-02` and residual activation path", "ADM"],
   ["## Refund durability and financial consistency \u2014 `FIN-01` and adjacent gaps", "FIN"],
 ]);
+// These policy requirements survive inventory version bumps. Only a separately
+// approved transition schema may remove one; manifest edits cannot authorize it.
+const initialPolicy = new Set([
+  "TR-NEG-01", "TR-NEG-03", "TR-NEG-04", "TR-NEG-05",
+  "PAT-NEG-01", "PAT-NEG-02", "PAT-NEG-06",
+  "FIN-NEG-01", "FIN-NEG-02", "FIN-NEG-03", "FIN-NEG-04",
+  "FIN-NEG-08", "FIN-NEG-09", "FIN-NEG-13", "FIN-NEG-14",
+]);
 const idPattern = /^(TR|PAT|ADM|FIN)-NEG-[0-9]{2}$/;
 const fail = (message) => { throw new Error(message); };
 
@@ -27,6 +35,9 @@ function inventoryCases(inventory) {
     if (expected.has(entry.id)) fail(entry.id + " duplicate inventory ID");
     expected.set(entry.id, entry.requiresPolicy);
   }
+  for (const id of initialPolicy) {
+    if (expected.get(id) !== true) fail(id + " requiresPolicy must remain true; approval transitions are not supported");
+  }
   // Version 1 is the approved initial inventory. Changed membership requires
   // an intentional version bump; future versions still derive totals from data.
   if (inventory.inventoryVersion === 1) {
@@ -40,7 +51,25 @@ function inventoryCases(inventory) {
   return expected;
 }
 
+// Fail closed rather than pretending to be a complete Markdown renderer.
+// These source documents permit neither comments/raw HTML nor fenced blocks.
+// Structural lines indented as code are also not visible specification rows.
+function requireVisibleMarkdown(text, document) {
+  const lines = text.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const hiddenMarkup = /<!--|-->|<\/?[A-Za-z][A-Za-z0-9-]*(?=[\s/>]|$)/.test(line);
+    const fence = /^\s*(?:`{3,}|~{3,})/.test(line);
+    const indentedStructure = /^(?: {4}| {0,3}\t)[ \t]*(?:#{1,6}\s|\||defines\s+\*\*)/.test(line);
+    if (hiddenMarkup || fence || indentedStructure) {
+      fail(document + " line " + (i + 1) + " nonrendered Markdown content is unsupported");
+    }
+  }
+}
+
 export function validateMatrix({ inventory, matrix, ledger }) {
+  requireVisibleMarkdown(matrix, "matrix");
+  requireVisibleMarkdown(ledger, "ledger");
   const expected = inventoryCases(inventory);
   const seen = new Set(), visited = new Set();
   let family = null, phase = "outside";
@@ -108,7 +137,7 @@ export function validateMatrix({ inventory, matrix, ledger }) {
   finish(lines.length);
   for (const section of sections.values()) if (!visited.has(section)) fail(section + " missing section");
   for (const id of expected.keys()) if (!seen.has(id)) fail(id + " missing matrix case");
-  const anchors = [...ledger.matchAll(/^defines \*\*(\d+) unexecuted\*\*/gm)];
+  const anchors = [...ledger.matchAll(/^ {0,3}defines \*\*(\d+) unexecuted\*\*/gm)];
   if (anchors.length !== 1) fail("ledger must contain a single anchored unexecuted total");
   if (Number(anchors[0][1]) !== expected.size) fail("ledger total must equal inventory " + expected.size);
   return { caseCount: seen.size, humanUatExecuted: false, productionAcceptance: false };
