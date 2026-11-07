@@ -1,3 +1,4 @@
+import "./v4-rich-catalog-counts-smoke.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 

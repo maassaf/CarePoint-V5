@@ -278,8 +278,7 @@ export function SecurityOperations() {
       <AdminPagination page={sessionPage} pageSize={pageSize} total={workspace.queues.sessions.length} onPageChange={setSessionPage}/>
     </section>
 
-    <section className={styles.twoColumn}>
-      <div className={styles.panel}>
+    <section className={styles.panel}>
         <div className={styles.heading}><div><span>{c.eyebrow}</span><h3>{c.lockedQueue}</h3><p>{c.lockedText}</p></div></div>
         <div className={styles.compactList}>
           {workspace.queues.lockedAccounts.length ? paginateItems(workspace.queues.lockedAccounts,lockedPage,pageSize).map((account) => <div key={account.accountRef}>
@@ -288,9 +287,9 @@ export function SecurityOperations() {
           </div>) : <p className={styles.empty}>{c.noLocked}</p>}
         </div>
         <AdminPagination page={lockedPage} pageSize={pageSize} total={workspace.queues.lockedAccounts.length} onPageChange={setLockedPage}/>
-      </div>
+    </section>
 
-      <div className={styles.panel}>
+    <section className={styles.panel}>
         <div className={styles.heading}><div><span>{c.eyebrow}</span><h3>{c.events}</h3><p>{c.eventsText}</p></div></div>
         <div style={{display:"grid",gridTemplateColumns:"2fr 1fr 1fr",gap:8,marginBottom:12}}>
           <input aria-label={c.filter} placeholder={c.filter} value={eventQuery} onChange={(e)=>setEventQuery(e.target.value)}/>
@@ -305,7 +304,6 @@ export function SecurityOperations() {
           </div>) : <p className={styles.empty}>{c.noEvents}</p>}
         </div>
         <AdminPagination page={eventPage} pageSize={pageSize} total={filteredEvents.length} onPageChange={setEventPage}/>
-      </div>
     </section>
   </div>;
 }
