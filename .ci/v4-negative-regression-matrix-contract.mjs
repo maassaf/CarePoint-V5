@@ -58,7 +58,8 @@ function requireVisibleMarkdown(text, document) {
   const lines = text.split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    const hiddenMarkup = /<!--|-->|<\/?[A-Za-z][A-Za-z0-9-]*(?=[\s/>]|$)/.test(line);
+    // <! also covers declarations/CDATA; <? covers processing instructions.
+    const hiddenMarkup = /<[!?]|-->|<\/?[A-Za-z][A-Za-z0-9-]*(?=[\s/>]|$)/.test(line);
     const fence = /^\s*(?:`{3,}|~{3,})/.test(line);
     const indentedStructure = /^(?: {4}| {0,3}\t)[ \t]*(?:#{1,6}\s|\||defines\s+\*\*)/.test(line);
     if (hiddenMarkup || fence || indentedStructure) {

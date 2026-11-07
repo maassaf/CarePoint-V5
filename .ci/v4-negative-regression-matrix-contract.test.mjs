@@ -180,3 +180,22 @@ test("rejects unclosed multiline hidden HTML matrix", () => reject((f) => {
 test("rejects mixed-space-tab code-indented matrix", () => reject((f) => {
   f.matrix = f.matrix.split("\n").map((line) => " \t" + line).join("\n");
 }, /matrix.*line \d+.*nonrendered/));
+
+for (const [kind, open, close] of [
+  ["processing instruction", "<?hidden", "?>"],
+  ["CDATA", "<![CDATA[", "]]>"],
+  ["HTML declaration", "<!HIDDEN", ">"],
+]) {
+  test("rejects matrix hidden in " + kind, () => reject((f) => {
+    f.matrix = open + "\n" + f.matrix + "\n" + close;
+  }, /matrix.*line \d+.*nonrendered/));
+  test("rejects ledger anchor hidden in " + kind, () => reject((f) => {
+    f.ledger = open + "\n" + f.ledger + "\n" + close;
+  }, /ledger.*line \d+.*nonrendered/));
+}
+test("accepts ordinary prose and inline email autolink", () => {
+  const f = baseline();
+  f.matrix += "\nContact <netctc@gmail.com>; ordinary PASS prose is not execution.\n";
+  f.ledger += "\nContact <netctc@gmail.com>; all cases remain unexecuted.\n";
+  assert.equal(validateMatrix(f).caseCount, 38);
+});
