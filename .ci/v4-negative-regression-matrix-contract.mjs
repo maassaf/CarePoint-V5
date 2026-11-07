@@ -77,6 +77,7 @@ export function validateMatrix({ inventory, matrix, ledger }) {
   const lines = matrix.split(/\r?\n/);
   function cells(line, number, kind) {
     if (!line.startsWith("|") || !line.endsWith("|")) fail("line " + number + " unsupported row delimiter");
+    if (line.includes("\\|")) fail("line " + number + " escaped pipe is unsupported in structural rows");
     const values = line.slice(1, -1).split("|").map((cell) => cell.trim());
     if (values.length !== 4) fail("line " + number + " " + kind + " requires four columns");
     return values;
@@ -98,7 +99,11 @@ export function validateMatrix({ inventory, matrix, ledger }) {
       }
       continue;
     }
-    const caseLike = /^(?:\|\s*)?[A-Z]+-NEG-[^\s|]+\s*\|/.test(line);
+    // Inspect only the first pipe-delimited cell, not ordinary prose mentions.
+    // Wrappers must not hide an extra case row outside its authorized section.
+    const firstCell = line.replace(/^\|\s*/, "").split("|", 1)[0];
+    const unwrapped = firstCell.replace(/[`*_~\[\]\\!]/g, "").trim();
+    const caseLike = line.includes("|") && /^[A-Z]+-NEG-[^\s|]+/.test(unwrapped);
     if (caseLike && !family) fail("line " + number + " case row outside recognized section");
     if (!family) continue;
     if (phase === "header") {

@@ -224,3 +224,23 @@ test("node-build runs the spec-only gate immediately after branch policy and bef
   assert.match(result.stdout, /humanUatExecuted=false/);
   assert.match(result.stdout, /productionAcceptance=false/);
 });
+
+test("rejects escaped pipe hiding the fourth rendered case cell", () => reject((f) => {
+  f.matrix = f.matrix.replace(row(f.matrix, "TR-NEG-01"), String.raw`| TR-NEG-01 | fixture\| assertion | BLOCKED_POLICY |`);
+}, /line \d+.*escaped pipe/));
+for (const styledId of [
+  "`TR-NEG-01`", "**TR-NEG-01**", "_TR-NEG-01_", "~~TR-NEG-01~~",
+  "[TR-NEG-01](#transport)", "**`TR-NEG-01`**",
+]) {
+  test("rejects wrapped case ID outside sections: " + styledId, () => reject((f) => {
+    f.matrix += "\n## Other cases\n\n| Case | Synthetic fixture/action | Required assertion | State |\n| --- | --- | --- | --- |\n| " + styledId + " | fixture | assertion | PASS |\n";
+  }, /line \d+.*outside recognized section/));
+}
+test("rejects wrapped case row in wrong recognized section", () => reject((f) => {
+  f.matrix = f.matrix.replace(row(f.matrix, "PAT-NEG-01"), "| `TR-NEG-01` | fixture | assertion | PASS |");
+}, /line \d+.*TR-NEG-01.*malformed case ID/));
+test("permits Markdown-wrapped case IDs in ordinary prose", () => {
+  const f = baseline();
+  f.matrix += "\n## Other notes\n\n`TR-NEG-01` and **PAT-NEG-01** remain unexecuted; PASS is prose only.\n";
+  assert.equal(validateMatrix(f).caseCount, 38);
+});
