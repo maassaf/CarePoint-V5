@@ -34,6 +34,11 @@ network calls; live exposure and severity require isolated negative tests to
 confirm. Provisional safety findings remain release-promotion blockers pending
 security triage and must be escalated without waiting for an exploit.
 
+Two follow-up **read-only source traces** on this candidate at `ad76a1d`
+confirmed the SEC-01 request/permission/serialization path and SEC-02 session
+rotation/context-key path, plus a distinct questionnaire patient-binding gap.
+They did not call live endpoints or establish production exposure.
+
 ## Evidence vocabulary
 
 | State | Meaning |
@@ -66,12 +71,13 @@ security triage and must be escalated without waiting for an exploit.
 
 | ID | Priority | Observation and trace | Required negative/behavioral acceptance |
 | --- | --- | --- | --- |
-| SEC-01 | P0 provisional | Unassigned same-mode medical transport requests appear to return name, phone, exact origin/destination and callback before provider assignment (`transport.module.ts`, `providerAvailable` / `presentOperational`). | Prove authorization/redaction for unassigned responder A vs assigned B; never expose location/contact before policy permits. |
-| SEC-02 | P1 | A token refresh rotates the auth session without transferring/revalidating dependent patient context; client retries an original request while UI may still show the dependent (`persistent-auth.service.ts`, `dependents.service.ts`, `carepoint_api.dart`). | Pending contextual POST must not replay as SELF; atomically preserve valid authority and fail closed on mismatch. |
+| SEC-01 | P0 provisional | Source-confirmed: authenticated, credential-eligible same-mode transport providers receive unassigned future requests containing patient name, phone, exact origin/destination and callback (`transport.module.ts:173–180,289–321`). The mobile available card shows name/exact location; phone is received but not shown. No discovery-specific redaction or consent check is used. **Not** an anonymous access claim. | Specify permitted preassignment discovery fields; assert raw JSON redacts patient identifiers, names, contact and exact location until a policy-authorized assignment. Verify A/B acceptance race and loser isolation. |
+| SEC-02 | P1 | Source-confirmed: refresh replaces the session ID without migrating the session-keyed dependent selection; missing selection defaults to SELF (`persistent-auth.service.ts:673–722`, `dependents.service.ts:69–96`). Flutter auto-retries the same request on 401 and may retain the dependent banner (`carepoint_api.dart:1046–1109`). Wrong-patient writes remain untested, not asserted as exploited. | A contextual read/write refreshed under dependent D must remain D after authority revalidation **or fail closed** with no silent SELF replay; cover revoked dependent authority. |
 | SEC-03 | P1 | Provider domain RBAC checks professional/relationship but reviewed orders, prescriptions, RPM models and guard lack facility provenance (`orders.service.ts`, `rpm-alert.service.ts`, Prisma schemas). | Same provider/patient across facilities A/B: listing, creation, actions and analytics must enforce the selected authorized facility. |
 | SEC-04 | P1 | Transport GPS start/stop awaits can outlive disposal/sign-out; the first pre-start captured timestamp may be accepted but hidden. Reused session identity complicates stale heartbeat separation (`transport_workspace.dart`, `transport-telemetry.module.ts`). | Single-flight owner generation, no timer resurrection, no cross-generation telemetry, first eligible heartbeat visible. |
 | SEC-05 | P1 | Clinical browser logout clears cookies even when server-side revocation fails (`apps/admin/lib/clinical-auth.ts`, clinical logout route). | With expired access but live refresh, logout must invalidate the server session or surface a truthful failure. |
-| SEC-06 | P1 provisional | Health and questionnaire widgets may retain data loaded before switching SELF/dependent; widgets are not keyed/reloaded on context change (`main.dart`, `questionnaire_requests.dart`). | Synthetic patient A/B switching never displays stale previous-person health/questionnaire data. |
+| SEC-06 | P1 provisional | Health/questionnaire widgets in persistent `IndexedStack` are not keyed/reloaded after SELF/dependent switch and only load during `initState`; late responses can retain prior context (`main.dart:471–524`, `patient_health_overview.dart:38–64`, `questionnaire_requests.dart:185–218`). | Synthetic SELF/D switching immediately invalidates old cards/actions and rejects late old-context responses; test both directions. |
+| SEC-07 | P1 scope decision | Questionnaire backend `requirePatient()` selects by account ID, not effective patient context (`questionnaire.service.ts:715–722`); actions can therefore be SELF-bound under a DEPENDENT shell banner. This is **not** a demonstrated cross-account bypass. | Explicitly decide whether dependent questionnaires are supported. If not, show disabled/restricted context and block mutation; if yes, bind patient identity and enforce authority on status, due, no-changes and submit. |
 | FIN-01 | P1 | Existing PENDING refund idempotency key returns immediately; PSP success/timeout can leave an unreconciled reserved refund. PSP authoritative retrieval is not implemented (`billing.service.ts`, `payment-gateway.service.ts`). | Crash-window recovery with authoritative PSP result, no double refund, once-only ledger/invoice settlement. |
 | TRN-01 | P1 | Dispatch recommendation/readiness may not be rechecked at final assignment; unit equipment, crew and overlapping booking capability checks differ by path. | Stale/under-equipped provider recommendations and manual assignment must be rejected at authoritative assignment. |
 | ADM-01 | P1 | Inactive provider category can be reported operational in Admin while the central credential guard denies it (`admin-provider-administration.module.ts`). | Admin operational badge must agree with actual guard for inactive category and expired license. |
@@ -96,7 +102,7 @@ Other documented gaps: metric/unit audit history is uneven; Patient questionnair
 1. Keep current isolated candidate and all existing release environments unchanged.
 2. Confirm exact authorized Forgejo target `desarrollo`, access identity and required check contexts before any push/PR.
 3. Provision or designate a separately authorized disposable runner; run supported Node/Flutter tests on the exact candidate.
-4. Create distinct TDD fix branches for SEC-01/02/03/04/05/06, FIN-01, TRN-01, ADM-01/02; review severity and live impact before promotion.
+4. Create distinct TDD fix branches for SEC-01/02/03/04/05/06/07, FIN-01, TRN-01, ADM-01/02; review severity and live impact before promotion.
 5. Validate catalog reset and counts only in an explicitly verified empty/disposable PostgreSQL environment.
 6. Reconcile R7 and MED-T04 evidence case by case. No clinical/release PASS without actual run artifacts and sign-off.
 
