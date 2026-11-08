@@ -26,6 +26,7 @@ class PatientHomeDashboard extends StatefulWidget {
 
 class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
   bool loading = true;
+  bool _appointmentSnapshotReady = false;
   bool chartLoading = false;
   String? error;
   List<Map<String, dynamic>> appointments = const [];
@@ -47,6 +48,7 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
     if (mounted) {
       setState(() {
         loading = true;
+        _appointmentSnapshotReady = false;
         error = null;
       });
     }
@@ -70,6 +72,7 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
         reminders = nextReminders;
         catalog = nextCatalog;
         selectedMetric = nextMetric;
+        _appointmentSnapshotReady = true;
       });
       if (nextMetric != null && nextMetric.isNotEmpty) {
         await _loadMeasurements(nextMetric);
@@ -198,7 +201,9 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
           children: [
             _sectionHeader(Icons.event_available_outlined, t('visitReminder')),
             const SizedBox(height: 10),
-            if (visit == null)
+            if (!_appointmentSnapshotReady)
+              Text(t(loading ? 'visitLoading' : 'visitUnavailable'))
+            else if (visit == null)
               Text(t('noUpcomingVisit'))
             else ...[
               Text(
@@ -706,6 +711,8 @@ String patientHomeText(CarePointLocale locale, String key) {
       'subtitle': 'Your most important care information at a glance.',
       'visitReminder': 'Visit reminder',
       'appointment': 'Appointment',
+      'visitLoading': 'Loading upcoming appointment…',
+      'visitUnavailable': 'Upcoming appointment information is unavailable.',
       'noUpcomingVisit': 'No upcoming appointment.',
       'openVisits': 'Open my visits',
       'medicationReminder': 'Medication reminder',
@@ -735,6 +742,8 @@ String patientHomeText(CarePointLocale locale, String key) {
       'subtitle': 'La información asistencial más importante de un vistazo.',
       'visitReminder': 'Recordatorio de visita',
       'appointment': 'Cita',
+      'visitLoading': 'Cargando la próxima cita…',
+      'visitUnavailable': 'La información de la próxima cita no está disponible.',
       'noUpcomingVisit': 'No hay una próxima cita.',
       'openVisits': 'Abrir mis visitas',
       'medicationReminder': 'Recordatorio de medicación',
@@ -764,6 +773,8 @@ String patientHomeText(CarePointLocale locale, String key) {
       'subtitle': 'Vos informations de soins essentielles en un coup d’œil.',
       'visitReminder': 'Rappel de visite',
       'appointment': 'Rendez-vous',
+      'visitLoading': 'Chargement du prochain rendez-vous…',
+      'visitUnavailable': 'Les informations sur le prochain rendez-vous sont indisponibles.',
       'noUpcomingVisit': 'Aucun prochain rendez-vous.',
       'openVisits': 'Ouvrir mes visites',
       'medicationReminder': 'Rappel de médicament',
@@ -793,6 +804,8 @@ String patientHomeText(CarePointLocale locale, String key) {
       'subtitle': 'أهم معلومات الرعاية في مكان واحد.',
       'visitReminder': 'تذكير بالزيارة',
       'appointment': 'موعد',
+      'visitLoading': 'جارٍ تحميل الموعد القادم…',
+      'visitUnavailable': 'معلومات الموعد القادم غير متاحة.',
       'noUpcomingVisit': 'لا يوجد موعد قادم.',
       'openVisits': 'فتح زياراتي',
       'medicationReminder': 'تذكير الدواء',
