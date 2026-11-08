@@ -24,10 +24,10 @@ const FAMILIES = ["ALLIED_HEALTH", "DIAGNOSTIC", "NURSING", "PHARMACY", "LABORAT
 const EMPTY_LABELS: Labels = { en: "", ar: "", fr: "", es: "" };
 
 const text = {
-  en: { title:"Master Data Maintenance", eyebrow:"ADMIN · GOVERNED MASTER DATA", intro:"Govern current catalogs with audited create, edit, activate and deactivate operations.", specialties:"Medical specialties", providers:"Provider types", add:"Add", edit:"Edit", save:"Save", cancel:"Cancel", deactivate:"Deactivate", reactivate:"Reactivate", code:"Code", slug:"Slug", family:"Family", required:"Required credentials", labels:"Labels", labelRequired:"A label is required.", parent:"Parent specialty", active:"Active", usage:"Usage", loading:"Loading master data…", noRows:"No records.", confirmDeactivate:"Deactivate this catalog item? Existing historical references will remain.", saved:"Saved.", taxonomy:"Capability & form taxonomy", related:"Other governed catalogs", medication:"Medication catalog", education:"Patient education", questionnaires:"Questionnaire builder", devices:"Medical devices", profileSchema:"Clinical profile schema", metrics:"Clinical metrics & units", alerts:"Clinical alert policies" },
-  es: { title:"Mantenimiento de Datos Maestros", eyebrow:"ADMIN · DATOS MAESTROS GOBERNADOS", intro:"Gobernar los catálogos actuales con alta, edición, activación y desactivación auditadas.", specialties:"Especialidades médicas", providers:"Tipos de proveedor", add:"Añadir", edit:"Editar", save:"Guardar", cancel:"Cancelar", deactivate:"Desactivar", reactivate:"Reactivar", code:"Código", slug:"Slug", family:"Familia", required:"Credenciales obligatorias", labels:"Etiquetas", labelRequired:"Se requiere una etiqueta.", parent:"Especialidad padre", active:"Activo", usage:"Uso", loading:"Cargando datos maestros…", noRows:"Sin registros.", confirmDeactivate:"¿Desactivar este elemento? Las referencias históricas existentes se conservarán.", saved:"Guardado.", taxonomy:"Taxonomía de capacidades y formularios", related:"Otros catálogos gobernados", medication:"Catálogo de medicamentos", education:"Educación del paciente", questionnaires:"Constructor de cuestionarios", devices:"Dispositivos médicos", profileSchema:"Esquema del perfil clínico", metrics:"Métricas y unidades clínicas", alerts:"Políticas de alertas clínicas" },
-  fr: { title:"Maintenance des données de référence", eyebrow:"ADMIN · DONNÉES DE RÉFÉRENCE GOUVERNÉES", intro:"Gérer les catalogues avec création, modification, activation et désactivation auditées.", specialties:"Spécialités médicales", providers:"Types de prestataire", add:"Ajouter", edit:"Modifier", save:"Enregistrer", cancel:"Annuler", deactivate:"Désactiver", reactivate:"Réactiver", code:"Code", slug:"Slug", family:"Famille", required:"Justificatifs requis", labels:"Libellés", labelRequired:"Un libellé est requis.", parent:"Spécialité parente", active:"Actif", usage:"Utilisation", loading:"Chargement…", noRows:"Aucun enregistrement.", confirmDeactivate:"Désactiver cet élément ? Les références historiques seront conservées.", saved:"Enregistré.", taxonomy:"Taxonomie capacités et formulaires", related:"Autres catalogues gouvernés", medication:"Catalogue des médicaments", education:"Éducation du patient", questionnaires:"Créateur de questionnaires", devices:"Dispositifs médicaux", profileSchema:"Schéma du profil clinique", metrics:"Métriques et unités cliniques", alerts:"Politiques d’alertes cliniques" },
-  ar: { title:"صيانة البيانات الرئيسية", eyebrow:"الإدارة · بيانات رئيسية محكومة", intro:"إدارة الكتالوجات الحالية بعمليات إنشاء وتعديل وتفعيل وتعطيل مدققة.", specialties:"التخصصات الطبية", providers:"أنواع مقدمي الخدمة", add:"إضافة", edit:"تعديل", save:"حفظ", cancel:"إلغاء", deactivate:"تعطيل", reactivate:"إعادة التفعيل", code:"الرمز", slug:"المعرّف", family:"الفئة", required:"الاعتمادات المطلوبة", labels:"التسميات", labelRequired:"التسمية مطلوبة.", parent:"التخصص الأب", active:"نشط", usage:"الاستخدام", loading:"جارٍ التحميل…", noRows:"لا توجد سجلات.", confirmDeactivate:"تعطيل هذا العنصر؟ ستبقى المراجع التاريخية محفوظة.", saved:"تم الحفظ.", taxonomy:"تصنيف القدرات والنماذج", related:"كتالوجات محكومة أخرى", medication:"كتالوج الأدوية", education:"تثقيف المريض", questionnaires:"منشئ الاستبيانات", devices:"الأجهزة الطبية", profileSchema:"مخطط الملف السريري", metrics:"المقاييس والوحدات السريرية", alerts:"سياسات التنبيهات السريرية" },
+  en: { title:"Master Data Maintenance", eyebrow:"ADMIN · GOVERNED MASTER DATA", intro:"Govern current catalogs with audited create, edit, activate and deactivate operations.", specialties:"Medical specialties", providers:"Provider types", add:"Add", edit:"Edit", save:"Save", cancel:"Cancel", deactivate:"Deactivate", reactivate:"Reactivate", code:"Code", slug:"Slug", family:"Family", required:"Required credentials", labels:"Labels", labelRequired:"A label is required.", parent:"Parent specialty", active:"Active", usage:"Usage", loading:"Loading master data…", noRows:"No records.", confirmDeactivate:"Deactivate this catalog item? Existing historical references will remain.", saved:"Saved.", saving:"Saving…", taxonomy:"Capability & form taxonomy", related:"Other governed catalogs", medication:"Medication catalog", education:"Patient education", questionnaires:"Questionnaire builder", devices:"Medical devices", profileSchema:"Clinical profile schema", metrics:"Clinical metrics & units", alerts:"Clinical alert policies" },
+  es: { title:"Mantenimiento de Datos Maestros", eyebrow:"ADMIN · DATOS MAESTROS GOBERNADOS", intro:"Gobernar los catálogos actuales con alta, edición, activación y desactivación auditadas.", specialties:"Especialidades médicas", providers:"Tipos de proveedor", add:"Añadir", edit:"Editar", save:"Guardar", cancel:"Cancelar", deactivate:"Desactivar", reactivate:"Reactivar", code:"Código", slug:"Slug", family:"Familia", required:"Credenciales obligatorias", labels:"Etiquetas", labelRequired:"Se requiere una etiqueta.", parent:"Especialidad padre", active:"Activo", usage:"Uso", loading:"Cargando datos maestros…", noRows:"Sin registros.", confirmDeactivate:"¿Desactivar este elemento? Las referencias históricas existentes se conservarán.", saved:"Guardado.", saving:"Guardando…", taxonomy:"Taxonomía de capacidades y formularios", related:"Otros catálogos gobernados", medication:"Catálogo de medicamentos", education:"Educación del paciente", questionnaires:"Constructor de cuestionarios", devices:"Dispositivos médicos", profileSchema:"Esquema del perfil clínico", metrics:"Métricas y unidades clínicas", alerts:"Políticas de alertas clínicas" },
+  fr: { title:"Maintenance des données de référence", eyebrow:"ADMIN · DONNÉES DE RÉFÉRENCE GOUVERNÉES", intro:"Gérer les catalogues avec création, modification, activation et désactivation auditées.", specialties:"Spécialités médicales", providers:"Types de prestataire", add:"Ajouter", edit:"Modifier", save:"Enregistrer", cancel:"Annuler", deactivate:"Désactiver", reactivate:"Réactiver", code:"Code", slug:"Slug", family:"Famille", required:"Justificatifs requis", labels:"Libellés", labelRequired:"Un libellé est requis.", parent:"Spécialité parente", active:"Actif", usage:"Utilisation", loading:"Chargement…", noRows:"Aucun enregistrement.", confirmDeactivate:"Désactiver cet élément ? Les références historiques seront conservées.", saved:"Enregistré.", saving:"Enregistrement…", taxonomy:"Taxonomie capacités et formulaires", related:"Autres catalogues gouvernés", medication:"Catalogue des médicaments", education:"Éducation du patient", questionnaires:"Créateur de questionnaires", devices:"Dispositifs médicaux", profileSchema:"Schéma du profil clinique", metrics:"Métriques et unités cliniques", alerts:"Politiques d’alertes cliniques" },
+  ar: { title:"صيانة البيانات الرئيسية", eyebrow:"الإدارة · بيانات رئيسية محكومة", intro:"إدارة الكتالوجات الحالية بعمليات إنشاء وتعديل وتفعيل وتعطيل مدققة.", specialties:"التخصصات الطبية", providers:"أنواع مقدمي الخدمة", add:"إضافة", edit:"تعديل", save:"حفظ", cancel:"إلغاء", deactivate:"تعطيل", reactivate:"إعادة التفعيل", code:"الرمز", slug:"المعرّف", family:"الفئة", required:"الاعتمادات المطلوبة", labels:"التسميات", labelRequired:"التسمية مطلوبة.", parent:"التخصص الأب", active:"نشط", usage:"الاستخدام", loading:"جارٍ التحميل…", noRows:"لا توجد سجلات.", confirmDeactivate:"تعطيل هذا العنصر؟ ستبقى المراجع التاريخية محفوظة.", saved:"تم الحفظ.", saving:"جارٍ الحفظ…", taxonomy:"تصنيف القدرات والنماذج", related:"كتالوجات محكومة أخرى", medication:"كتالوج الأدوية", education:"تثقيف المريض", questionnaires:"منشئ الاستبيانات", devices:"الأجهزة الطبية", profileSchema:"مخطط الملف السريري", metrics:"المقاييس والوحدات السريرية", alerts:"سياسات التنبيهات السريرية" },
 } satisfies Record<Locale, Record<string, string>>;
 
 export default function MasterDataPage() {
@@ -40,6 +40,10 @@ export default function MasterDataPage() {
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
   const loadGeneration = useRef(0);
+  const mutationLock = useRef(false);
+  const [mutationPending, setMutationPending] = useState(false);
+  const mounted = useRef(false);
+  const lifecycle = useRef(0);
   const [specialtyEdit, setSpecialtyEdit] = useState<Partial<Specialty> & { labels: Labels }>({ labels: { ...EMPTY_LABELS }, active: true });
   const [categoryEdit, setCategoryEdit] = useState<Partial<ProviderCategory> & { labels: Labels; required: string }>({ labels: { ...EMPTY_LABELS }, active: true, family: FAMILIES[0], required: "" });
 
@@ -47,6 +51,16 @@ export default function MasterDataPage() {
   const [categorySaveAttempted, setCategorySaveAttempted] = useState(false);
   const specialtyMissingLabels = specialtySaveAttempted ? missingMasterDataLabelLocales(specialtyEdit.labels) : [];
   const categoryMissingLabels = categorySaveAttempted ? missingMasterDataLabelLocales(categoryEdit.labels) : [];
+
+  // A generation distinguishes cleanup/setup replay from the original mount.
+  useEffect(() => {
+    mounted.current = true;
+    lifecycle.current += 1;
+    return () => {
+      mounted.current = false;
+      lifecycle.current += 1;
+    };
+  }, []);
 
   async function request(path: string, init?: RequestInit) {
     const response = await fetch(path, { cache:"no-store", ...init, headers:{ "content-type":"application/json", ...(init?.headers ?? {}) } });
@@ -86,6 +100,7 @@ export default function MasterDataPage() {
   const visibleFamilies = useMemo(() => transportModuleEnabled ? [...FAMILIES] : FAMILIES.filter((item) => !isTransportProviderFamily(item)), [transportModuleEnabled]);
 
   async function saveSpecialty() {
+    if (mutationLock.current || !mounted.current) return;
     setSpecialtySaveAttempted(true);
     const missingLocales = missingMasterDataLabelLocales(specialtyEdit.labels);
     if (missingLocales.length > 0) {
@@ -93,6 +108,9 @@ export default function MasterDataPage() {
       return;
     }
     const editing = Boolean(specialtyEdit.id);
+    mutationLock.current = true;
+    setMutationPending(true);
+    const owner = lifecycle.current;
     try {
       await request("/api/admin/master-data/specialties" + (editing ? "/" + encodeURIComponent(specialtyEdit.id!) : ""), {
         method: editing ? "PATCH" : "POST",
@@ -103,13 +121,20 @@ export default function MasterDataPage() {
           active: specialtyEdit.active ?? true,
         }),
       });
+      if (!mounted.current || owner !== lifecycle.current) return;
       setSpecialtySaveAttempted(false);
       setSpecialtyEdit({ labels:{...EMPTY_LABELS}, active:true });
       await load(t.saved);
-    } catch (error) { setMessage(String(error)); }
+    } catch (error) {
+      if (mounted.current && owner === lifecycle.current) setMessage(String(error));
+    } finally {
+      mutationLock.current = false;
+      if (mounted.current) setMutationPending(false);
+    }
   }
 
   async function saveCategory() {
+    if (mutationLock.current || !mounted.current) return;
     setCategorySaveAttempted(true);
     const missingLocales = missingMasterDataLabelLocales(categoryEdit.labels);
     if (missingLocales.length > 0) {
@@ -117,6 +142,9 @@ export default function MasterDataPage() {
       return;
     }
     const editing = Boolean(categoryEdit.id);
+    mutationLock.current = true;
+    setMutationPending(true);
+    const owner = lifecycle.current;
     try {
       await request("/api/admin/master-data/provider-categories" + (editing ? "/" + encodeURIComponent(categoryEdit.id!) : ""), {
         method: editing ? "PATCH" : "POST",
@@ -128,22 +156,38 @@ export default function MasterDataPage() {
           requiredCredentialTypes: categoryEdit.required.split(",").map((item) => item.trim().toLowerCase()).filter(Boolean),
         }),
       });
+      if (!mounted.current || owner !== lifecycle.current) return;
       setCategorySaveAttempted(false);
       setCategoryEdit({ labels:{...EMPTY_LABELS}, active:true, family:FAMILIES[0], required:"" });
       await load(t.saved);
-    } catch (error) { setMessage(String(error)); }
+    } catch (error) {
+      if (mounted.current && owner === lifecycle.current) setMessage(String(error));
+    } finally {
+      mutationLock.current = false;
+      if (mounted.current) setMutationPending(false);
+    }
   }
 
   async function toggleActive(kind: "specialties"|"provider-categories", id: string, active: boolean) {
+    if (mutationLock.current || !mounted.current) return;
     if (active && !window.confirm(t.confirmDeactivate)) return;
+    mutationLock.current = true;
+    setMutationPending(true);
+    const owner = lifecycle.current;
     try {
       if (active) {
         await request("/api/admin/master-data/" + kind + "/" + encodeURIComponent(id), { method:"DELETE" });
       } else {
         await request("/api/admin/master-data/" + kind + "/" + encodeURIComponent(id), { method:"PATCH", body:JSON.stringify({ active:true }) });
       }
+      if (!mounted.current || owner !== lifecycle.current) return;
       await load();
-    } catch (error) { setMessage(String(error)); }
+    } catch (error) {
+      if (mounted.current && owner === lifecycle.current) setMessage(String(error));
+    } finally {
+      mutationLock.current = false;
+      if (mounted.current) setMutationPending(false);
+    }
   }
 
   const card = { background:"#fff", border:"1px solid #dbe4ee", borderRadius:16, padding:18 } as const;
@@ -172,7 +216,7 @@ export default function MasterDataPage() {
       <button className={tab==="specialties"?"primary-button":"secondary-button"} onClick={()=>setTab("specialties")}>{t.specialties}</button>
       <button className={tab==="providers"?"primary-button":"secondary-button"} onClick={()=>setTab("providers")}>{t.providers}</button>
     </div>
-    {busy ? <p>{t.loading}</p> : tab === "specialties" ? <>
+    {mutationPending ? <p role="status">{t.saving}</p> : busy ? <p>{t.loading}</p> : tab === "specialties" ? <>
       <section style={{...card,marginBottom:18}}>
         <h2>{specialtyEdit.id ? t.edit : t.add} · {t.specialties}</h2>
         <div style={{...grid,gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))"}}>

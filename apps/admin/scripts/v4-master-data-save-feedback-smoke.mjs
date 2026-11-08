@@ -15,7 +15,7 @@ const category = section("  async function saveCategory(", "  async function tog
 for (const [name, handler] of [["saveSpecialty", specialty], ["saveCategory", category]]) {
   assert.doesNotMatch(handler, /setMessage\(t\.saved\)/,
     `${name}: pre-setting Saved is cleared by load and must not mask refresh failures`);
-  assert.match(handler, /await load\(t\.saved\);\s*\} catch \(error\) \{ setMessage\(String\(error\)\); \}/,
+  assert.match(handler, /await load\(t\.saved\);\s*\} catch \(error\) \{\s*if \(mounted.current && owner === lifecycle.current\) setMessage\(String\(error\)\);\s*\} finally \{/,
     `${name}: refresh owns success feedback and mutation errors remain visible`);
   const requestIndex = handler.indexOf("await request(");
   const refreshIndex = handler.indexOf("await load(t.saved)");
