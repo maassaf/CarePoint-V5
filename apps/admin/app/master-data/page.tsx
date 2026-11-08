@@ -54,7 +54,7 @@ export default function MasterDataPage() {
     return body;
   }
 
-  async function load() {
+  async function load(successMessage = "") {
     setBusy(true); setMessage("");
     try {
       const [s, c] = await Promise.all([
@@ -63,6 +63,7 @@ export default function MasterDataPage() {
       ]);
       setSpecialties(Array.isArray(s) ? s : []);
       setCategories(Array.isArray(c) ? c : []);
+      if (successMessage) setMessage(successMessage);
     } catch (error) { setMessage(String(error)); }
     finally { setBusy(false); }
   }
@@ -92,7 +93,7 @@ export default function MasterDataPage() {
       });
       setSpecialtySaveAttempted(false);
       setSpecialtyEdit({ labels:{...EMPTY_LABELS}, active:true });
-      setMessage(t.saved); await load();
+      await load(t.saved);
     } catch (error) { setMessage(String(error)); }
   }
 
@@ -117,7 +118,7 @@ export default function MasterDataPage() {
       });
       setCategorySaveAttempted(false);
       setCategoryEdit({ labels:{...EMPTY_LABELS}, active:true, family:FAMILIES[0], required:"" });
-      setMessage(t.saved); await load();
+      await load(t.saved);
     } catch (error) { setMessage(String(error)); }
   }
 
