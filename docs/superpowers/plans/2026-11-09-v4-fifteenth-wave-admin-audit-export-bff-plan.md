@@ -24,7 +24,7 @@
 - Validation rejection with refresh rejection stays local 401 and never forwards an expired token.
 - Upstream 401 after valid access is not mislabelled local; bounded error message and cookie clear are preserved.
 - Rotated tokens are forwarded and written only in the correct success/failure branches.
-- Successful bytes and sanitized download headers preserve their exact values; oversized bytes fail safe as 502.
+- Successful bytes, forwarded/default download headers, and fixed security/cache headers preserve their documented values; simulated bounded-reader rejection fails safe as 502.
 
 ---
 
@@ -38,7 +38,7 @@
 - Produces a deterministic `node:test` suite with the eight synthetic scenarios specified in the design. Never executes a reimplementation of the proxy decision logic.
 
 - [ ] **Step 1: Harness safety first.** Read only `apps/admin/lib/admin-api.ts` and allowed B6 route source, enforce unique ordered function boundaries and a narrowly checked TypeScript syntax transformation. Initialize an isolated VM with mock functions and spies; assert that only the expected code is executed and no real fetch or cookie persistence is available.
-- [ ] **Step 2: Add eight mocked behavioral cases** for signed-token route, local missing-auth 401, failed-refresh 401, upstream 401, successful CSV binary/headers, successful refresh token rotation, malformed upstream error JSON following rotation, and bounded-byte reader 502. Assert exact backend call counts and cookie action order. Include invalid ID/token bounds and one omitted-optional-field case in route test.
+- [ ] **Step 2: Add eight mocked behavioral cases** for signed-token route, local missing-auth 401, failed-refresh 401, upstream 401, successful CSV binary/headers, successful refresh token rotation, malformed upstream error JSON following rotation, and bounded-byte reader 502. Assert exact export-fetch call counts (authentication validation/refresh are separate mocks) and cookie action order. Include invalid ID/token bounds and one omitted-optional-field case in route test.
 - [ ] **Step 3: Run focused test and syntax check:** `node --check apps/admin/scripts/v4-admin-audit-export-bff.test.mjs` then `node apps/admin/scripts/v4-admin-audit-export-bff.test.mjs`. Expected 8/8 PASS with no live calls; if actual source mismatch blocks safe extraction, stop rather than loosen the harness arbitrarily.
 - [ ] **Step 4: Run existing clean source contract:** `node apps/admin/scripts/v2-b6-operations-smoke.mjs`, plus `git diff --check --no-index /dev/null apps/admin/scripts/v4-admin-audit-export-bff.test.mjs` (exit 1 for a valid new diff; reject whitespace warnings). Document that only synthetic, not real Next, tests ran.
 - [ ] **Step 5: Independent spec and quality/security review.** Root stages and commits only the exact new test path after clean review. Keep three unrelated user-dirty files and deployment untouched.
