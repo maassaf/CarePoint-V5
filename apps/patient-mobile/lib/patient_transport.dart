@@ -808,46 +808,17 @@ class _TransportDialogState extends State<_TransportDialog> {
   }
 
   Future<void> _selectHealthcareCenter({required bool pickup}) async {
-    try {
-      final items = await widget.session.api.transportHealthcareCenters();
-      if (!mounted) return;
-      if (items.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(transportText(widget.locale, 'noHealthcareCenters'))),
-        );
-        return;
-      }
-      final location = await showDialog<TransportLocation>(
-        context: context,
-        builder: (_) => Directionality(
-          textDirection: widget.locale.textDirection,
-          child: SimpleDialog(
-            title: Text(transportText(widget.locale, 'healthcareCenters')),
-            children: items.map((item) {
-              final raw = _map(item['location']);
-              final candidate = TransportLocation.fromJson(
-                raw,
-                fallbackSource: TransportLocationSource.healthcareCenter,
-              );
-              return SimpleDialogOption(
-                onPressed: candidate.isValid ? () => Navigator.pop(context, candidate) : null,
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.local_hospital_outlined),
-                  title: Text(item['label']?.toString() ?? candidate.address ?? ''),
-                  subtitle: candidate.hasAddress ? Text(candidate.address!) : null,
-                ),
-              );
-            }).toList(growable: false),
-          ),
+    final location = await showDialog<TransportLocation>(
+      context: context,
+      builder: (_) => Directionality(
+        textDirection: widget.locale.textDirection,
+        child: _TransportHealthcareSearchDialog(
+          session: widget.session,
+          locale: widget.locale,
         ),
-      );
-      if (location != null && mounted) _applyFormLocation(location, pickup: pickup);
-    } catch (value) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value.toString())));
-      }
-    }
+      ),
+    );
+    if (location != null && mounted) _applyFormLocation(location, pickup: pickup);
   }
 
   Future<void> _saveCurrentLocation({required bool pickup}) async {
@@ -1081,6 +1052,112 @@ class _SavedTransportLocationDialogState
           ),
         ],
       );
+}
+
+String _healthcareSearchLabel(CarePointLocale locale) => switch (locale) {
+  CarePointLocale.en => 'Search by center, provider or address',
+  CarePointLocale.es => 'Buscar por centro, proveedor o dirección',
+  CarePointLocale.fr => 'Rechercher par centre, prestataire ou adresse',
+  CarePointLocale.ar => 'البحث باسم المركز أو مقدم الخدمة أو العنوان',
+};
+
+class _TransportHealthcareSearchDialog extends StatefulWidget {
+  const _TransportHealthcareSearchDialog({required this.session, required this.locale});
+  final CarePointSession session;
+  final CarePointLocale locale;
+
+  @override
+  State<_TransportHealthcareSearchDialog> createState() => _TransportHealthcareSearchDialogState();
+}
+
+class _TransportHealthcareSearchDialogState extends State<_TransportHealthcareSearchDialog> {
+  final query = TextEditingController();
+  bool busy = false;
+  String? error;
+  List<Map<String, dynamic>> items = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _search();
+  }
+
+  @override
+  void dispose() {
+    query.dispose();
+    super.dispose();
+  }
+
+  Future<void> _search() async {
+    // Serialize initial, keyboard, button and retry searches; no stale response can win.
+    if (busy) return;
+    setState(() { busy = true; error = null; items = const []; });
+    try {
+      final next = await widget.session.api.transportHealthcareCenters(query: query.text.trim());
+      if (!mounted) return;
+      setState(() => items = next);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => error = cpText(widget.locale, 'common.error'));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(transportText(widget.locale, 'healthcareCenters')),
+    content: SizedBox(
+      width: 520,
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          TextField(
+            key: const ValueKey('transport-healthcare-query'),
+            controller: query,
+            enabled: !busy,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(labelText: _healthcareSearchLabel(widget.locale)),
+            onSubmitted: (_) => _search(),
+          ),
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            key: const ValueKey('transport-healthcare-search'),
+            onPressed: busy ? null : _search,
+            icon: const Icon(Icons.search_outlined),
+            label: Text(transportText(widget.locale, 'searchLocation')),
+          ),
+          const SizedBox(height: 8),
+          if (busy)
+            Semantics(liveRegion: true, child: Text(cpText(widget.locale, 'common.loading')))
+          else if (error != null) ...[
+            Semantics(liveRegion: true, child: Text(error!)),
+            TextButton(onPressed: _search, child: Text(cpText(widget.locale, 'common.retry'))),
+          ] else if (items.isEmpty)
+            Semantics(liveRegion: true, child: Text(transportText(
+              widget.locale,
+              query.text.trim().isEmpty ? 'noHealthcareCenters' : 'noLocationMatches',
+            )))
+          else
+            ...items.map((item) {
+              final candidate = TransportLocation.fromJson(
+                _map(item['location']),
+                fallbackSource: TransportLocationSource.healthcareCenter,
+              );
+              return ListTile(
+                leading: const Icon(Icons.local_hospital_outlined),
+                title: Text(item['label']?.toString() ?? candidate.address ?? ''),
+                subtitle: candidate.hasAddress ? Text(candidate.address!) : null,
+                enabled: candidate.isValid,
+                onTap: candidate.isValid ? () => Navigator.pop(context, candidate) : null,
+              );
+            }),
+        ]),
+      ),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(cpText(widget.locale, 'common.cancel'))),
+    ],
+  );
 }
 
 class _TransportLocationSearchDialog extends StatefulWidget {
