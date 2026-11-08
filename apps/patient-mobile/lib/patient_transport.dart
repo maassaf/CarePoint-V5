@@ -722,14 +722,7 @@ class _TransportDialogState extends State<_TransportDialog> {
     );
     if (location == null || !mounted) return;
 
-    setState(() {
-      final addressController = pickup ? pickupAddress : destinationAddress;
-      final latitudeController = pickup ? pickupLatitude : destinationLatitude;
-      final longitudeController = pickup ? pickupLongitude : destinationLongitude;
-      if (location.hasAddress) addressController.text = location.address!.trim();
-      latitudeController.text = location.latitude?.toStringAsFixed(6) ?? '';
-      longitudeController.text = location.longitude?.toStringAsFixed(6) ?? '';
-    });
+    _applyFormLocation(location, pickup: pickup);
   }
 
   TransportLocation? _formLocation({required bool pickup}) {

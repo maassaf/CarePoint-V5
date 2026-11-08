@@ -63,6 +63,55 @@ assert.match(patientTransport, /widget\.config\.attribution/);
 assert.match(patientTransport, /TransportLocationSource\.mapPicker/);
 assert.match(patientTransport, /_resolveTransportLocation/);
 
+// Source-only stale-address regression: a map point must replace all form fields.
+// These checks do not execute Dart widgets or the map/geocoding services.
+function methodSource(startMarker, endMarker, name) {
+  const start = patientTransport.indexOf(startMarker);
+  const end = patientTransport.indexOf(endMarker, start + startMarker.length);
+  assert.ok(start >= 0, `${name}: method start boundary missing`);
+  assert.ok(end > start, `${name}: following method boundary missing or unordered`);
+  const source = patientTransport.slice(start, end).trimEnd();
+  assert.ok(source.endsWith("\n  }"), `${name}: method closing boundary missing`);
+  return source;
+}
+
+const pickOnMap = methodSource(
+  "  Future<void> _pickOnMap({required bool pickup}) async {",
+  "  TransportLocation? _formLocation({required bool pickup}) {",
+  "_pickOnMap",
+);
+assert.match(
+  pickOnMap,
+  /^    if \(location == null \|\| !mounted\) return;$/m,
+  "map selection must return on cancellation or an unmounted widget",
+);
+assert.match(
+  pickOnMap,
+  /^    if \(location == null \|\| !mounted\) return;\s+    _applyFormLocation\(location, pickup: pickup\);\s*\}$/m,
+  "stale-address regression: map selection must apply all fields directly after the guard",
+);
+assert.doesNotMatch(
+  pickOnMap,
+  /if\s*\(location\.hasAddress\)\s*addressController\.text\s*=/,
+  "map selection must not retain a previous address when the new point has none",
+);
+
+const applyFormLocation = methodSource(
+  "  void _applyFormLocation(TransportLocation location, {required bool pickup}) {",
+  "  Future<void> _selectSavedLocation({required bool pickup}) async {",
+  "_applyFormLocation",
+);
+assert.match(applyFormLocation, /final addressController = pickup \? pickupAddress : destinationAddress;/);
+assert.match(applyFormLocation, /final latitudeController = pickup \? pickupLatitude : destinationLatitude;/);
+assert.match(applyFormLocation, /final longitudeController = pickup \? pickupLongitude : destinationLongitude;/);
+assert.match(
+  applyFormLocation,
+  /addressController\.text = location\.hasAddress \? location\.address!\.trim\(\) : '';/,
+  "applying a point must trim its address or clear absent/whitespace-only addresses",
+);
+assert.match(applyFormLocation, /latitudeController\.text = location\.latitude\?\.toStringAsFixed\(6\) \?\? '';/);
+assert.match(applyFormLocation, /longitudeController\.text = location\.longitude\?\.toStringAsFixed\(6\) \?\? '';/);
+
 // Existing optional-coordinate/manual fallback remains intact.
 assert.match(patientTransport, /pickupAddressValue\.isEmpty && pickupLat == null/);
 assert.match(patientTransport, /destinationAddressValue\.isEmpty && destinationLat == null/);
