@@ -29,5 +29,7 @@ Before an administrator saves a medical specialty or provider category, verify t
 ## Constraints and verification
 
 - No changes to backend validation, data, V3, services, main branch, protected/dirty files, or environment variables; no push/merge/deploy.
-- Prefer a dependency-free pure helper that can be truly exercised with Node's test runner and safely imported by Next/TypeScript using existing JS+declaration conventions.
+- Prefer a dependency-free ESM `.mjs` helper plus matching `.d.mts` declaration; this makes Node 18 import behavior explicit without changing package-wide module settings. It must also resolve correctly from the Next/TypeScript page.
+- Helper input accepts nullable/undefined partial EN/AR/FR/ES label maps; it neither coerces non-string input into labels nor changes the API's trimming requirement.
+- Error IDs include both form identity and locale; `aria-invalid` is true only when Save was attempted and that field is still missing. Prefer focusing the first invalid field after a rejected Save.
 - Node 18 is below this project's supported Node 22 version, and the VPS lacks a supported Next/React UI test runtime. Pure helper tests do **not** prove UI wiring or inline accessibility; schedule those checks for Node 22 and authenticated UAT.
