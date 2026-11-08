@@ -77,7 +77,6 @@ export interface UpdateMetricInput {
   code?: string;
   category?: string;
   labels?: Labels;
-  active?: boolean;
 }
 
 export interface CreateMetricVersionInput {
@@ -222,22 +221,28 @@ export class ObservationService {
   }
 
   async updateMetric(_principal: AuthPrincipal, metricId: string, input: UpdateMetricInput) {
+    const details = input ?? {};
+    if (typeof details !== "object" || Array.isArray(details)) {
+      throw new BadRequestException("Observation type details must be an object.");
+    }
+    if (Object.prototype.hasOwnProperty.call(details, "active")) {
+      throw new BadRequestException("Use /status to change observation type activation.");
+    }
     const current = await this.prisma.observationType.findUnique({
       where: { id: metricId },
       include: { _count: { select: { versions: true, observations: true } } },
     });
     if (!current) throw new NotFoundException("Observation type not found.");
-    const nextCode = input.code === undefined ? current.code : normalizeMetricCode(input.code);
+    const nextCode = details.code === undefined ? current.code : normalizeMetricCode(details.code);
     if (nextCode !== current.code && (current._count.versions > 0 || current._count.observations > 0)) {
       throw new ConflictException("Observation type code cannot change after versions or observations exist.");
     }
     return this.prisma.observationType.update({
       where: { id: metricId },
       data: {
-        ...(input.code !== undefined ? { code: nextCode } : {}),
-        ...(input.category !== undefined ? { category: this.dimension(input.category) } : {}),
-        ...(input.labels !== undefined ? { labels: this.labels(input.labels, "labels") as unknown as Prisma.InputJsonValue } : {}),
-        ...(input.active !== undefined ? { active: Boolean(input.active) } : {}),
+        ...(details.code !== undefined ? { code: nextCode } : {}),
+        ...(details.category !== undefined ? { category: this.dimension(details.category) } : {}),
+        ...(details.labels !== undefined ? { labels: this.labels(details.labels, "labels") as unknown as Prisma.InputJsonValue } : {}),
       },
       include: { versions: { orderBy: { version: "desc" } } },
     });
