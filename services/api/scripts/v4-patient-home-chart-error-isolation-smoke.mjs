@@ -34,6 +34,7 @@ const failureUI = chart.slice(failure, empty);
 assert.match(failureUI, /Text\(chartError!\)/);
 assert.match(failureUI, /onPressed: selectedMetric == null\s*\? null\s*: \(\) => _loadMeasurements\(selectedMetric!\)/, 'Retry uses the current selected metric, null-safe');
 assert.match(failureUI, /Icon\(Icons.refresh_outlined\)/);
+assert.match(failureUI, /tooltip: MaterialLocalizations\.of\(context\)\.refreshIndicatorSemanticLabel,/, 'Chart retry has a localized semantic tooltip');
 assert.doesNotMatch(failureUI, /\b_load\(|noMeasurements/);
 assert.match(banner, /Text\(error!\)/);
 assert.match(banner, /onPressed: _load,/);

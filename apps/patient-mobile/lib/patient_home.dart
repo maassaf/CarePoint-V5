@@ -372,6 +372,7 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
                       const SizedBox(width: 10),
                       Expanded(child: Text(chartError!)),
                       IconButton(
+                        tooltip: MaterialLocalizations.of(context).refreshIndicatorSemanticLabel,
                         onPressed: selectedMetric == null
                             ? null
                             : () => _loadMeasurements(selectedMetric!),
