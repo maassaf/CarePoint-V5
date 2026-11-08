@@ -57,6 +57,15 @@ export function ProfessionalAdministrationCenter({kind,includeFamilies=[],exclud
       setRows(nextRows);setTotal(nextTotal);setPage(clampPage(targetPage,nextTotal,targetPageSize));
     }catch(e){setMessage(String(e));}finally{setBusy(false);}
   }
+  async function refresh(){
+    const targetId=detail?.id;
+    await load();
+    if(!targetId)return;
+    try{
+      const body=await request("/api/admin/provider-administration/"+encodeURIComponent(targetId));
+      setDetail(current=>current?.id===targetId?body:current);
+    }catch(e){setMessage(String(e));}
+  }
   useEffect(()=>{setPage(1);void load(1,pageSize);},[kind,includeFamiliesParam,excludeFamiliesParam]);
   async function open(id:string){
     try{
@@ -120,7 +129,7 @@ export function ProfessionalAdministrationCenter({kind,includeFamilies=[],exclud
     <section style={card}>
       <div style={{display:"flex",justifyContent:"space-between",gap:16,alignItems:"start",flexWrap:"wrap"}}>
         <div><span style={{fontSize:12,fontWeight:800,color:"#64748b"}}>ADM-PRO-001 → ADM-PRO-010</span><h2 style={{margin:"5px 0"}}>{title??t.center}</h2><p>{intro??t.intro}</p></div>
-        <button className="secondary-button" onClick={()=>void load()}>{t.refresh}</button>
+        <button className="secondary-button" onClick={()=>void refresh()}>{t.refresh}</button>
       </div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(4,minmax(110px,1fr))",gap:10}}>
         <Metric label={t.total} value={metrics.total}/><Metric label={t.active} value={metrics.active}/><Metric label={t.blocked} value={metrics.blocked}/><Metric label={t.expiring} value={metrics.expiring}/>
