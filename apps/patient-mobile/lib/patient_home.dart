@@ -28,6 +28,7 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
   bool loading = true;
   bool _appointmentSnapshotReady = false;
   int _loadGeneration = 0;
+  int _measurementRequestGeneration = 0;
   bool chartLoading = false;
   String? error;
   List<Map<String, dynamic>> appointments = const [];
@@ -52,6 +53,8 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
       loading = true;
       _appointmentSnapshotReady = false;
       error = null;
+      chartLoading = false;
+      measurements = const [];
     });
     try {
       final values = await Future.wait<dynamic>([
@@ -90,15 +93,27 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
   }
 
   Future<void> _loadMeasurements(String code) async {
-    if (mounted) setState(() => chartLoading = true);
+    if (!mounted || selectedMetric != code) return;
+    final requestGeneration = ++_measurementRequestGeneration;
+    final loadGeneration = _loadGeneration;
+    bool ownsRequest() =>
+        mounted &&
+        requestGeneration == _measurementRequestGeneration &&
+        loadGeneration == _loadGeneration &&
+        selectedMetric == code;
+
+    setState(() {
+      chartLoading = true;
+      measurements = const [];
+    });
     try {
       final result = await api.patientObservationHistory(code, limit: 30);
-      if (!mounted) return;
+      if (!ownsRequest()) return;
       setState(() => measurements = _maps(result['items']));
     } catch (value) {
-      if (mounted) setState(() => error = value.toString());
+      if (ownsRequest()) setState(() => error = value.toString());
     } finally {
-      if (mounted) setState(() => chartLoading = false);
+      if (ownsRequest()) setState(() => chartLoading = false);
     }
   }
 
