@@ -27,6 +27,7 @@ class PatientHomeDashboard extends StatefulWidget {
 class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
   bool loading = true;
   bool _appointmentSnapshotReady = false;
+  int _loadGeneration = 0;
   bool chartLoading = false;
   String? error;
   List<Map<String, dynamic>> appointments = const [];
@@ -45,13 +46,13 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
   }
 
   Future<void> _load() async {
-    if (mounted) {
-      setState(() {
-        loading = true;
-        _appointmentSnapshotReady = false;
-        error = null;
-      });
-    }
+    if (!mounted) return;
+    final generation = ++_loadGeneration;
+    setState(() {
+      loading = true;
+      _appointmentSnapshotReady = false;
+      error = null;
+    });
     try {
       final values = await Future.wait<dynamic>([
         api.myAppointments(),
@@ -66,7 +67,7 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
           ? selectedMetric
           : (nextCatalog.isEmpty ? null : nextCatalog.first['code']?.toString());
 
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         appointments = nextAppointments;
         reminders = nextReminders;
@@ -78,9 +79,13 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
         await _loadMeasurements(nextMetric);
       }
     } catch (value) {
-      if (mounted) setState(() => error = value.toString());
+      if (mounted && generation == _loadGeneration) {
+        setState(() => error = value.toString());
+      }
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted && generation == _loadGeneration) {
+        setState(() => loading = false);
+      }
     }
   }
 
