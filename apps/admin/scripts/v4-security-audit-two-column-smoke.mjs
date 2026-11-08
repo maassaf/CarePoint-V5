@@ -15,8 +15,15 @@ test("security audit stream remains one column on narrower viewports", () => {
 
 test("security queues keep exactly ten entries per page", () => {
   assert.match(component, /const pageSize=10;/);
-  assert.match(component, /paginateItems\(filteredEvents,eventPage,pageSize\)/);
+  assert.match(component, /paginateItems\(filteredEvents,[^,]+,pageSize\)/);
   assert.match(component, /paginateItems\(workspace\.queues\.sessions,sessionPage,pageSize\)/);
+});
+
+test("security audit event cards and pager use the filtered effective page", () => {
+  assert.match(component, /const safeEventPage=clampPage\(eventPage,filteredEvents\.length,pageSize\);/);
+  assert.match(component, /paginateItems\(filteredEvents,safeEventPage,pageSize\)/);
+  assert.match(component, /<AdminPagination page=\{safeEventPage\} pageSize=\{pageSize\} total=\{filteredEvents\.length\} onPageChange=\{setEventPage\}\/>/);
+  assert.doesNotMatch(component, /paginateItems\(filteredEvents,eventPage,pageSize\)/);
 });
 
 test("audit and locked-account panels use full workspace width", () => {

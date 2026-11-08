@@ -200,6 +200,7 @@ export function SecurityOperations() {
         .some((value)=>String(value??"").toLowerCase().includes(query));
     });
   },[workspace,eventQuery,eventSeverity,eventResult]);
+  const safeEventPage=clampPage(eventPage,filteredEvents.length,pageSize);
   const eventResults=useMemo(()=>[...new Set((workspace?.queues.securityEvents??[]).map((event)=>event.result))].sort(),[workspace]);
 
   async function act(action: "REVOKE_SESSION" | "REVOKE_ACCOUNT_SESSIONS", session: SessionRow) {
@@ -297,13 +298,13 @@ export function SecurityOperations() {
           <select aria-label={c.result} value={eventResult} onChange={(e)=>setEventResult(e.target.value)}><option value="">{c.all}</option>{eventResults.map((value)=><option key={value} value={value}>{value}</option>)}</select>
         </div>
         <div className={styles.eventList}>
-          {filteredEvents.length ? paginateItems(filteredEvents,eventPage,pageSize).map((event) => <div key={`${event.eventRef}-${event.occurredAt}`}>
+          {filteredEvents.length ? paginateItems(filteredEvents,safeEventPage,pageSize).map((event) => <div key={`${event.eventRef}-${event.occurredAt}`}>
             <SeverityBadge severity={event.severity} copy={c}/>
             <div><strong>{event.action}</strong><span>{event.eventRef} · {event.result}</span><small>{c.actor}: {event.actorRef ?? "SYSTEM"}{event.actorRole ? ` · ${event.actorRole}` : ""}</small><small>{c.target}: {event.targetRef ?? event.objectType}</small></div>
             <time>{formatDate(event.occurredAt, locale)}</time>
           </div>) : <p className={styles.empty}>{c.noEvents}</p>}
         </div>
-        <AdminPagination page={eventPage} pageSize={pageSize} total={filteredEvents.length} onPageChange={setEventPage}/>
+        <AdminPagination page={safeEventPage} pageSize={pageSize} total={filteredEvents.length} onPageChange={setEventPage}/>
     </section>
   </div>;
 }
