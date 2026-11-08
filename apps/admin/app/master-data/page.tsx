@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { AdminPagination, paginateItems } from "@/components/AdminPagination";
 import { useI18n, type Locale } from "@/lib/i18n";
@@ -39,6 +39,7 @@ export default function MasterDataPage() {
   const [categories, setCategories] = useState<ProviderCategory[]>([]);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
+  const loadGeneration = useRef(0);
   const [specialtyEdit, setSpecialtyEdit] = useState<Partial<Specialty> & { labels: Labels }>({ labels: { ...EMPTY_LABELS }, active: true });
   const [categoryEdit, setCategoryEdit] = useState<Partial<ProviderCategory> & { labels: Labels; required: string }>({ labels: { ...EMPTY_LABELS }, active: true, family: FAMILIES[0], required: "" });
 
@@ -56,21 +57,29 @@ export default function MasterDataPage() {
   }
 
   async function load(successMessage = "") {
+    const generation = ++loadGeneration.current;
     setBusy(true); setMessage("");
     try {
       const [s, c] = await Promise.all([
         request("/api/admin/master-data/specialties"),
         request("/api/admin/master-data/provider-categories"),
       ]);
+      if (generation !== loadGeneration.current) return;
       const validatedSpecialties = parseMasterDataCatalogList<Specialty>(s, "specialties");
       const validatedCategories = parseMasterDataCatalogList<ProviderCategory>(c, "provider-categories");
       setSpecialties(validatedSpecialties);
       setCategories(validatedCategories);
       if (successMessage) setMessage(successMessage);
-    } catch (error) { setMessage(String(error)); }
-    finally { setBusy(false); }
+    } catch (error) {
+      if (generation === loadGeneration.current) setMessage(String(error));
+    } finally {
+      if (generation === loadGeneration.current) setBusy(false);
+    }
   }
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    void load();
+    return () => { loadGeneration.current += 1; };
+  }, []);
 
   const specialtyParents = useMemo(() => specialties.filter((item) => item.id !== specialtyEdit.id), [specialties, specialtyEdit.id]);
   const visibleCategories = useMemo(() => transportModuleEnabled ? categories : categories.filter((item) => !isTransportProviderFamily(item.family)), [categories, transportModuleEnabled]);
