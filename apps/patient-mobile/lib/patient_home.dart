@@ -603,7 +603,7 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
               FilledButton(
                 onPressed: () {
                   final value = double.tryParse(valueController.text.trim());
-                  if (value == null || unitCode.isEmpty || metricCode.isEmpty) {
+                  if (value == null || !value.isFinite || unitCode.isEmpty || metricCode.isEmpty) {
                     setLocal(() => validation = t('invalidMeasurement'));
                     return;
                   }
