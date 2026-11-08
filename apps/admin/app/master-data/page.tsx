@@ -8,6 +8,7 @@ import { useI18n, type Locale } from "@/lib/i18n";
 import { useRuntimeFeatures } from "@/lib/use-runtime-features";
 import { isTransportProviderFamily } from "@/lib/transport-provider-scope";
 import { missingMasterDataLabelLocales } from "@/lib/master-data-label-validation.mjs";
+import { parseMasterDataCatalogList } from "@/lib/master-data-catalog-validation.mjs";
 
 type Labels = { en: string; ar: string; fr: string; es: string };
 type Specialty = {
@@ -61,8 +62,10 @@ export default function MasterDataPage() {
         request("/api/admin/master-data/specialties"),
         request("/api/admin/master-data/provider-categories"),
       ]);
-      setSpecialties(Array.isArray(s) ? s : []);
-      setCategories(Array.isArray(c) ? c : []);
+      const validatedSpecialties = parseMasterDataCatalogList<Specialty>(s, "specialties");
+      const validatedCategories = parseMasterDataCatalogList<ProviderCategory>(c, "provider-categories");
+      setSpecialties(validatedSpecialties);
+      setCategories(validatedCategories);
       if (successMessage) setMessage(successMessage);
     } catch (error) { setMessage(String(error)); }
     finally { setBusy(false); }

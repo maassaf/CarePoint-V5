@@ -30,8 +30,17 @@ assert.match(load, /async function load\(successMessage = ""\)\s*\{/,
   "Default refresh must not request success feedback");
 assert.match(load, /setBusy\(true\);\s*setMessage\(""\);\s*try\s*\{/,
   "Every refresh must clear stale feedback before fetching");
-assert.match(load, /try\s*\{\s*const \[s, c\] = await Promise\.all\(\[\s*request\("\/api\/admin\/master-data\/specialties"\),\s*request\("\/api\/admin\/master-data\/provider-categories"\),\s*\]\);\s*setSpecialties\(Array\.isArray\(s\) \? s : \[\]\);\s*setCategories\(Array\.isArray\(c\) \? c : \[\]\);\s*if \(successMessage\) setMessage\(successMessage\);\s*\} catch \(error\) \{ setMessage\(String\(error\)\); \}\s*finally \{ setBusy\(false\); \}/,
+assert.match(load, /try\s*\{\s*const \[s, c\] = await Promise\.all\(\[\s*request\("\/api\/admin\/master-data\/specialties"\),\s*request\("\/api\/admin\/master-data\/provider-categories"\),\s*\]\);\s*const validatedSpecialties = parseMasterDataCatalogList<Specialty>\(s, "specialties"\);\s*const validatedCategories = parseMasterDataCatalogList<ProviderCategory>\(c, "provider-categories"\);\s*setSpecialties\(validatedSpecialties\);\s*setCategories\(validatedCategories\);\s*if \(successMessage\) setMessage\(successMessage\);\s*\} catch \(error\) \{ setMessage\(String\(error\)\); \}\s*finally \{ setBusy\(false\); \}/,
   "Success must be inside the successful try after both catalog updates; catch must retain the refresh error");
+assert.doesNotMatch(load, /Array\.isArray\([sc]\)\s*\?\s*[sc]\s*:\s*\[\]/,
+  "Malformed catalog responses must not become empty lists");
+for (const validation of ['parseMasterDataCatalogList<Specialty>(s, "specialties")', 'parseMasterDataCatalogList<ProviderCategory>(c, "provider-categories")']) {
+  const validationIndex = load.indexOf(validation);
+  assert.ok(validationIndex >= 0, "Both catalogs must be validated");
+  for (const setter of ["setSpecialties(", "setCategories("]) {
+    assert.ok(validationIndex < load.indexOf(setter), "Both validations must precede either state setter");
+  }
+}
 assert.equal((load.match(/setMessage\(successMessage\)/g) ?? []).length, 1,
   "Only the successful refresh branch may publish success");
 assert.match(source, /useEffect\(\(\) => \{ void load\(\); \}, \[\]\);/,
