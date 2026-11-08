@@ -362,7 +362,9 @@ export class OrdersService {
       const provider = await this.requireActiveProvider(principal);
       if (provider.id === order.providerId) return { basis: "OWN_AUTHORSHIP", patientView: false };
       const basis = await this.providerPatientAccessBasis(provider.id, order.patientId);
-      return basis ? { basis, patientView: false } : null;
+      return basis === "TREATMENT_RELATIONSHIP" || basis === "PATIENT_CONSENT"
+        ? { basis, patientView: false }
+        : null;
     }
     return null;
   }
