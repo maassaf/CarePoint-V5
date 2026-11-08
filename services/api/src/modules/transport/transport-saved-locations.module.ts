@@ -177,11 +177,14 @@ export class TransportSavedLocationsService {
         active: true,
         service: { active: true, provider: { status: "ACTIVE" } },
       },
-      select: { serviceId: true },
+      select: { serviceId: true, service: { select: { providerId: true } } },
       take: 500,
     });
     const serviceIds = [...new Set(clinicModalities.map((row) => row.serviceId))];
     if (serviceIds.length === 0) return { items: [] };
+    const providerByServiceId = new Map(
+      clinicModalities.map((row) => [row.serviceId, row.service?.providerId]),
+    );
 
     const contexts = await this.prisma.serviceDeliveryContext.findMany({
       where: {
@@ -189,9 +192,17 @@ export class TransportSavedLocationsService {
         serviceId: { in: serviceIds },
         clinicLocationId: { not: null },
       },
-      select: { clinicLocationId: true },
+      select: { serviceId: true, clinicLocationId: true },
       take: 500,
     });
+    const eligibleProvidersByLocationId = new Map<string, Set<string>>();
+    for (const context of contexts) {
+      const providerId = providerByServiceId.get(context.serviceId);
+      if (!context.clinicLocationId || !providerId) continue;
+      const providerIds = eligibleProvidersByLocationId.get(context.clinicLocationId) ?? new Set();
+      providerIds.add(providerId);
+      eligibleProvidersByLocationId.set(context.clinicLocationId, providerIds);
+    }
     const locationIds = [
       ...new Set(
         contexts
@@ -218,6 +229,7 @@ export class TransportSavedLocationsService {
     const providerById = new Map(providers.map((row) => [row.id, row.displayName]));
 
     const items = locations
+      .filter((row) => eligibleProvidersByLocationId.get(row.id)?.has(row.providerId))
       .map((row) => {
         const providerName = providerById.get(row.providerId);
         if (!providerName) return null;
