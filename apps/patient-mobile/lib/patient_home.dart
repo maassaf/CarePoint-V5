@@ -375,7 +375,10 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
                         tooltip: MaterialLocalizations.of(context).refreshIndicatorSemanticLabel,
                         onPressed: selectedMetric == null
                             ? null
-                            : () => _loadMeasurements(selectedMetric!),
+                            : () {
+                                final code = selectedMetric;
+                                if (code != null) _loadMeasurements(code);
+                              },
                         icon: const Icon(Icons.refresh_outlined),
                       ),
                     ]),
