@@ -29,6 +29,7 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
   bool _appointmentSnapshotReady = false;
   int _loadGeneration = 0;
   int _measurementRequestGeneration = 0;
+  int _metricSelectionGeneration = 0;
   bool chartLoading = false;
   String? error;
   List<Map<String, dynamic>> appointments = const [];
@@ -345,6 +346,7 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
                     : (value) async {
                         if (value == null) return;
                         setState(() {
+                          _metricSelectionGeneration++;
                           selectedMetric = value;
                           measurements = const [];
                         });
@@ -589,6 +591,7 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
     }
     final value = double.parse(valueController.text.trim());
     valueController.dispose();
+    final metricSelectionGeneration = _metricSelectionGeneration;
     try {
       await api.recordPatientObservation(
         code: metricCode,
@@ -599,8 +602,10 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
             metricCode.toUpperCase().contains('GLUCOSE') ? glucoseContext : null,
       );
       if (!mounted) return;
-      setState(() => selectedMetric = metricCode);
-      await _loadMeasurements(metricCode);
+      if (metricSelectionGeneration == _metricSelectionGeneration) {
+        setState(() => selectedMetric = metricCode);
+        await _loadMeasurements(metricCode);
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(t('measurementSaved'))),
