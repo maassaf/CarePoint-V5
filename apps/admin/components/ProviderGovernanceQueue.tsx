@@ -353,7 +353,7 @@ export function ProviderGovernanceQueue({ kind, includeFamilies = [], excludeFam
                   <span>{formatDate(credential.validUntil, locale)}</span>
                   <span><CredentialBadge state={credential.state} />{credential.reviewNote && <small>{credential.reviewNote}</small>}</span>
                   <span className={styles.credentialActions}>
-                    {row.state === "PENDING_REVIEW" && credential.state === "PENDING" ? <>
+                    {(row.state === "PENDING_REVIEW" || row.state === "REQUEST_CHANGES") && credential.state === "PENDING" ? <>
                       <button disabled={Boolean(working)} onClick={() => void act(row, "credential-verify", credential.id)}>{working === key ? "…" : copy.verify}</button>
                       <button className={styles.dangerLink} disabled={Boolean(working)} onClick={() => void act(row, "credential-reject", credential.id)}>{copy.rejectCredential}</button>
                     </> : <span>{credential.state === "VERIFIED" ? "VERIFIED" : credential.state === "REJECTED" ? "REJECTED" : "—"}</span>}
