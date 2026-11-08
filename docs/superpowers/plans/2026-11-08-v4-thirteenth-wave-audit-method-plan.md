@@ -23,7 +23,7 @@
 1. API-route `AUTHORIZATION_DENIED` method `GET` renders `GET · API_ROUTE`.
 2. Missing, lowercase, unknown or suspicious method strings do not appear; no URL or secret metadata is included.
 3. Non-route events and non-denied route events retain original label or pseudonym.
-4. Null/empty targetRef still follows the existing fallback to objectType.
+4. Null/undefined targetRef falls back to objectType; an empty-string targetRef retains the existing nullish-coalescing display behavior.
 5. Integration changes only event target label; layout, filters, paging and locale copy are untouched.
 
 ## Task 1: Audit event safe target label
@@ -34,7 +34,7 @@
 - Modify: `apps/admin/components/SecurityOperations.tsx` import and event target expression
 - Test: `apps/admin/scripts/v4-security-event-target-label.test.mjs`
 
-**Interfaces:** `securityEventTargetLabel(event)` accepts `{objectType:string, action:string, result:string, targetRef:string|null, indicators?:Record<string,unknown>|null}` and returns a display string. Guard exact event shape and method; use existing `targetRef || objectType` semantics for others.
+**Interfaces:** `securityEventTargetLabel(event)` accepts `{objectType:string, action:string, result:string, targetRef:string|null, indicators?:Record<string,unknown>|null}` and returns a display string. Guard exact event shape and method; preserve existing `targetRef ?? objectType` semantics for others.
 
 - [ ] Step 1: Create pure behavior tests with hand-derived expected labels for all five review-focus categories, including malicious strings containing URLs and query tokens; assert UI import/use with one narrow source-wiring check.
 - [ ] Step 2: Run `node apps/admin/scripts/v4-security-event-target-label.test.mjs` before production change and observe RED because helper/UI wiring is absent.
