@@ -4,7 +4,7 @@
 
 **Goal:** Exclude cross-provider clinic locations from the transport healthcare-center catalog without excluding legitimately referenced centers.
 
-**Architecture:** Propagate eligible service ownership through the existing three-query read path and fail closed when a service-location owner pair does not match. Exercise the actual service method in a dependency-free synthetic mocked Prisma harness.
+**Architecture:** Propagate eligible service ownership through the existing four-query read path (modalities, contexts, locations, providers) and fail closed when a service-location owner pair does not match. Exercise the actual service method in a dependency-free synthetic mocked Prisma harness.
 
 **Tech Stack:** Nest/Prisma TypeScript production source; Node 18 built-in `node:test`, `assert`, `fs`, `vm` test harness.
 
