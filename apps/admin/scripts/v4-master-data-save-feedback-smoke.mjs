@@ -17,7 +17,11 @@ for (const [name, handler] of [["saveSpecialty", specialty], ["saveCategory", ca
     `${name}: pre-setting Saved is cleared by load and must not mask refresh failures`);
   assert.match(handler, /await load\(t\.saved\);\s*\} catch \(error\) \{ setMessage\(String\(error\)\); \}/,
     `${name}: refresh owns success feedback and mutation errors remain visible`);
-  assert.ok(handler.indexOf("await request(") < handler.indexOf("await load(t.saved)"),
+  const requestIndex = handler.indexOf("await request(");
+  const refreshIndex = handler.indexOf("await load(t.saved)");
+  assert.ok(requestIndex >= 0, `${name}: mutation request must exist before checking refresh order`);
+  assert.ok(refreshIndex >= 0, `${name}: success refresh must exist before checking mutation order`);
+  assert.ok(requestIndex < refreshIndex,
     `${name}: mutation must precede refresh`);
 }
 

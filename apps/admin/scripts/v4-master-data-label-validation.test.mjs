@@ -17,6 +17,25 @@ for (const [locale, labels] of [
   });
 }
 
+for (const [name, labels, expected] of [
+  ["zero EN", { en: 0, ar: "طب", fr: "Médecine", es: "Medicina" }, ["en"]],
+  ["zero AR", { en: "Medicine", ar: 0, fr: "Médecine", es: "Medicina" }, ["ar"]],
+  ["zero FR", { en: "Medicine", ar: "طب", fr: 0, es: "Medicina" }, ["fr"]],
+  ["zero ES", { en: "Medicine", ar: "طب", fr: "Médecine", es: 0 }, ["es"]],
+  ["false EN", { en: false, ar: "طب", fr: "Médecine", es: "Medicina" }, ["en"]],
+  ["false AR", { en: "Medicine", ar: false, fr: "Médecine", es: "Medicina" }, ["ar"]],
+  ["false FR", { en: "Medicine", ar: "طب", fr: false, es: "Medicina" }, ["fr"]],
+  ["false ES", { en: "Medicine", ar: "طب", fr: "Médecine", es: false }, ["es"]],
+  ["object EN", { en: {}, ar: "طب", fr: "Médecine", es: "Medicina" }, ["en"]],
+  ["object AR", { en: "Medicine", ar: {}, fr: "Médecine", es: "Medicina" }, ["ar"]],
+  ["object FR", { en: "Medicine", ar: "طب", fr: {}, es: "Medicina" }, ["fr"]],
+  ["object ES", { en: "Medicine", ar: "طب", fr: "Médecine", es: {} }, ["es"]],
+]) {
+  test(`non-string ${name} translation is rejected without throwing`, () => {
+    assert.deepEqual(missingMasterDataLabelLocales(labels), expected);
+  });
+}
+
 test("whitespace-only translations use the API trim boundary", () => {
   assert.deepEqual(missingMasterDataLabelLocales({ en: " \t\n", ar: "\u00a0", fr: "\u2003", es: "\r " }), ["en", "ar", "fr", "es"]);
 });
