@@ -18,7 +18,7 @@ Commits:
 
 ## Behavioral intent and boundaries
 
-1. Observation type metadata updates reject malformed bodies and every own `active` field before database access. The existing dedicated `/status` endpoint retains strict boolean validation and Admin callers already use it. This intentionally requires external callers that previously used metadata PATCH for activation to switch to `/status`.
+1. Observation type metadata updates reject arrays, non-nullish primitives and every own `active` field before database access. Nullish input remains an empty edit, and normal metadata fields retain their existing validation after lookup. The dedicated `/status` endpoint retains strict boolean validation and Admin callers already use it. This intentionally requires external callers that previously used metadata PATCH for activation to switch to `/status`.
 2. Patient vitals chart has three distinct states: unpublished pending snapshot (spinner), unpublished failed snapshot (no misleading chart empty text; global error/retry remains), and published snapshot (genuine catalog/history empty, loading, error and populated history states unchanged).
 3. Draft observation-type activation revalidates active parent, valid bounded persisted allowed codes and canonical inclusion, active existence of every allowed unit and dimension parity **inside** the existing Serializable transaction, ahead of retirement, activation and success audit. Existing ACTIVE idempotency, missing-version and non-DRAFT handling remain.
 
