@@ -79,6 +79,7 @@ class PatientDependentsPage extends StatefulWidget {
 }
 
 class _PatientDependentsPageState extends State<PatientDependentsPage> {
+  bool _relationDialogOpen = false;
   bool loading = true;
   String? error;
   List<Map<String, dynamic>> relations = const [];
@@ -132,6 +133,8 @@ class _PatientDependentsPageState extends State<PatientDependentsPage> {
   }
 
   Future<void> _editRelation([Map<String, dynamic>? existing]) async {
+    if (_relationDialogOpen || !mounted) return;
+    _relationDialogOpen = true;
     final create = existing == null;
     final patientId = TextEditingController(text: existing?['dependentPatientId']?.toString() ?? '');
     String relationship = existing?['relationshipType']?.toString() ?? 'PARENT';
@@ -143,116 +146,135 @@ class _PatientDependentsPageState extends State<PatientDependentsPage> {
     final evidenceType = TextEditingController(text: create ? 'LEGAL_AUTHORITY' : '');
     final evidenceReference = TextEditingController();
     String? validation;
+    var submitting = false;
+    var acknowledgement = 'submissionAccepted';
 
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(builder: (context, setLocal) => AlertDialog(
-        title: Text(t(create ? 'addDependent' : 'editDependent')),
-        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(t('reviewWarning'), style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-          const SizedBox(height: 12),
-          TextField(
-            controller: patientId,
-            enabled: create,
-            decoration: InputDecoration(labelText: t('patientId'), border: const OutlineInputBorder()),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: relationship,
-            decoration: InputDecoration(labelText: t('relationship'), border: const OutlineInputBorder()),
-            items: dependentRelationshipTypes.map((value) => DropdownMenuItem(value: value, child: Text(t(value)))).toList(growable: false),
-            onChanged: (value) => setLocal(() => relationship = value ?? relationship),
-          ),
-          const SizedBox(height: 12),
-          Text(t('authorityScopes'), style: const TextStyle(fontWeight: FontWeight.w800)),
-          ...dependentAuthorityScopes.map((scope) => CheckboxListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            value: scopes.contains(scope),
-            title: Text(t(scope)),
-            onChanged: (checked) => setLocal(() {
-              if (checked == true) { scopes.add(scope); } else { scopes.remove(scope); }
-            }),
-          )),
-          TextField(
-            controller: validUntil,
-            decoration: InputDecoration(
-              labelText: t('validUntil'),
-              hintText: '2026-12-31T23:59:59Z',
-              border: const OutlineInputBorder(),
+    try {
+      final accepted = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => StatefulBuilder(builder: (context, setLocal) => PopScope(
+          canPop: !submitting,
+          child: AlertDialog(
+          title: Text(t(create ? 'addDependent' : 'editDependent')),
+          content: AbsorbPointer(absorbing: submitting, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(t('reviewWarning'), style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+            const SizedBox(height: 12),
+            TextField(
+              controller: patientId,
+              enabled: create,
+              decoration: InputDecoration(labelText: t('patientId'), border: const OutlineInputBorder()),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(t(create ? 'evidenceRequired' : 'optionalNewEvidence'), style: const TextStyle(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          TextField(controller: evidenceType, decoration: InputDecoration(labelText: t('evidenceType'), border: const OutlineInputBorder())),
-          const SizedBox(height: 8),
-          TextField(controller: evidenceReference, decoration: InputDecoration(labelText: t('evidenceReference'), border: const OutlineInputBorder())),
-          if (validation != null) Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Text(validation!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-          ),
-        ])),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(t('cancel'))),
-          FilledButton(
-            onPressed: () {
-              if (create && patientId.text.trim().isEmpty) {
-                setLocal(() => validation = t('patientIdRequired'));
-                return;
-              }
-              if (scopes.isEmpty) {
-                setLocal(() => validation = t('scopeRequired'));
-                return;
-              }
-              if (create && (evidenceType.text.trim().isEmpty || evidenceReference.text.trim().isEmpty)) {
-                setLocal(() => validation = t('evidenceRequired'));
-                return;
-              }
-              Navigator.pop(dialogContext, true);
-            },
-            child: Text(t('submitForReview')),
-          ),
-        ],
-      )),
-    );
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: relationship,
+              decoration: InputDecoration(labelText: t('relationship'), border: const OutlineInputBorder()),
+              items: dependentRelationshipTypes.map((value) => DropdownMenuItem(value: value, child: Text(t(value)))).toList(growable: false),
+              onChanged: (value) => setLocal(() => relationship = value ?? relationship),
+            ),
+            const SizedBox(height: 12),
+            Text(t('authorityScopes'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            ...dependentAuthorityScopes.map((scope) => CheckboxListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              value: scopes.contains(scope),
+              title: Text(t(scope)),
+              onChanged: (checked) => setLocal(() {
+                if (checked == true) { scopes.add(scope); } else { scopes.remove(scope); }
+              }),
+            )),
+            TextField(
+              controller: validUntil,
+              decoration: InputDecoration(
+                labelText: t('validUntil'),
+                hintText: '2026-12-31T23:59:59Z',
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(t(create ? 'evidenceRequired' : 'optionalNewEvidence'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            TextField(controller: evidenceType, decoration: InputDecoration(labelText: t('evidenceType'), border: const OutlineInputBorder())),
+            const SizedBox(height: 8),
+            TextField(controller: evidenceReference, decoration: InputDecoration(labelText: t('evidenceReference'), border: const OutlineInputBorder())),
+            if (validation != null) Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(validation!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ),
+          ]))),
+          actions: [
+            TextButton(onPressed: submitting ? null : () => Navigator.pop(dialogContext, false), child: Text(t('cancel'))),
+            FilledButton(
+              onPressed: submitting ? null : () async {
+                if (submitting) return;
+                if (create && patientId.text.trim().isEmpty) {
+                  setLocal(() => validation = t('patientIdRequired'));
+                  return;
+                }
+                if (scopes.isEmpty) {
+                  setLocal(() => validation = t('scopeRequired'));
+                  return;
+                }
+                if (create && (evidenceType.text.trim().isEmpty || evidenceReference.text.trim().isEmpty)) {
+                  setLocal(() => validation = t('evidenceRequired'));
+                  return;
+                }
+                final evidence = <Map<String, dynamic>>[];
+                if (evidenceType.text.trim().isNotEmpty && evidenceReference.text.trim().isNotEmpty) {
+                  evidence.add({
+                    'evidenceType': evidenceType.text.trim().toUpperCase(),
+                    'referenceId': evidenceReference.text.trim(),
+                  });
+                }
+                setLocal(() { submitting = true; validation = null; });
+                try {
+                  Map<String, dynamic> response;
+                  if (create) {
+                    response = await api.requestDependentRelation(
+                      targetPatientId: patientId.text.trim(),
+                      relationshipType: relationship,
+                      scopes: scopes.toList(growable: false),
+                      validUntil: validUntil.text.trim(),
+                      evidence: evidence,
+                    );
+                  } else {
+                    response = await api.updateDependentRelation(
+                      existing['id'].toString(),
+                      relationshipType: relationship,
+                      scopes: scopes.toList(growable: false),
+                      validUntil: validUntil.text.trim(),
+                      evidence: evidence.isEmpty ? null : evidence,
+                    );
+                  }
+                  acknowledgement = response['status'] == 'PENDING_REVIEW'
+                      ? 'submittedForReview' : 'submissionAccepted';
+                  if (!mounted || !dialogContext.mounted) return;
+                  Navigator.pop(dialogContext, true);
+                } catch (value) {
+                  if (!mounted || !dialogContext.mounted) return;
+                  setLocal(() {
+                    submitting = false;
+                    validation = t('submissionFailed');
+                  });
+                }
+              },
+              child: Text(t(submitting ? 'saving' : 'submitForReview')),
+            ),
+          ],
+        ))),
+      );
 
-    if (accepted == true) {
-      final evidence = <Map<String, dynamic>>[];
-      if (evidenceType.text.trim().isNotEmpty && evidenceReference.text.trim().isNotEmpty) {
-        evidence.add({
-          'evidenceType': evidenceType.text.trim().toUpperCase(),
-          'referenceId': evidenceReference.text.trim(),
-        });
-      }
-      try {
-        if (create) {
-          await api.requestDependentRelation(
-            targetPatientId: patientId.text.trim(),
-            relationshipType: relationship,
-            scopes: scopes.toList(growable: false),
-            validUntil: validUntil.text.trim(),
-            evidence: evidence,
-          );
-        } else {
-          await api.updateDependentRelation(
-            existing['id'].toString(),
-            relationshipType: relationship,
-            scopes: scopes.toList(growable: false),
-            validUntil: validUntil.text.trim(),
-            evidence: evidence.isEmpty ? null : evidence,
-          );
-        }
+      if (accepted == true && mounted) {
+        _message(t(acknowledgement));
         await _load();
-      } catch (value) {
-        _message(value.toString());
       }
+    } finally {
+      patientId.dispose();
+      validUntil.dispose();
+      evidenceType.dispose();
+      evidenceReference.dispose();
+      _relationDialogOpen = false;
     }
-
-    patientId.dispose();
-    validUntil.dispose();
-    evidenceType.dispose();
-    evidenceReference.dispose();
   }
 
   Future<void> _revoke(Map<String, dynamic> relation) async {
@@ -334,7 +356,7 @@ class _PatientDependentsPageState extends State<PatientDependentsPage> {
           title: Text(_dependentName(relation), style: const TextStyle(fontWeight: FontWeight.w900)),
           subtitle: Text([
             '${t('relationship')}: ${t(relation['relationshipType']?.toString() ?? '')}',
-            '${t('status')}: ${relation['status'] ?? ''}',
+            '${t('status')}: ${t(relation['status']?.toString() ?? 'unknownStatus')}',
             if (relation['validUntil'] != null) '${t('validUntil')}: ${_dateTimeValue(relation['validUntil'])}',
           ].join('\n')),
           isThreeLine: true,
@@ -565,6 +587,16 @@ class _DependentConsentsPageState extends State<DependentConsentsPage> {
 String patientDependentsText(CarePointLocale locale, String key) {
   const values = <CarePointLocale, Map<String, String>>{
     CarePointLocale.en: {
+      'saving':'Saving…',
+      'submissionFailed':'Could not submit. Your entries are kept; please try again.',
+      'submittedForReview':'Submitted for Admin review. Clinical access remains disabled until verified.',
+      'submissionAccepted':'Submission accepted.',
+      'unknownStatus':'Unknown status',
+      'PENDING_REVIEW':'Pending review',
+      'VERIFIED':'Verified',
+      'REJECTED':'Rejected',
+      'REVOKED':'Revoked',
+      'EXPIRED':'Expired',
       'title':'Family & dependents','activePatient':'Active patient','self':'Myself','SELF':'Self','DEPENDENT':'Dependent',
       'active':'Active context','switchToSelf':'Switch back to myself','addDependent':'Add dependent','editDependent':'Edit authority',
       'dependent':'Dependent','patientId':'CarePoint patient ID','patientIdRequired':'Patient ID is required.','relationship':'Relationship',
@@ -582,6 +614,16 @@ String patientDependentsText(CarePointLocale locale, String key) {
       'refresh':'Refresh','cancel':'Cancel','confirm':'Confirm'
     },
     CarePointLocale.ar: {
+      'saving':'جارٍ الحفظ…',
+      'submissionFailed':'تعذر الإرسال. تم الاحتفاظ بالبيانات؛ حاول مجدداً.',
+      'submittedForReview':'تم الإرسال لمراجعة الإدارة. يبقى الوصول السريري معطلاً حتى التحقق.',
+      'submissionAccepted':'تم قبول الطلب.',
+      'unknownStatus':'حالة غير معروفة',
+      'PENDING_REVIEW':'بانتظار المراجعة',
+      'VERIFIED':'تم التحقق',
+      'REJECTED':'مرفوض',
+      'REVOKED':'ملغى',
+      'EXPIRED':'منتهي الصلاحية',
       'title':'العائلة والتابعون','activePatient':'المريض النشط','self':'نفسي','SELF':'الحساب الأساسي','DEPENDENT':'تابع',
       'active':'السياق النشط','switchToSelf':'العودة إلى حسابي','addDependent':'إضافة تابع','editDependent':'تعديل الصلاحية',
       'dependent':'تابع','patientId':'معرّف مريض CarePoint','patientIdRequired':'معرّف المريض مطلوب.','relationship':'العلاقة',
@@ -599,6 +641,16 @@ String patientDependentsText(CarePointLocale locale, String key) {
       'refresh':'تحديث','cancel':'إلغاء','confirm':'تأكيد'
     },
     CarePointLocale.fr: {
+      'saving':'Enregistrement…',
+      'submissionFailed':'Échec de l’envoi. Vos données sont conservées ; réessayez.',
+      'submittedForReview':'Soumis à la vérification Admin. L’accès clinique reste désactivé jusqu’à vérification.',
+      'submissionAccepted':'Demande acceptée.',
+      'unknownStatus':'Statut inconnu',
+      'PENDING_REVIEW':'En attente de vérification',
+      'VERIFIED':'Vérifié',
+      'REJECTED':'Rejeté',
+      'REVOKED':'Révoqué',
+      'EXPIRED':'Expiré',
       'title':'Famille et personnes à charge','activePatient':'Patient actif','self':'Moi-même','SELF':'Titulaire','DEPENDENT':'Personne à charge',
       'active':'Contexte actif','switchToSelf':'Revenir à mon profil','addDependent':'Ajouter une personne à charge','editDependent':'Modifier l’autorité',
       'dependent':'Personne à charge','patientId':'ID patient CarePoint','patientIdRequired':'L’ID patient est obligatoire.','relationship':'Relation',
@@ -616,6 +668,16 @@ String patientDependentsText(CarePointLocale locale, String key) {
       'refresh':'Actualiser','cancel':'Annuler','confirm':'Confirmer'
     },
     CarePointLocale.es: {
+      'saving':'Guardando…',
+      'submissionFailed':'No se pudo enviar. Se conservaron los datos; inténtalo de nuevo.',
+      'submittedForReview':'Enviado a revisión de Admin. El acceso clínico sigue deshabilitado hasta la verificación.',
+      'submissionAccepted':'Solicitud aceptada.',
+      'unknownStatus':'Estado desconocido',
+      'PENDING_REVIEW':'Pendiente de revisión',
+      'VERIFIED':'Verificado',
+      'REJECTED':'Rechazado',
+      'REVOKED':'Revocado',
+      'EXPIRED':'Caducado',
       'title':'Familia y dependientes','activePatient':'Paciente activo','self':'Yo','SELF':'Titular','DEPENDENT':'Dependiente',
       'active':'Contexto activo','switchToSelf':'Volver a mi perfil','addDependent':'Añadir dependiente','editDependent':'Editar autoridad',
       'dependent':'Dependiente','patientId':'ID de paciente CarePoint','patientIdRequired':'El ID del paciente es obligatorio.','relationship':'Relación',
