@@ -326,7 +326,12 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
           children: [
             _sectionHeader(Icons.monitor_heart_outlined, t('vitalsGraph')),
             const SizedBox(height: 12),
-            if (catalog.isEmpty)
+            if (loading && !_appointmentSnapshotReady)
+              const SizedBox(
+                height: 170,
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (catalog.isEmpty)
               Text(t('noVitalTypes'))
             else ...[
               DropdownButtonFormField<String>(
