@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useI18n, type Locale } from "@/lib/i18n";
+import { securityEventTargetLabel } from "@/lib/security-event-target-label.mjs";
 import { AdminPagination, paginateItems, clampPage } from "@/components/AdminPagination";
 import styles from "./SecurityOperations.module.css";
 
@@ -300,7 +301,7 @@ export function SecurityOperations() {
         <div className={styles.eventList}>
           {filteredEvents.length ? paginateItems(filteredEvents,safeEventPage,pageSize).map((event) => <div key={`${event.eventRef}-${event.occurredAt}`}>
             <SeverityBadge severity={event.severity} copy={c}/>
-            <div><strong>{event.action}</strong><span>{event.eventRef} · {event.result}</span><small>{c.actor}: {event.actorRef ?? "SYSTEM"}{event.actorRole ? ` · ${event.actorRole}` : ""}</small><small>{c.target}: {event.targetRef ?? event.objectType}</small></div>
+            <div><strong>{event.action}</strong><span>{event.eventRef} · {event.result}</span><small>{c.actor}: {event.actorRef ?? "SYSTEM"}{event.actorRole ? ` · ${event.actorRole}` : ""}</small><small>{c.target}: {securityEventTargetLabel(event)}</small></div>
             <time>{formatDate(event.occurredAt, locale)}</time>
           </div>) : <p className={styles.empty}>{c.noEvents}</p>}
         </div>
