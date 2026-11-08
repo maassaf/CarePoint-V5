@@ -320,6 +320,33 @@ export class ObservationService {
       if (!target) throw new NotFoundException("Observation type version not found.");
       if (target.status === "ACTIVE") return target;
       if (target.status !== "DRAFT") throw new ConflictException("Only a DRAFT observation type version can be activated.");
+      const invalidDraft = "Draft prerequisites are invalid or inactive; correct the draft before activation.";
+      const metric = await tx.observationType.findUnique({
+        where: { id: metricId },
+        select: { id: true, active: true },
+      });
+      if (!metric?.active) throw new ConflictException(invalidDraft);
+      const allowedUnitCodes = target.allowedUnitCodes;
+      if (!Array.isArray(allowedUnitCodes) || allowedUnitCodes.length < 1 || allowedUnitCodes.length > 20) {
+        throw new ConflictException(invalidDraft);
+      }
+      try {
+        if (normalizeUnitCode(target.canonicalUnitCode) !== target.canonicalUnitCode ||
+            allowedUnitCodes.some((code) => typeof code !== "string" || normalizeUnitCode(code) !== code) ||
+            new Set(allowedUnitCodes).size !== allowedUnitCodes.length ||
+            !allowedUnitCodes.includes(target.canonicalUnitCode)) {
+          throw new ConflictException(invalidDraft);
+        }
+      } catch {
+        throw new ConflictException(invalidDraft);
+      }
+      const units = await tx.measurementUnit.findMany({
+        where: { code: { in: allowedUnitCodes as string[] }, active: true },
+        select: { code: true, dimension: true },
+      });
+      if (units.length !== allowedUnitCodes.length || new Set(units.map((unit) => unit.dimension)).size !== 1) {
+        throw new ConflictException(invalidDraft);
+      }
       const now = new Date();
       await tx.observationTypeVersion.updateMany({
         where: { observationTypeId: metricId, status: "ACTIVE" },
