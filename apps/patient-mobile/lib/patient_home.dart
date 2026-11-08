@@ -331,6 +331,8 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
                 height: 170,
                 child: Center(child: CircularProgressIndicator()),
               )
+            else if (error != null && !_appointmentSnapshotReady)
+              const SizedBox.shrink()
             else if (catalog.isEmpty)
               Text(t('noVitalTypes'))
             else ...[
