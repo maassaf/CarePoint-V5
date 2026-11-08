@@ -176,6 +176,7 @@ export function ProviderGovernanceQueue({ kind, includeFamilies = [], excludeFam
       return haystack.includes(needle);
     });
   }, [rows, query, state, locale]);
+  const safePage=clampPage(page,filtered.length,pageSize);
 
   const metrics = useMemo(() => ({
     pending: rows.filter((row) => row.state === "PENDING_REVIEW").length,
@@ -288,8 +289,8 @@ export function ProviderGovernanceQueue({ kind, includeFamilies = [], excludeFam
     </div>
 
     <div className={styles.filters}>
-      <label className="admin-form-field"><span>{copy.search}</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={copy.search} aria-label={copy.search} /></label>
-      <label className="admin-form-field"><span>{copy.reviewState}</span><select value={state} onChange={(event) => setState(event.target.value as OnboardingState | "ALL")}>
+      <label className="admin-form-field"><span>{copy.search}</span><input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder={copy.search} aria-label={copy.search} /></label>
+      <label className="admin-form-field"><span>{copy.reviewState}</span><select value={state} onChange={(event) => { setState(event.target.value as OnboardingState | "ALL"); setPage(1); }}>
         <option value="ALL">{copy.allStates}</option>
         <option value="PENDING_REVIEW">{stateLabel("PENDING_REVIEW", copy)}</option>
         <option value="REQUEST_CHANGES">{stateLabel("REQUEST_CHANGES", copy)}</option>
@@ -301,7 +302,7 @@ export function ProviderGovernanceQueue({ kind, includeFamilies = [], excludeFam
 
     <div className={styles.queue}>
       {filtered.length === 0 && <div className={styles.empty}>{copy.noCases}</div>}
-      {paginateItems(filtered,page,pageSize).map((row) => {
+      {paginateItems(filtered,safePage,pageSize).map((row) => {
         const isOpen = expanded === row.id;
         const pendingCredentials = row.credentials.filter((credential) => credential.state === "PENDING").length;
         return <article className={styles.case} key={row.id}>
@@ -376,7 +377,7 @@ export function ProviderGovernanceQueue({ kind, includeFamilies = [], excludeFam
         </article>;
       })}
     </div>
-    <AdminPagination page={page} pageSize={pageSize} total={filtered.length} onPageChange={setPage} onPageSizeChange={(size)=>{setPageSize(size);setPage(1);}}/>
+    <AdminPagination page={safePage} pageSize={pageSize} total={filtered.length} onPageChange={setPage} onPageSizeChange={(size)=>{setPageSize(size);setPage(1);}}/>
   </section>;
 }
 
