@@ -17,13 +17,13 @@ assert.match(state, /int\s+_measurementRequestGeneration\s*=\s*0\s*;/, 'History 
 assert.match(history, /async\s*\{\s*if \(!mounted \|\| selectedMetric != code\) return;\s*final requestGeneration = \+\+_measurementRequestGeneration;\s*final loadGeneration = _loadGeneration;/, 'Reject unmounted or nonselected entry before claiming request');
 assert.equal((history.match(/\+\+_measurementRequestGeneration/g) ?? []).length, 1);
 assert.match(history, /bool ownsRequest\(\) =>\s*mounted &&\s*requestGeneration == _measurementRequestGeneration &&\s*loadGeneration == _loadGeneration &&\s*selectedMetric == code;/, 'Ownership must include mount, history identity, dashboard identity and metric');
-assert.match(history, /setState\(\(\) \{\s*chartLoading = true;\s*measurements = const \[\];\s*\}\);\s*try/, 'Accepted query clears previous values while starting spinner');
+assert.match(history, /setState\(\(\) \{\s*chartLoading = true;\s*chartError = null;\s*measurements = const \[\];\s*\}\);\s*try/, 'Accepted query clears previous values while starting spinner');
 assert.match(history, /final result = await api\.patientObservationHistory\(code, limit: 30\);\s*if \(!ownsRequest\(\)\) return;\s*setState\(\(\) => measurements = _maps\(result\['items'\]\)\);/, 'Stale success must not publish history');
-assert.match(history, /catch \(value\) \{\s*if \(ownsRequest\(\)\) setState\(\(\) => error = value\.toString\(\)\);\s*\}/, 'Stale failure must not replace current error');
+assert.match(history, /catch \(value\) \{\s*if \(ownsRequest\(\)\) setState\(\(\) => chartError = value\.toString\(\)\);\s*\}/, 'Stale failure must not replace current error');
 assert.match(history, /finally \{\s*if \(ownsRequest\(\)\) setState\(\(\) => chartLoading = false\);\s*\}/, 'Stale completion must not stop current spinner');
 assert.equal((history.match(/setState\(/g) ?? []).length, 4, 'Cover every history state commit');
-assert.doesNotMatch(history, /error = null/, 'Leave existing error clearing policy unchanged');
-assert.match(load, /final generation = \+\+_loadGeneration;\s*setState\(\(\) \{\s*loading = true;\s*_appointmentSnapshotReady = false;\s*error = null;\s*chartLoading = false;\s*measurements = const \[\];\s*\}\);\s*try/, 'Dashboard refresh must immediately reset invalidated history busy/data');
+assert.doesNotMatch(history, /\berror\s*=/, 'History must not change dashboard error');
+assert.match(load, /final generation = \+\+_loadGeneration;\s*setState\(\(\) \{\s*loading = true;\s*_appointmentSnapshotReady = false;\s*error = null;\s*chartError = null;\s*chartLoading = false;\s*measurements = const \[\];\s*\}\);\s*try/, 'Dashboard refresh must immediately reset invalidated history busy/data');
 assert.match(load, /await _loadMeasurements\(nextMetric\)/, 'Dashboard selected metric still loads history');
 assert.match(source, /onPressed:\s*widget\.onOpenVisits/, 'Preserve visits navigation');
 assert.match(source, /await api\.recordPatientObservation\(/, 'Preserve record API');

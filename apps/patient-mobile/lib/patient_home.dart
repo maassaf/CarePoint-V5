@@ -32,6 +32,7 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
   int _metricSelectionGeneration = 0;
   bool chartLoading = false;
   String? error;
+  String? chartError;
   List<Map<String, dynamic>> appointments = const [];
   List<Map<String, dynamic>> reminders = const [];
   List<Map<String, dynamic>> catalog = const [];
@@ -54,6 +55,7 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
       loading = true;
       _appointmentSnapshotReady = false;
       error = null;
+      chartError = null;
       chartLoading = false;
       measurements = const [];
     });
@@ -105,6 +107,7 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
 
     setState(() {
       chartLoading = true;
+      chartError = null;
       measurements = const [];
     });
     try {
@@ -112,7 +115,7 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
       if (!ownsRequest()) return;
       setState(() => measurements = _maps(result['items']));
     } catch (value) {
-      if (ownsRequest()) setState(() => error = value.toString());
+      if (ownsRequest()) setState(() => chartError = value.toString());
     } finally {
       if (ownsRequest()) setState(() => chartLoading = false);
     }
@@ -358,6 +361,24 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
                 const SizedBox(
                   height: 170,
                   child: Center(child: CircularProgressIndicator()),
+                )
+              else if (chartError != null)
+                Card(
+                  color: Theme.of(context).colorScheme.errorContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(children: [
+                      const Icon(Icons.error_outline),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(chartError!)),
+                      IconButton(
+                        onPressed: selectedMetric == null
+                            ? null
+                            : () => _loadMeasurements(selectedMetric!),
+                        icon: const Icon(Icons.refresh_outlined),
+                      ),
+                    ]),
+                  ),
                 )
               else if (values.isEmpty)
                 SizedBox(
