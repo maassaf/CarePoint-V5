@@ -28,6 +28,7 @@ class AdminMasterDataService {
   }
 
   async createSpecialty(principal: AuthPrincipal, input: SpecialtyInput) {
+    if (input.active !== undefined && typeof input.active !== "boolean") throw new BadRequestException("active must be a boolean.");
     const code = this.code(input.code, "code");
     const labels = this.labels(input.labels);
     if (input.parentId) await this.requireSpecialty(input.parentId);
@@ -39,16 +40,26 @@ class AdminMasterDataService {
   }
 
   async updateSpecialty(principal: AuthPrincipal, id: string, input: SpecialtyInput) {
+    if (input.active !== undefined && typeof input.active !== "boolean") throw new BadRequestException("active must be a boolean.");
     const current = await this.requireSpecialty(id);
     if (input.parentId === id) throw new BadRequestException("A specialty cannot be its own parent.");
-    if (input.parentId) await this.requireSpecialty(input.parentId);
+    if (input.parentId) {
+      const visited = new Set([id]);
+      let ancestorId: string | null = input.parentId;
+      while (ancestorId) {
+        if (visited.has(ancestorId)) throw new BadRequestException("A specialty parent hierarchy cannot contain a cycle.");
+        visited.add(ancestorId);
+        const ancestor = await this.requireSpecialty(ancestorId);
+        ancestorId = ancestor.parentId;
+      }
+    }
     const row = await this.prisma.medicalSpecialty.update({
       where: { id },
       data: {
         ...(input.code !== undefined ? { code: this.code(input.code, "code") } : {}),
         ...(input.labels !== undefined ? { labels: this.labels(input.labels) as unknown as Prisma.InputJsonValue } : {}),
         ...(input.parentId !== undefined ? { parentId: input.parentId || null } : {}),
-        ...(input.active !== undefined ? { active: Boolean(input.active) } : {}),
+        ...(input.active !== undefined ? { active: input.active } : {}),
       },
     });
     await this.log(principal, "MASTER_DATA_SPECIALTY_UPDATED", "MEDICAL_SPECIALTY", id, { previousCode: current.code, code: row.code, active: row.active });
@@ -71,6 +82,7 @@ class AdminMasterDataService {
   }
 
   async createCategory(principal: AuthPrincipal, input: CategoryInput) {
+    if (input.active !== undefined && typeof input.active !== "boolean") throw new BadRequestException("active must be a boolean.");
     const slug = this.slug(input.slug);
     const labels = this.labels(input.labels);
     const family = this.family(input.family);
@@ -90,6 +102,7 @@ class AdminMasterDataService {
   }
 
   async updateCategory(principal: AuthPrincipal, id: string, input: CategoryInput) {
+    if (input.active !== undefined && typeof input.active !== "boolean") throw new BadRequestException("active must be a boolean.");
     const current = await this.requireCategory(id);
     const row = await this.prisma.providerCategory.update({
       where: { id },
@@ -98,7 +111,7 @@ class AdminMasterDataService {
         ...(input.labels !== undefined ? { labels: this.labels(input.labels) as unknown as Prisma.InputJsonValue } : {}),
         ...(input.family !== undefined ? { family: this.family(input.family) } : {}),
         ...(input.requiredCredentialTypes !== undefined ? { requiredCredentialTypes: this.credentialTypes(input.requiredCredentialTypes) as unknown as Prisma.InputJsonValue } : {}),
-        ...(input.active !== undefined ? { active: Boolean(input.active) } : {}),
+        ...(input.active !== undefined ? { active: input.active } : {}),
       },
     });
     await this.log(principal, "MASTER_DATA_PROVIDER_CATEGORY_UPDATED", "PROVIDER_CATEGORY", id, { previousSlug: current.slug, slug: row.slug, active: row.active });
