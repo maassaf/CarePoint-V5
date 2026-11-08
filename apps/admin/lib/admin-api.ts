@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminBackendFetch, readBoundedAdminBackendBytes, readBoundedAdminBackendText } from "@/lib/admin-backend-policy.js";
 import {
+  AdminAuthError,
   clearAdminCookies,
   isTrustedSameOrigin,
   noStore,
@@ -17,12 +18,20 @@ interface ForwardOptions {
   requireSameOrigin?: boolean;
 }
 
+type AdminAccessResult =
+  | { kind: "authenticated"; accessToken: string; rotatedTokens?: AdminSessionTokens }
+  | { kind: "unauthenticated"; accessToken: null }
+  | { kind: "unavailable"; accessToken: null };
+
 export async function forwardAdminJson(request: NextRequest, path: string, options: ForwardOptions = {}) {
   if (options.requireSameOrigin && !isTrustedSameOrigin(request)) {
     return noStore(NextResponse.json({ message: "Cross-origin admin request denied." }, { status: 403 }));
   }
 
   const auth = await resolveAdminAccess(request);
+  if (auth.kind === "unavailable") {
+    return noStore(NextResponse.json({ message: "CarePoint authentication is temporarily unavailable." }, { status: 503 }));
+  }
   if (!auth.accessToken) {
     const response = NextResponse.json({ message: "Administrator authentication is required." }, { status: 401 });
     clearAdminCookies(response);
@@ -84,6 +93,9 @@ export async function forwardAdminBinary(
   }
 
   const auth = await resolveAdminAccess(request);
+  if (auth.kind === "unavailable") {
+    return noStore(NextResponse.json({ message: "CarePoint authentication is temporarily unavailable." }, { status: 503 }));
+  }
   if (!auth.accessToken) {
     const response = NextResponse.json({ message: "Administrator authentication is required." }, { status: 401 });
     clearAdminCookies(response);
@@ -149,13 +161,14 @@ export async function forwardAdminBinary(
   return response;
 }
 
-async function resolveAdminAccess(request: NextRequest): Promise<{ accessToken: string | null; rotatedTokens?: AdminSessionTokens }> {
+async function resolveAdminAccess(request: NextRequest): Promise<AdminAccessResult> {
   const { accessToken, refreshToken } = readAdminCookies(request);
   if (accessToken) {
     try {
       await validateCarePointAdmin(accessToken);
-      return { accessToken };
-    } catch {
+      return { kind: "authenticated", accessToken };
+    } catch (error) {
+      if (error instanceof AdminAuthError && error.status === 503) return { kind: "unavailable", accessToken: null };
       // Short-lived access may have expired; a valid refresh cookie can rotate below.
     }
   }
@@ -163,11 +176,12 @@ async function resolveAdminAccess(request: NextRequest): Promise<{ accessToken: 
   if (refreshToken) {
     try {
       const refreshed = await refreshCarePointAdmin(refreshToken);
-      return { accessToken: refreshed.tokens.accessToken, rotatedTokens: refreshed.tokens };
-    } catch {
-      return { accessToken: null };
+      return { kind: "authenticated", accessToken: refreshed.tokens.accessToken, rotatedTokens: refreshed.tokens };
+    } catch (error) {
+      if (error instanceof AdminAuthError && error.status === 503) return { kind: "unavailable", accessToken: null };
+      return { kind: "unauthenticated", accessToken: null };
     }
   }
 
-  return { accessToken: null };
+  return { kind: "unauthenticated", accessToken: null };
 }

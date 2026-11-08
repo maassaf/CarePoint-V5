@@ -42,7 +42,7 @@ binaryCode = eraseOnce(binaryCode, "JSON.parse(text) as { message?: unknown }", 
 binaryCode = eraseOnce(binaryCode, "let bytes: Uint8Array;", "let bytes;");
 let accessCode = between(apiSource, "async function resolveAdminAccess(", null, "access");
 accessCode = eraseOnce(accessCode,
-  "async function resolveAdminAccess(request: NextRequest): Promise<{ accessToken: string | null; rotatedTokens?: AdminSessionTokens }>",
+  "async function resolveAdminAccess(request: NextRequest): Promise<AdminAccessResult>",
   "async function resolveAdminAccess(request)");
 
 const routeParts = [
@@ -106,6 +106,10 @@ class MockNextResponse extends Response {
   }
 }
 
+class AdminAuthError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+
 function harness({
   cookies = { accessToken: "synthetic-access" },
   validationFails = false,
@@ -124,6 +128,7 @@ function harness({
   const cookieActions = [];
   const request = Object.freeze({ synthetic: true });
   const dependencies = {
+    AdminAuthError,
     NextResponse: MockNextResponse,
     Uint8Array,
     URLSearchParams,
