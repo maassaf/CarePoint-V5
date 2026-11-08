@@ -25,7 +25,8 @@ for (const [name, end] of [["saveSpecialty", "  async function saveCategory("], 
     assert.ok(handler.indexOf("if (missingLocales.length > 0)") < acquire);
     assert.match(handler, /if \(missingLocales.length > 0\) \{[\s\S]*?\.focus\(\);\s*return;\s*\}/, name + ": invalid draft returns without acquiring");
   } else {
-    assert.ok(handler.indexOf("if (active && !window.confirm(t.confirmDeactivate)) return;") < acquire, "Cancelled deactivate leaves lock free");
+    const confirmIndex = handler.indexOf("if (active && !window.confirm(t.confirmDeactivate)) return;");
+    assert.ok(confirmIndex >= 0 && confirmIndex < acquire, "Cancelled deactivate leaves lock free");
   }
   assert.match(handler, /mutationLock.current = true;\s*setMutationPending\(true\);\s*const owner = lifecycle.current;/);
   assert.match(handler, /if \(!mounted.current \|\| owner !== lifecycle.current\) return;\s*(?:setSpecialtySaveAttempted\(false\);\s*setSpecialtyEdit\([^\n]+\);\s*|setCategorySaveAttempted\(false\);\s*setCategoryEdit\([^\n]+\);\s*)?await load\((?:t.saved)?\);/, name + ": obsolete success cannot reset editor or start refresh");
@@ -34,5 +35,10 @@ for (const [name, end] of [["saveSpecialty", "  async function saveCategory("], 
 }
 assert.match(source, /\{mutationPending \? <p role="status">\{t.saving\}<\/p> : busy \? <p>\{t.loading\}<\/p> : tab === "specialties" \? <>[\s\S]*?<CatalogTable rows=\{specialties\}[\s\S]*?<CatalogTable rows=\{visibleCategories\}[\s\S]*?<\/>\}/, "Outer pending branch hides BOTH editors, Save/Cancel, and row Edit/Toggle controls");
 assert.equal((source.match(/saving:"[^"]+"/g) ?? []).length, 4, "Saving feedback exists in all four locales");
+for (const tab of ["specialties", "providers"]) {
+  const button = source.split("\n").find(line => line.includes('onClick={()=>setTab("' + tab + '")}'));
+  assert.ok(button, tab + ": tab button must exist");
+  assert.ok(button.includes("disabled={mutationPending}"), tab + ": pending mutation prevents tab changes");
+}
 assert.match(source, /return \(\) => \{ loadGeneration.current \+= 1; \};/, "Existing GET cleanup invalidation retained");
 console.log("PASS: master-data mutation single-flight source-only contract (not React events/DOM/API UAT)");

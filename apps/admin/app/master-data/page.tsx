@@ -213,8 +213,8 @@ export default function MasterDataPage() {
       </div>
     </section>
     <div style={{display:"flex",gap:8,margin:"18px 0"}}>
-      <button className={tab==="specialties"?"primary-button":"secondary-button"} onClick={()=>setTab("specialties")}>{t.specialties}</button>
-      <button className={tab==="providers"?"primary-button":"secondary-button"} onClick={()=>setTab("providers")}>{t.providers}</button>
+      <button disabled={mutationPending} className={tab==="specialties"?"primary-button":"secondary-button"} onClick={()=>setTab("specialties")}>{t.specialties}</button>
+      <button disabled={mutationPending} className={tab==="providers"?"primary-button":"secondary-button"} onClick={()=>setTab("providers")}>{t.providers}</button>
     </div>
     {mutationPending ? <p role="status">{t.saving}</p> : busy ? <p>{t.loading}</p> : tab === "specialties" ? <>
       <section style={{...card,marginBottom:18}}>
