@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n, type Locale } from "@/lib/i18n";
 import { AdminPagination, paginateItems, clampPage } from "@/components/AdminPagination";
 import styles from "./ProviderGovernanceQueue.module.css";
@@ -123,16 +123,21 @@ export function ProviderGovernanceQueue({ kind, includeFamilies = [], excludeFam
   const [page,setPage]=useState(1);
   const [pageSize,setPageSize]=useState(10);
 
+  const loadSequence = useRef(0);
+
   async function load() {
+    const requestId = ++loadSequence.current;
     setLoading(true);
     setError("");
     try {
       const response = await fetch("/api/admin/governance/onboarding", { cache: "no-store" });
+      if (requestId !== loadSequence.current) return;
       if (response.status === 401) {
         window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
         return;
       }
       const payload = await response.json().catch(() => ({}));
+      if (requestId !== loadSequence.current) return;
       if (!response.ok || !Array.isArray(payload)) throw new Error(messageOf(payload, copy.actionFailed));
       const includeSet = new Set(includeFamiliesParam.split(",").filter(Boolean));
       const excludeSet = new Set(excludeFamiliesParam.split(",").filter(Boolean));
@@ -147,13 +152,13 @@ export function ProviderGovernanceQueue({ kind, includeFamilies = [], excludeFam
       setRows(next);
       setPage((value)=>clampPage(value,next.length,pageSize));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : copy.actionFailed);
+      if (requestId === loadSequence.current) setError(cause instanceof Error ? cause.message : copy.actionFailed);
     } finally {
-      setLoading(false);
+      if (requestId === loadSequence.current) setLoading(false);
     }
   }
 
-  useEffect(() => { void load(); }, [kind, includeFamiliesParam, excludeFamiliesParam]);
+  useEffect(() => { void load(); return () => { loadSequence.current++; }; }, [kind, includeFamiliesParam, excludeFamiliesParam]);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
