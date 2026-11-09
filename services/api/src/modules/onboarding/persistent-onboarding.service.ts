@@ -547,28 +547,27 @@ export class PersistentOnboardingService {
 
     const result = await this.prisma.$transaction(async (tx) => {
       const provider = await tx.provider.findUnique({ where: { userId: record.userId } });
-      if (provider) {
-        await this.archiveOnboardingCredentials(
-          tx,
-          provider.id,
-          record.credentials,
-          principal.accountId,
-          "Application rejected during onboarding review.",
-        );
-        await tx.provider.update({ where: { id: provider.id }, data: { status: "REJECTED" } });
-        if (provider.status !== "REJECTED") {
-          await tx.providerGovernanceHistory.create({
-            data: {
-              providerId: provider.id,
-              domain: "PROVIDER",
-              targetId: provider.id,
-              fromStatus: provider.status,
-              toStatus: "REJECTED",
-              reason: reviewNote,
-              actorId: principal.accountId,
-            },
-          });
-        }
+      if (!provider || provider.class !== record.kind) throw new ConflictException("Provider domain does not match onboarding.");
+      await this.archiveOnboardingCredentials(
+        tx,
+        provider.id,
+        record.credentials,
+        principal.accountId,
+        "Application rejected during onboarding review.",
+      );
+      await tx.provider.update({ where: { id: provider.id }, data: { status: "REJECTED" } });
+      if (provider.status !== "REJECTED") {
+        await tx.providerGovernanceHistory.create({
+          data: {
+            providerId: provider.id,
+            domain: "PROVIDER",
+            targetId: provider.id,
+            fromStatus: provider.status,
+            toStatus: "REJECTED",
+            reason: reviewNote,
+            actorId: principal.accountId,
+          },
+        });
       }
       return tx.providerOnboarding.update({
         where: { id: onboardingId },
