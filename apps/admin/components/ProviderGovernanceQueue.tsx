@@ -138,6 +138,7 @@ export function ProviderGovernanceQueue({ kind, includeFamilies = [], excludeFam
       const excludeSet = new Set(excludeFamiliesParam.split(",").filter(Boolean));
       const next=(payload as Onboarding[]).filter((item) => {
         if (item.kind !== kind) return false;
+        if (item.state !== "PENDING_REVIEW" && item.state !== "REQUEST_CHANGES") return false;
         const family = item.providerCategory?.family ?? "";
         if (includeSet.size > 0 && !includeSet.has(family)) return false;
         if (excludeSet.has(family)) return false;
