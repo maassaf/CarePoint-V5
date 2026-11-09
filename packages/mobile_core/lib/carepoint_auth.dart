@@ -418,6 +418,14 @@ class _CarePointLoginGateState extends State<CarePointLoginGate> {
   }
 
   Future<void> submit() async {
+    if (busy) return;
+    if (challengeId != null) {
+      final code = mfa.text.trim();
+      if (code.length != 6 || !RegExp(r'^[0-9]{6}$').hasMatch(code)) {
+        setState(() => error = _mfaInputFormatError(widget.locale));
+        return;
+      }
+    }
     setState(() { busy = true; error = null; });
     try {
       final next = challengeId == null ? await api.login(email.text, password.text) : await api.completeMfa(challengeId!, mfa.text);
@@ -621,6 +629,13 @@ class _CarePointLoginGateState extends State<CarePointLoginGate> {
     );
   }
 }
+
+String _mfaInputFormatError(CarePointLocale locale) => switch (locale) {
+  CarePointLocale.en => 'Enter the 6-digit code (0–9).',
+  CarePointLocale.ar => 'أدخل الرمز المكوّن من 6 أرقام (0–9).',
+  CarePointLocale.fr => 'Saisissez le code à 6 chiffres (0–9).',
+  CarePointLocale.es => 'Introduce el código de 6 dígitos (0–9).',
+};
 
 String _differentAccountLabel(CarePointLocale locale) => switch (locale) {
   CarePointLocale.en => 'Use a different account',
