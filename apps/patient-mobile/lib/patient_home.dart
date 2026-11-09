@@ -268,7 +268,9 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
           children: [
             _sectionHeader(Icons.medication_outlined, t('medicationReminder')),
             const SizedBox(height: 10),
-            if (enabled.isEmpty)
+            if (!_appointmentSnapshotReady)
+              Text(t(loading ? 'medicationRemindersLoading' : 'medicationRemindersUnavailable'))
+            else if (enabled.isEmpty)
               Text(t('noMedicationReminders'))
             else ...[
               Text(
@@ -773,6 +775,8 @@ String patientHomeText(CarePointLocale locale, String key) {
       'noUpcomingVisit': 'No upcoming appointment.',
       'openVisits': 'Open my visits',
       'medicationReminder': 'Medication reminder',
+      'medicationRemindersLoading': 'Loading medication reminders…',
+      'medicationRemindersUnavailable': 'Medication reminders are unavailable right now.',
       'noMedicationReminders': 'No active medication reminders.',
       'activeReminders': 'active reminders',
       'reminderConfigured': 'Reminder configured',
@@ -804,6 +808,8 @@ String patientHomeText(CarePointLocale locale, String key) {
       'noUpcomingVisit': 'No hay una próxima cita.',
       'openVisits': 'Abrir mis visitas',
       'medicationReminder': 'Recordatorio de medicación',
+      'medicationRemindersLoading': 'Cargando recordatorios de medicación…',
+      'medicationRemindersUnavailable': 'Los recordatorios de medicación no están disponibles en este momento.',
       'noMedicationReminders': 'No hay recordatorios de medicación activos.',
       'activeReminders': 'recordatorios activos',
       'reminderConfigured': 'Recordatorio configurado',
@@ -835,6 +841,8 @@ String patientHomeText(CarePointLocale locale, String key) {
       'noUpcomingVisit': 'Aucun prochain rendez-vous.',
       'openVisits': 'Ouvrir mes visites',
       'medicationReminder': 'Rappel de médicament',
+      'medicationRemindersLoading': 'Chargement des rappels de médicaments…',
+      'medicationRemindersUnavailable': 'Les rappels de médicaments sont indisponibles pour le moment.',
       'noMedicationReminders': 'Aucun rappel de médicament actif.',
       'activeReminders': 'rappels actifs',
       'reminderConfigured': 'Rappel configuré',
@@ -866,6 +874,8 @@ String patientHomeText(CarePointLocale locale, String key) {
       'noUpcomingVisit': 'لا يوجد موعد قادم.',
       'openVisits': 'فتح زياراتي',
       'medicationReminder': 'تذكير الدواء',
+      'medicationRemindersLoading': 'جارٍ تحميل تذكيرات الأدوية…',
+      'medicationRemindersUnavailable': 'تذكيرات الأدوية غير متاحة حاليًا.',
       'noMedicationReminders': 'لا توجد تذكيرات دوائية نشطة.',
       'activeReminders': 'تذكيرات نشطة',
       'reminderConfigured': 'تم إعداد التذكير',
