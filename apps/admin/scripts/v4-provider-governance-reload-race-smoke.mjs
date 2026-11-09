@@ -9,7 +9,7 @@ function between(start, end) {
   assert.equal(source.split(end).length, 2, `unique end: ${end}`);
   return source.split(start)[1].split(end)[0];
 }
-const loadBody = between('  async function load() {', '\n  useEffect(() => { void load();');
+const loadBody = between('  async function load(ownerGeneration?: number) {', '\n  useEffect(() => { void load();');
 const actBody = between('  async function act(row: Onboarding, action: GovernanceAction, credentialId?: string) {', '\n  if (loading) return');
 const effect = source.match(/useEffect\(\(\) => \{ void load\(\);(?: return \(\) => \{[^}]+\};)? \}, \[kind, includeFamiliesParam, excludeFamiliesParam\]\);/g);
 assert.equal(effect?.length, 1, 'unique effect');
@@ -21,7 +21,7 @@ function harness() {
   const state = { rows:[row('X'), row('Y')], page:5, loading:false, error:'', notes:{X:'note'}, working:'', expanded:null, redirects:[] };
   const gets=[], posts=[];
   const set = name => value => { state[name] = typeof value === 'function' ? value(state[name]) : value; };
-  const context = { state, gets, posts, loadSequence:{current:0}, kind:'DOCTOR', includeFamiliesParam:'', excludeFamiliesParam:'', pageSize:1,
+  const context = { state, gets, posts, loadSequence:{current:0}, lifecycleGeneration:{current:0}, kind:'DOCTOR', includeFamiliesParam:'', excludeFamiliesParam:'', pageSize:1,
     notes:state.notes, copy:{actionFailed:'failed', noteRequired:'note required'}, Error, Set, Array, encodeURIComponent,
     window:{location:{pathname:'/admin',assign:url=>state.redirects.push(url)}},
     messageOf:(p,f)=>p.message || f, clampPage:(p,n,size)=>Math.max(1,Math.min(p,Math.ceil(n/size)||1)),
@@ -29,7 +29,7 @@ function harness() {
     fetch:(url)=>{ const d=deferred(); (url.endsWith('/action') ? posts : gets).push(d); return d.promise; }
   };
   vm.createContext(context);
-  vm.runInContext(`async function load() {${loadBody.replace('(payload as Onboarding[])','(payload)')}\nasync function act(row, action, credentialId) {${actBody}\nfunction effect() {${effectBody}}`, context);
+  vm.runInContext(`async function load(ownerGeneration) {${loadBody.replace('(payload as Onboarding[])','(payload)')}\nasync function act(row, action, credentialId) {${actBody}\nfunction effect() {${effectBody}}`, context);
   return context;
 }
 const ids = h => Array.from(h.state.rows, x=>x.id);

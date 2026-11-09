@@ -13,7 +13,7 @@ function onlyMatch(haystack, pattern, owner) {
   return matches[0];
 }
 
-const loadStart = onlyMatch(source, /async function load\(\)\s*\{/g, 'load').index;
+const loadStart = onlyMatch(source, /async function load\(ownerGeneration\?: number\)\s*\{/g, 'load').index;
 const useEffectStart = source.indexOf('\n  useEffect(', loadStart);
 assert.ok(useEffectStart > loadStart, 'load must end before the existing effect');
 const loadSource = source.slice(loadStart, useEffectStart);
@@ -90,7 +90,7 @@ test('queue retains server reload and existing row flow', () => {
     /async function act\(row: Onboarding, action: GovernanceAction, credentialId\?: string\)\s*\{([\s\S]*?)\n\s*\}\s*\n\s*if\s*\(loading\)/g,
     'governance action',
   )[1];
-  assert.match(act, /if \(!response\.ok\) throw[\s\S]*?await load\(\);\s*setExpanded\(/);
+  assert.match(act, /if \(!response\.ok\) throw[\s\S]*?await load\(owner\);\s*if \(!current\(\)\) return;\s*setExpanded\(/);
 });
 
 const actBody = onlyMatch(source, /async function act\(row: Onboarding, action: GovernanceAction, credentialId\?: string\)\s*\{([\s\S]*?)\n\s*\}\s*\n\s*if\s*\(loading\)/g, 'governance action callback')[1];
@@ -98,7 +98,7 @@ const actBody = onlyMatch(source, /async function act\(row: Onboarding, action: 
 function actionHarness(status = 200) {
   const state = { rows: [row('case', 'PENDING_REVIEW'), row('other', 'PENDING_REVIEW')], notes: { case: 'review note' }, error: '', loads: 0, redirects: [] };
   const context = {
-    notes: state.notes, copy: { noteRequired: 'required', actionFailed: 'action failed' },
+    lifecycleGeneration: { current: 0 }, notes: state.notes, copy: { noteRequired: 'required', actionFailed: 'action failed' },
     setRows: update => { state.pendingUpdate = update; },
     setNotes: update => { state.notes = update(state.notes); },
     setError: value => { state.error = value; },

@@ -61,7 +61,7 @@ const actBody = capture(/async function act\(row: Onboarding, action: Governance
 function harness(note, responseOk = false) {
   const state = { notes: { case: note }, error: "", expanded: null, working: "", calls: [], loads: 0 };
   const context = {
-    notes: state.notes, copy: { noteRequired: "required", actionFailed: "failed" },
+    lifecycleGeneration: { current: 0 }, notes: state.notes, copy: { noteRequired: "required", actionFailed: "failed" },
     setError: value => { state.error = value; },
     setExpanded: value => { state.expanded = value; },
     setWorking: value => { state.working = value; },

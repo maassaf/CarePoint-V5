@@ -124,20 +124,24 @@ export function ProviderGovernanceQueue({ kind, includeFamilies = [], excludeFam
   const [pageSize,setPageSize]=useState(10);
 
   const loadSequence = useRef(0);
+  const lifecycleGeneration = useRef(0);
 
-  async function load() {
+  async function load(ownerGeneration?: number) {
+    const owner = ownerGeneration === undefined ? lifecycleGeneration.current : ownerGeneration;
+    if (owner !== lifecycleGeneration.current) return;
     const requestId = ++loadSequence.current;
+    const current = () => requestId === loadSequence.current && owner === lifecycleGeneration.current;
     setLoading(true);
     setError("");
     try {
       const response = await fetch("/api/admin/governance/onboarding", { cache: "no-store" });
-      if (requestId !== loadSequence.current) return;
+      if (!current()) return;
       if (response.status === 401) {
         window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
         return;
       }
       const payload = await response.json().catch(() => ({}));
-      if (requestId !== loadSequence.current) return;
+      if (!current()) return;
       if (!response.ok || !Array.isArray(payload)) throw new Error(messageOf(payload, copy.actionFailed));
       const includeSet = new Set(includeFamiliesParam.split(",").filter(Boolean));
       const excludeSet = new Set(excludeFamiliesParam.split(",").filter(Boolean));
@@ -152,13 +156,13 @@ export function ProviderGovernanceQueue({ kind, includeFamilies = [], excludeFam
       setRows(next);
       setPage((value)=>clampPage(value,next.length,pageSize));
     } catch (cause) {
-      if (requestId === loadSequence.current) setError(cause instanceof Error ? cause.message : copy.actionFailed);
+      if (current()) setError(cause instanceof Error ? cause.message : copy.actionFailed);
     } finally {
-      if (requestId === loadSequence.current) setLoading(false);
+      if (current()) setLoading(false);
     }
   }
 
-  useEffect(() => { void load(); return () => { loadSequence.current++; }; }, [kind, includeFamiliesParam, excludeFamiliesParam]);
+  useEffect(() => { void load(); return () => { loadSequence.current++; lifecycleGeneration.current++; }; }, [kind, includeFamiliesParam, excludeFamiliesParam]);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -254,6 +258,8 @@ export function ProviderGovernanceQueue({ kind, includeFamilies = [], excludeFam
       setExpanded(row.id);
       return;
     }
+    const owner = lifecycleGeneration.current;
+    const current = () => owner === lifecycleGeneration.current;
     const key = `${row.id}:${credentialId || action}`;
     setWorking(key);
     setError("");
@@ -263,23 +269,28 @@ export function ProviderGovernanceQueue({ kind, includeFamilies = [], excludeFam
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ action, onboardingId: row.id, ...(credentialId ? { credentialId } : {}), ...(note ? { note } : {}) }),
       });
+      if (!current()) return;
       if (response.status === 401) {
         window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
         return;
       }
       const payload = await response.json().catch(() => ({}));
+      if (!current()) return;
       if (!response.ok) throw new Error(messageOf(payload, copy.actionFailed));
       if (action === "approve" || action === "reject") {
         setRows((current) => current.filter((item) => item.id !== row.id));
       }
       setNotes((current) => ({ ...current, [row.id]: "" }));
-      await load();
+      await load(owner);
+      if (!current()) return;
       setExpanded(action === "approve" || action === "reject" ? null : row.id);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : copy.actionFailed);
-      setExpanded(row.id);
+      if (current()) {
+        setError(cause instanceof Error ? cause.message : copy.actionFailed);
+        setExpanded(row.id);
+      }
     } finally {
-      setWorking("");
+      if (current()) setWorking("");
     }
   }
 
