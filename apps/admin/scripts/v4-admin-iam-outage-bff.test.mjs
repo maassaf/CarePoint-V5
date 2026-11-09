@@ -74,7 +74,10 @@ for (const method of ['forwardAdminJson', 'forwardAdminBinary']) {
     assert.equal(r.headers.get('pragma'), 'no-cache');
     assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
     assert.equal(r.headers.get('set-cookie'), null);
-    assert.doesNotMatch(await r.text(), /secret|endpoint|token|refresh/i);
+    assert.doesNotMatch(await r.clone().text(), /secret|endpoint|token|refresh/i);
+    assert.deepEqual(await r.json(), {
+      message: 'CarePoint authentication is temporarily unavailable.',
+    });
     assert.deepEqual(h.events, expectedEvents); assert.deepEqual(h.calls, []); assert.deepEqual(h.mutations, []);
   });
   test(`${method}: successful access and rotation preserve forwarding`, async () => {
@@ -114,7 +117,7 @@ for (const method of ['forwardAdminJson', 'forwardAdminBinary']) {
     }
     for (const config of [{ backendError: true }, { readerError: true }, { malformed: true, backendStatus: 403 }]) {
       const h = harness(config), r = await h[method]({}, '/resource');
-      assert.equal(r.status, config.backendError ? 503 : config.readerError ? (method === 'forwardAdminJson' ? 502 : 502) : 403);
+      assert.equal(r.status, config.backendError ? 503 : config.readerError ? 502 : 403);
       assert.doesNotMatch(await r.text(), /private|bounded|offline/);
     }
   });
