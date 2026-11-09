@@ -264,6 +264,9 @@ export function ProviderGovernanceQueue({ kind, includeFamilies = [], excludeFam
       }
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(messageOf(payload, copy.actionFailed));
+      if (action === "approve" || action === "reject") {
+        setRows((current) => current.filter((item) => item.id !== row.id));
+      }
       setNotes((current) => ({ ...current, [row.id]: "" }));
       await load();
       setExpanded(action === "approve" || action === "reject" ? null : row.id);

@@ -74,7 +74,7 @@ test('category family include and exclude rules remain active', () => {
   assert.deepEqual(visibleIds(payload, 'OTHER_PROVIDER', ['clinic', 'air'], ['air']), ['clinic']);
 });
 
-test('final state returned on reload disappears without client-side delete', () => {
+test('final state returned on reload disappears from the actionable queue', () => {
   const draft = row('application', 'PENDING_REVIEW');
   assert.deepEqual(visibleIds([draft]), ['application']);
   const persisted = { ...draft, state: 'APPROVED' };
@@ -91,5 +91,58 @@ test('queue retains server reload and existing row flow', () => {
     'governance action',
   )[1];
   assert.match(act, /if \(!response\.ok\) throw[\s\S]*?await load\(\);\s*setExpanded\(/);
-  assert.doesNotMatch(act, /setRows\(|\.filter\(/);
+});
+
+const actBody = onlyMatch(source, /async function act\(row: Onboarding, action: GovernanceAction, credentialId\?: string\)\s*\{([\s\S]*?)\n\s*\}\s*\n\s*if\s*\(loading\)/g, 'governance action callback')[1];
+
+function actionHarness(status = 200) {
+  const state = { rows: [row('case', 'PENDING_REVIEW'), row('other', 'PENDING_REVIEW')], notes: { case: 'review note' }, error: '', loads: 0, redirects: [] };
+  const context = {
+    notes: state.notes, copy: { noteRequired: 'required', actionFailed: 'action failed' },
+    setRows: update => { state.pendingUpdate = update; },
+    setNotes: update => { state.notes = update(state.notes); },
+    setError: value => { state.error = value; },
+    setExpanded: () => {}, setWorking: () => {},
+    load: async () => { state.loads++; try { throw new Error('reload failed'); } catch (error) { state.error = error.message; } },
+    fetch: async () => { if (status === 'network') throw new Error('network'); return { status, ok: status >= 200 && status < 300, json: async () => ({}) }; },
+    messageOf: (_, fallback) => fallback,
+    window: { location: { pathname: '/governance', assign: url => state.redirects.push(url) } },
+  };
+  return { state, act: runInNewContext('(async function(row, action, credentialId) {' + actBody + '})', context) };
+}
+
+test('successful terminal actions dismiss only their row before a failed reload', async () => {
+  for (const action of ['approve', 'reject']) {
+    const { state, act } = actionHarness();
+    await act({ id: 'case' }, action);
+    assert.equal(typeof state.pendingUpdate, 'function', action);
+    state.rows = state.pendingUpdate(state.rows);
+    assert.deepEqual(state.rows.map(item => item.id), ['other'], action);
+    assert.equal(state.loads, 1, action);
+    assert.equal(state.error, 'reload failed', action);
+  }
+});
+
+test('failed and unauthorized terminal actions preserve the row and note without reload', async () => {
+  for (const status of [403, 409, 500, 401, 'network']) {
+    for (const action of ['approve', 'reject']) {
+      const { state, act } = actionHarness(status);
+      await act({ id: 'case' }, action);
+      assert.equal(state.pendingUpdate, undefined);
+      assert.deepEqual(state.rows.map(item => item.id), ['case', 'other']);
+      assert.equal(state.notes.case, 'review note');
+      assert.equal(state.loads, 0);
+      assert.equal(state.redirects.length, status === 401 ? 1 : 0);
+    }
+  }
+});
+
+test('successful nonterminal actions do not locally dismiss their row', async () => {
+  for (const action of ['request-changes', 'credential-verify', 'credential-reject']) {
+    const { state, act } = actionHarness();
+    await act({ id: 'case' }, action, action.startsWith('credential-') ? 'credential' : undefined);
+    assert.equal(state.pendingUpdate, undefined, action);
+    assert.deepEqual(state.rows.map(item => item.id), ['case', 'other'], action);
+    assert.equal(state.loads, 1, action);
+  }
 });
