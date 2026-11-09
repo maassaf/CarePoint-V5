@@ -55,6 +55,88 @@ for (const locale of ["CarePointLocale.en","CarePointLocale.ar","CarePointLocale
   assert.ok(mobile.includes(locale), `Missing PAT-107 locale ${locale}`);
 }
 
+// Profile Health Questionnaire follows personal information. This is a
+// deliberately layout-bound source contract, not a Dart parser or widget test.
+function uniqueMatch(source, pattern, name) {
+  const matches = [...source.matchAll(pattern)];
+  assert.equal(matches.length, 1, `${name}: expected exactly one boundary`);
+  return matches[0];
+}
+
+function profileActions(source) {
+  assert.equal((source.match(/\bWidget accountTab\(\)\s*=>/g) || []).length, 1, "ambiguous accountTab");
+  const account = uniqueMatch(source, /  Widget accountTab\(\) =>[\s\S]*?\n  @override\n  Widget build\(/g, "accountTab")[0];
+  const wrap = uniqueMatch(account, /          return Wrap\(\n            spacing: gap,\n            runSpacing: gap,\n            children: \[\n([\s\S]*?)\n            \],\n          \);/g, "account Wrap children")[1];
+  assert.equal((account.match(/\breturn Wrap\(/g) || []).length, 1, "ambiguous account Wrap");
+  const actions = wrap.match(/              entry\((?:FilledButton\.tonalIcon|OutlinedButton\.icon)\(\n(?:                [^\n]*\n)*              \)\),/g) || [];
+  assert.ok(actions.length > 0, "missing account actions");
+  assert.equal(wrap, actions.join("\n"), "unexpected account children layout");
+  return actions;
+}
+
+function checkProfile(source) {
+  const actions = profileActions(source);
+  const keys = ["patient-edit-profile-entry", "patient-profile-questionnaire-entry", "patient-emergency-contacts-entry"];
+  const indices = keys.map((key) => {
+    const valueKey = `ValueKey('${key}')`;
+    const keyPattern = new RegExp(`ValueKey\\s*\\(\\s*['\"]${key}['\"]\\s*\\)`, "g");
+    assert.equal((source.match(keyPattern) || []).length, 1, `profile_questionnaire_key_unique: ${key}`);
+    const matches = actions.map((action, index) => action.includes(valueKey) ? index : -1).filter((index) => index >= 0);
+    assert.equal(matches.length, 1, `profile action unique: ${key}`);
+    return matches[0];
+  });
+  const [editIndex, profileIndex, emergencyIndex] = indices;
+  assert.equal(profileIndex, editIndex + 1, "profile_questionnaire_follows_personal_information");
+  assert.equal(emergencyIndex, profileIndex + 1, "profile_questionnaire_follows_personal_information");
+  assert.match(actions[profileIndex], /onPressed: openRequestedQuestionnaires,/);
+  assert.match(actions[profileIndex], /label: Text\(questionnaireRequestText\(widget\.locale, 'patientTitle'\)\),/);
+}
+
+assert.match(main, /Future<void> openRequestedQuestionnaires\(\) async \{ await Navigator\.push<void>\(context, MaterialPageRoute\(builder: \(_\) => Directionality\(textDirection: widget\.locale\.textDirection, child: PatientQuestionnaireRequestsPage\(session: widget\.session, locale: widget\.locale\)\)\)\); \}/);
+function checkClinical(source) {
+  assert.equal((source.match(/\bWidget healthTab\(\)\s*=>/g) || []).length, 1, "ambiguous healthTab");
+  const health = uniqueMatch(source, /  Widget healthTab\(\) => PatientHealthOverviewPage\([\s\S]*?\n  \);\n\n  Widget _homeQuickActions\(/g, "healthTab")[0];
+  assert.equal((health.match(/additionalTools: Column\(/g) || []).length, 1, "ambiguous clinical column");
+  const children = uniqueMatch(health, /    additionalTools: Column\(\n      crossAxisAlignment: CrossAxisAlignment\.stretch,\n      children: \[\n([\s\S]*?)\n      \],\n    \),/g, "clinical children")[1];
+  // Recognize the entire observed list so an early or nested closure fails closed.
+  const items = children.match(/(?:        Padding\(padding: [^\n]+\n          [^\n]+\n        \)\)\),|        PatientQuestionnaireStatusCard\(session: widget\.session, locale: widget\.locale\),)/g) || [];
+  assert.equal(children, items.join("\n"), "unexpected clinical children layout");
+  const card = "PatientQuestionnaireStatusCard(session: widget.session, locale: widget.locale)";
+  assert.equal(items.filter((item) => item.includes(card)).length, 1, "clinical status card missing or ambiguous");
+  const entry = items.filter((item) => item.includes("ValueKey('patient-questionnaire-requests-entry')"));
+  assert.equal(entry.length, 1, "clinical questionnaire entry missing or ambiguous");
+  assert.match(entry[0], /onPressed: openRequestedQuestionnaires, icon: const Icon\(Icons\.fact_check_outlined\), label: Text\(questionnaireRequestText\(widget\.locale, 'patientTitle'\)\)/);
+}
+checkClinical(main);
+checkProfile(main);
+
+// Exercise the same source contract against in-memory negative mutations.
+const actions = profileActions(main);
+const profile = actions.find((action) => action.includes("ValueKey('patient-profile-questionnaire-entry')"));
+const emergency = actions.find((action) => action.includes("ValueKey('patient-emergency-contacts-entry')"));
+const mutants = {
+  missing: main.replace(`${profile}\n`, ""),
+  clinicalOnly: main.replace(profile, profile.replace("patient-profile-questionnaire-entry", "patient-questionnaire-requests-entry")),
+  duplicate: main.replace(profile, `${profile}\n${profile}`),
+  moved: main.replace(`${profile}\n${emergency}`, `${emergency}\n${profile}`),
+  unkeyed: main.replace(profile, `${profile}\n              entry(OutlinedButton.icon(\n                onPressed: openProfile,\n                icon: const Icon(Icons.edit_outlined),\n                label: Text(patientProfileText(widget.locale, 'edit')),\n              )),`),
+  callback: main.replace(profile, profile.replace("onPressed: openRequestedQuestionnaires", "onPressed: openProfile")),
+  label: main.replace(profile, profile.replace("'patientTitle'", "'title'")),
+};
+for (const [name, mutant] of Object.entries(mutants)) {
+  assert.notEqual(mutant, main, `mutant ${name} must change source`);
+  assert.throws(() => checkProfile(mutant), undefined, `mutant ${name} must fail`);
+}
+console.log("Profile source-contract negative mutants passed: " + Object.keys(mutants).join(", "));
+const clinicalCard = "        PatientQuestionnaireStatusCard(session: widget.session, locale: widget.locale),\n";
+const clinicalEntry = /        Padding\(padding: [^\n]*OutlinedButton\.icon\(\n          key: const ValueKey\('patient-questionnaire-requests-entry'\)[^\n]*\n        \)\)\),\n/;
+const clinicalAction = uniqueMatch(main, new RegExp(clinicalEntry.source, "g"), "clinical action fixture")[0];
+for (const [name, fixture] of [["card", clinicalCard], ["action", clinicalAction]]) {
+  const mutant = main.replace(fixture, "").replace("  Widget _homeQuickActions()", `${fixture}  Widget _homeQuickActions()`);
+  assert.notEqual(mutant, main, `clinical ${name} mutant must change source`);
+  assert.throws(() => checkClinical(mutant), undefined, `relocated clinical ${name} must fail`);
+}
+console.log("Clinical group negative mutants passed: relocated card, relocated action");
 console.log("PAT-107 questionnaire staleness reminder acceptance passed");
 
 function read(relative) {

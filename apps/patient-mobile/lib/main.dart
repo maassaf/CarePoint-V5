@@ -431,6 +431,12 @@ class _PatientShellState extends State<PatientShell> {
                 label: Text(patientProfileText(widget.locale, 'edit')),
               )),
               entry(OutlinedButton.icon(
+                key: const ValueKey('patient-profile-questionnaire-entry'),
+                onPressed: openRequestedQuestionnaires,
+                icon: const Icon(Icons.fact_check_outlined),
+                label: Text(questionnaireRequestText(widget.locale, 'patientTitle')),
+              )),
+              entry(OutlinedButton.icon(
                 key: const ValueKey('patient-emergency-contacts-entry'),
                 onPressed: openEmergencyContacts,
                 icon: const Icon(Icons.contact_emergency_outlined),
