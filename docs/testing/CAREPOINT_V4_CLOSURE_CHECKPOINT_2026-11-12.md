@@ -1,0 +1,58 @@
+# CarePoint V4 — consolidated development closure checkpoint
+
+**Date:** 2026-11-12 (Asia/Beirut)
+**Source candidate:** candidate/v4-source-security-ci-20261112
+**Verified source SHA:** 45eae4a5ec9de2c2464b05671b0030dad6581f2a
+**Protected main/desarrollo observed:** c0cbd542882038e17be2cd075f92df1b515450a2
+**Release state: NOT_READY.** Source checks are not live clinical UAT.
+
+| Finding | Implemented or staged source remedy | Pending release gate |
+| --- | --- | --- |
+| SEC-01 | Transport discovery redaction and assigned-job audit (03682eb); 9 focused tests | Authenticated HTTP/privacy review |
+| SEC-02 | Atomic dependent context rotation; revoked tombstones (cd262e3); 13 tests | PostgreSQL transaction/refresh race |
+| SEC-03 | Doctor-facility decision policy only (7cefabe); 14 tests | Facility schema/route integration and multi-facility UAT |
+| SEC-04 | Prior transport GPS readiness/disposal fixes staged (010ca79,922ba7c) | Flutter session-generation and telemetry UAT |
+| SEC-05 | Clinical logout revocation and failure warning (e156994); 9 tests | Browser/HTTP remote session revocation |
+| SEC-06 | Patient context remount and stale-response fence (b07d45b); 11 tests | Flutter lock regeneration, analyzer, six widget tests |
+| SEC-07 | Interim self-only questionnaire guard (db1d0fe); 9 tests | Dependent scope decision and HTTP/UAT |
+| ADM-01 | Inactive category operational badge (c457e88); 9 tests | Actual Admin and provider permission UAT |
+| ADM-02 | Unit-status-only mandatory CI source gate (1739349) | Nest/Prisma negative HTTP tests |
+| FIN-01 | Unverified PSP refund status fail-closed policy and CI (4e5635a) | Authoritative PSP status, once-only settlement, durable ledger |
+| TRN-01 | Transaction-local provider/category/credential/unit readiness (cb004bc); 10 tests | Crew/unit overlap reservation and concurrency |
+| CI | Postinstall multi-domain source gate (45eae4a) | Real Forgejo Node22 Actions run |
+
+Additional open work: ADM-03 professional CRUD deletion and patient
+retention policy; ART-01 filesystem symlink safety; transport route
+preview and full emergency/air dispatch UAT; clinical FHIR guard tests
+pinned to Node 22.11.0; heterogeneous facility provenance; and
+remaining service-level functional and visual UAT.
+
+## Verified isolated source checks
+
+- New 15-file source CLI: 249/249 PASS, 0 FAIL.
+- Independent Admin/Patient/API source regressions: 105/105 PASS.
+- Combined 354/354 are **source-only** checks, not 354 clinical cases
+  or a project completion percentage.
+- 38 separate negative regression specifications remain NOT_RUN.
+- Historical 52-case live UAT and PRIMARY_READY remain NOT_ESTABLISHED.
+- No actual Forgejo Actions Node22 workflow execution was verified.
+
+## Runtime and decisions still required
+
+The bounded observer has Node 18/npm 9; the application requires
+Node 22/npm >=10. Flutter is unavailable and the current SSH identity
+cannot access Docker. Existing VPS CPU load is high. No SDK installs
+or container downloads occurred. Need a resource-bounded isolated
+Node22/Flutter/Prisma/PostgreSQL test environment before real
+compilation, migration, browser and clinical UAT. Patient pubspec.lock
+needs actual SDK regeneration after staged Flutter test dependencies.
+
+A clinical decision is still required on dependent questionnaires:
+the conservative interim fix intentionally blocks them. Transport
+resource scheduling must define the allowed booking overlap, unit
+availability and required crew capacity. Patient deletion semantics
+must respect an approved retention policy.
+
+All work remains on isolated development branches. No .env, secrets,
+live patient data, V3, deployed services, databases, ports, protected
+main or desarrollo were changed.
