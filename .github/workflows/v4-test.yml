@@ -20,7 +20,7 @@ env:
 
 jobs:
   node-build:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-24.04' || 'v4-ci-isolated' }}
     steps:
       - name: Check out exact candidate
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -59,7 +59,7 @@ jobs:
           node services/api/scripts/v2-health-profile-smoke.mjs
 
   flutter-web:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-24.04' || 'v4-ci-isolated' }}
     strategy:
       fail-fast: false
       # The shared VPS runner has 6 CPUs and 11 GiB RAM; keep mobile
@@ -106,7 +106,7 @@ jobs:
         run: node .ci/v4-flutter-web-release-evidence.mjs ${{ matrix.app }}
 
   staging-contract:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-24.04' || 'v4-ci-isolated' }}
     steps:
       - name: Check out exact candidate
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -159,7 +159,7 @@ jobs:
         run: docker compose -f ops/test-v4/compose.yaml config --no-interpolate >/dev/null
 
   rich-data-runtime:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-24.04' || 'v4-ci-isolated' }}
     services:
       postgres:
         image: postgres:16-alpine

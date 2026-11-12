@@ -69,3 +69,37 @@ registration tokens into chat, commit secrets, or modify any .env file.
 This evidence remains source/synthetic verification only. The PR,
 full 38-case negative UAT, 52-case visual/clinical UAT and
 PRIMARY_READY are not established.
+
+## Administrative follow-up: repository-scoped isolated runner
+
+After the operator installed the explicitly authorized temporary sudo grant,
+`mcpobserver` was verified with noninteractive `sudo` and Docker access.
+This supersedes the earlier read-only permissions snapshot above; it does not
+supersede the main-PR fanout blocker.
+
+An independent, repository-scoped runner was registered for
+`netctc/CarePoint-V4` using a token generated inside the Forgejo server.
+No token is stored in Git or emitted in this document. Server-local files
+are kept in `/opt/carepoint-v4-ci-isolated-20261112` with restrictive modes.
+
+- Runner: `cpv4-ci-runner-20261112`, label `v4-ci-isolated`, one job.
+- Dedicated Docker-in-Docker daemon: `cpv4-ci-dind-20261112` on
+  `cpv4-ci-isolated-net`; 2 CPU, 5 GiB hard memory+swap maximum, 900 PIDs.
+- Runner control container: 0.5 CPU, 512 MiB RAM, 128 PIDs, read-only root,
+  dropped capabilities, no-new-privileges, and a 64 MiB temporary directory.
+- Job container: 2 CPU, 4 GiB memory, 600 PIDs. Its nested database
+  sidecars execute inside the bounded daemon and cannot use the host Docker
+  socket. No network ports are published to the host by these two containers.
+- The main V3/V4 services, shared runners, Forgejo server and `main` branch
+  were neither restarted nor modified.
+
+The four jobs in `.github/workflows/v4-test.yml` use the `v4-ci-isolated`
+label only for Forgejo, retaining `ubuntu-24.04` on GitHub. A new mandatory
+regression in `.ci/v4-source-regression-workflow.test.mjs` rejects unscoped
+runner fallback and wrong labels; **347/347 source/synthetic tests passed**.
+
+**Important:** The new runner does not make a PR to `main` safe by itself.
+Other `pull_request` workflows still use shared instance runners. Trigger
+only the controlled `workflow_dispatch` lane for the candidate until other
+PR-triggered workflows are also gated or otherwise fully isolated; do not
+merge, deploy or label this work `PRIMARY_READY` from CI results alone.

@@ -51,3 +51,26 @@ test("source gate manifest rejects omissions and repetitions without substitutin
   renamed[2]=".ci/unrelated-test.mjs";
   assert.throws(()=>validateTestInventory(renamed));
 });
+
+
+// Prevent Forgejo V4 workflows from falling back to shared instance runners.
+const isolatedRunnerDeclaration = "    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-24.04' || 'v4-ci-isolated' }}";
+function assertV4RunnerIsolation(yaml) {
+  for (const name of ["node-build", "flutter-web", "staging-contract", "rich-data-runtime"]) {
+    const section = yaml.split("  " + name + ":\n")[1]?.split(/^  [a-z][a-z-]*:/m)[0];
+    assert.ok(section, name + " job must remain mandatory");
+    assert.ok(section.split("\n").includes(isolatedRunnerDeclaration), name + " must route to v4-ci-isolated");
+  }
+}
+test("all V4 jobs use scoped runner on Forgejo and retain GitHub fallback", () => assertV4RunnerIsolation(workflow));
+for (const [name, substitute] of [
+  ["shared runner", "    runs-on: ubuntu-24.04"],
+  ["builder label", "    runs-on: docker-builder"],
+  ["unconditional label", "    runs-on: v4-ci-isolated"],
+]) {
+  test("reject " + name + " for V4 CI", () => {
+    const altered = workflow.replace(isolatedRunnerDeclaration, substitute);
+    assert.notEqual(altered, workflow);
+    assert.throws(() => assertV4RunnerIsolation(altered));
+  });
+}
