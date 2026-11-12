@@ -290,6 +290,7 @@ class FhirController {
   }
 
   @RequireSmartFhirAccess("DiagnosticReport", "s")
+  @RequirePermissions("PATIENT_READ_CLINICAL_DOCUMENTS", "CLINICAL_DOCUMENT_READ")
   @Get("DiagnosticReport")
   @Header("Content-Type", "application/fhir+json; charset=utf-8")
   diagnosticReports(
@@ -315,6 +316,7 @@ class FhirController {
   }
 
   @RequireSmartFhirAccess("DocumentReference", "s")
+  @RequirePermissions("PATIENT_READ_CLINICAL_DOCUMENTS", "CLINICAL_DOCUMENT_READ")
   @Get("DocumentReference")
   @Header("Content-Type", "application/fhir+json; charset=utf-8")
   documentReferences(@CurrentPrincipal() principal: AuthPrincipal, @Query() query: FhirSearchQuery) {
