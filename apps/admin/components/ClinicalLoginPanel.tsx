@@ -1,15 +1,15 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useI18n } from "@/lib/i18n";
 import styles from "./ClinicalWorkspace.module.css";
 
 const copy = {
-  en: { eyebrow: "SECURE CLINICAL ACCESS", title: "CarePoint Clinical", text: "Sign in with an active Doctor or Other Provider account.", email: "Email", password: "Password", signIn: "Sign in", code: "Six-digit verification code", verify: "Verify", mfa: "Multi-factor verification required", enroll: "Authenticator enrollment is required. Add this secret to your authenticator, then enter the six-digit code.", denied: "Clinical provider access is required." },
-  ar: { eyebrow: "وصول سريري آمن", title: "CarePoint Clinical", text: "سجّل الدخول بحساب طبيب أو مقدم رعاية آخر نشط.", email: "البريد الإلكتروني", password: "كلمة المرور", signIn: "تسجيل الدخول", code: "رمز التحقق من ستة أرقام", verify: "تحقق", mfa: "التحقق متعدد العوامل مطلوب", enroll: "يلزم إعداد تطبيق المصادقة. أضف هذا السر إلى تطبيق المصادقة ثم أدخل الرمز المكوّن من ستة أرقام.", denied: "يلزم حساب مقدم رعاية سريرية." },
-  fr: { eyebrow: "ACCÈS CLINIQUE SÉCURISÉ", title: "CarePoint Clinical", text: "Connectez-vous avec un compte Médecin ou Autre Prestataire actif.", email: "E-mail", password: "Mot de passe", signIn: "Se connecter", code: "Code de vérification à six chiffres", verify: "Vérifier", mfa: "Vérification multifacteur requise", enroll: "L’inscription de l’authentificateur est requise. Ajoutez ce secret puis saisissez le code à six chiffres.", denied: "Un accès de prestataire clinique est requis." },
-  es: { eyebrow: "ACCESO CLÍNICO SEGURO", title: "CarePoint Clinical", text: "Inicia sesión con una cuenta activa de Doctor u Otro Proveedor.", email: "Correo electrónico", password: "Contraseña", signIn: "Iniciar sesión", code: "Código de verificación de seis dígitos", verify: "Verificar", mfa: "Se requiere verificación multifactor", enroll: "Se requiere configurar el autenticador. Añade este secreto al autenticador e introduce el código de seis dígitos.", denied: "Se requiere acceso de proveedor clínico." },
+  en: { eyebrow: "SECURE CLINICAL ACCESS", title: "CarePoint Clinical", text: "Sign in with an active Doctor or Other Provider account.", email: "Email", password: "Password", signIn: "Sign in", code: "Six-digit verification code", verify: "Verify", mfa: "Multi-factor verification required", enroll: "Authenticator enrollment is required. Add this secret to your authenticator, then enter the six-digit code.", denied: "Clinical provider access is required.", logoutUnconfirmed: "Could not confirm server sign-out. Your previous session might still be active if the request failed; retry when connected or contact support." },
+  ar: { eyebrow: "وصول سريري آمن", title: "CarePoint Clinical", text: "سجّل الدخول بحساب طبيب أو مقدم رعاية آخر نشط.", email: "البريد الإلكتروني", password: "كلمة المرور", signIn: "تسجيل الدخول", code: "رمز التحقق من ستة أرقام", verify: "تحقق", mfa: "التحقق متعدد العوامل مطلوب", enroll: "يلزم إعداد تطبيق المصادقة. أضف هذا السر إلى تطبيق المصادقة ثم أدخل الرمز المكوّن من ستة أرقام.", denied: "يلزم حساب مقدم رعاية سريرية.", logoutUnconfirmed: "تعذر تأكيد إنهاء الجلسة على الخادم. قد تظل الجلسة السابقة نشطة إذا فشل الطلب؛ أعد المحاولة عند توفر الاتصال أو تواصل مع الدعم." },
+  fr: { eyebrow: "ACCÈS CLINIQUE SÉCURISÉ", title: "CarePoint Clinical", text: "Connectez-vous avec un compte Médecin ou Autre Prestataire actif.", email: "E-mail", password: "Mot de passe", signIn: "Se connecter", code: "Code de vérification à six chiffres", verify: "Vérifier", mfa: "Vérification multifacteur requise", enroll: "L’inscription de l’authentificateur est requise. Ajoutez ce secret puis saisissez le code à six chiffres.", denied: "Un accès de prestataire clinique est requis.", logoutUnconfirmed: "La fermeture de la session sur le serveur n’a pas pu être confirmée. Votre session précédente peut rester active si la requête a échoué. Réessayez une fois connecté ou contactez l’assistance." },
+  es: { eyebrow: "ACCESO CLÍNICO SEGURO", title: "CarePoint Clinical", text: "Inicia sesión con una cuenta activa de Doctor u Otro Proveedor.", email: "Correo electrónico", password: "Contraseña", signIn: "Iniciar sesión", code: "Código de verificación de seis dígitos", verify: "Verificar", mfa: "Se requiere verificación multifactor", enroll: "Se requiere configurar el autenticador. Añade este secreto al autenticador e introduce el código de seis dígitos.", denied: "Se requiere acceso de proveedor clínico.", logoutUnconfirmed: "No se pudo confirmar el cierre de sesión en el servidor. La sesión anterior podría seguir activa si falló la solicitud. Reinténtalo con conexión o contacta con soporte." },
 } as const;
 
 export function ClinicalLoginPanel() {
@@ -22,6 +22,10 @@ export function ClinicalLoginPanel() {
   const [enrollmentSecret, setEnrollmentSecret] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [logoutUnconfirmed, setLogoutUnconfirmed] = useState(false);
+  useEffect(() => {
+    setLogoutUnconfirmed(new URLSearchParams(window.location.search).get("logout") === "unconfirmed");
+  }, []);
 
   async function submitLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -69,6 +73,7 @@ export function ClinicalLoginPanel() {
     <section className={styles.loginCard} aria-labelledby="clinical-login-title">
       <div className={styles.loginTop}><div><p className={styles.eyebrow}>{t.eyebrow}</p><h1 id="clinical-login-title">{t.title}</h1></div><LanguageSwitcher /></div>
       <p className={styles.loginLead}>{t.text}</p>
+      {logoutUnconfirmed ? <p className={styles.errorBox} role="alert">{t.logoutUnconfirmed}</p> : null}
       {challengeId ? <form onSubmit={submitMfa} className={styles.formStack}>
         <div className={styles.securityNotice}><strong>{t.mfa}</strong>{enrollmentSecret ? <><span>{t.enroll}</span><code>{enrollmentSecret}</code></> : null}</div>
         <label>{t.code}<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(event)=>setCode(event.target.value.replace(/\D/g, ""))} required /></label>
