@@ -38,6 +38,7 @@ model ClinicalOrder {
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
   labResult          LaboratoryResult?
+  labDelegations     ClinicalOrderLabDelegation[]
 
   @@index([patientId, createdAt])
   @@index([providerId, createdAt])
@@ -69,4 +70,26 @@ model LaboratoryResult {
 
   @@index([status, createdAt])
   @@index([enteredByProviderId, createdAt])
+}
+
+// Explicit, order-scoped permission for professional laboratory collaborators.
+// Revocation/expiry is enforced again under the order row lock at write time.
+model ClinicalOrderLabDelegation {
+  id                  String         @id @default(uuid())
+  orderId             String
+  granteeProviderId   String
+  grantedByProviderId String
+  allowEntry          Boolean        @default(false)
+  allowValidation     Boolean        @default(false)
+  expiresAt           DateTime
+  revokedAt           DateTime?
+  grantedAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+  order               ClinicalOrder  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  grantee             Provider       @relation("LabDelegationGrantee", fields: [granteeProviderId], references: [id], onDelete: Restrict)
+  grantor             Provider       @relation("LabDelegationGrantor", fields: [grantedByProviderId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, granteeProviderId])
+  @@index([granteeProviderId, expiresAt, revokedAt])
+  @@index([orderId, revokedAt])
 }

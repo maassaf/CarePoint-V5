@@ -35,6 +35,12 @@ const SAFE_CLINICAL_AUDIT_KEYS = new Set([
   "contextType",
   "formPurpose",
   "formCode",
+  // Non-PHI identifiers and narrowly scoped decisions for delegated laboratory work.
+  "orderId",
+  "granteeProviderId",
+  "expiresAt",
+  "delegated",
+  "actions",
 ]);
 
 const SAFE_TOKEN = /^[A-Za-z0-9_.:@/-]{1,160}$/;
@@ -43,6 +49,10 @@ const SAFE_ENUM = /^[A-Z][A-Z0-9_:-]{0,79}$/;
 function safeString(key: string, value: string): string | undefined {
   const trimmed = value.trim();
   if (!trimmed) return undefined;
+  if (key === "expiresAt") {
+    return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(trimmed) &&
+      Number.isFinite(Date.parse(trimmed)) ? trimmed : undefined;
+  }
   if (key === "domain" || key === "accessBasis" || key === "decision" || key === "denyReason" ||
       key === "sourceType" || key === "verificationStatus" || key === "reconciliationStatus" || key === "factKind" || key === "scope" || key === "formPurpose" || key === "contextType" || key === "workflowEventType" || key === "reasonCode") {
     return SAFE_ENUM.test(trimmed) ? trimmed : undefined;
@@ -51,6 +61,12 @@ function safeString(key: string, value: string): string | undefined {
 }
 
 function safeArray(key: string, value: unknown[]): string[] | undefined {
+  if (key === "actions") {
+    if (value.length < 1 || value.length > 2 ||
+      value.some((item) => item !== "ENTER" && item !== "VALIDATE") ||
+      new Set(value).size !== value.length) return undefined;
+    return value as string[];
+  }
   if (key !== "changedFields" || value.length > 32) return undefined;
   const output: string[] = [];
   for (const item of value) {

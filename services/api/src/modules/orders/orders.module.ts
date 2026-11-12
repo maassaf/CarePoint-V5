@@ -48,6 +48,32 @@ class OrdersController {
     return this.orders.createOrder(principal, appointmentId, "LABORATORY", body);
   }
 
+  @RequirePermissions("CLINICAL_ORDER_WRITE")
+  @Post(":orderId/lab-delegations")
+  grantLabDelegation(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("orderId") orderId: string,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return this.orders.grantLabDelegation(principal, orderId, body);
+  }
+
+  @RequirePermissions("CLINICAL_ORDER_WRITE")
+  @Post(":orderId/lab-delegations/:providerId/revoke")
+  revokeLabDelegation(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("orderId") orderId: string,
+    @Param("providerId") providerId: string,
+  ) {
+    return this.orders.revokeLabDelegation(principal, orderId, providerId);
+  }
+
+  @RequirePermissions("CLINICAL_ORDER_READ")
+  @Get(":orderId/lab-delegations")
+  listLabDelegations(@CurrentPrincipal() principal: AuthPrincipal, @Param("orderId") orderId: string) {
+    return this.orders.listLabDelegations(principal, orderId);
+  }
+
   @RequirePermissions("PATIENT_READ_CLINICAL_ORDERS")
   @Get("me")
   mine(@CurrentPrincipal() principal: AuthPrincipal) {

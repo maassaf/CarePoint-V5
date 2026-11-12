@@ -25,8 +25,10 @@ import { DistributedRateLimitService } from "../../infrastructure/redis/redis-se
 import {
   CurrentPrincipal,
   CurrentSmartContext,
+  RequireFhirObservationSearchAccess,
   Public,
   RequireSmartFhirAccess,
+  RequirePermissions,
   RequireSmartSystemFhirOperation,
 } from "../../security/api-security.module";
 import type { SmartAccessContext } from "../../security/smart-token.service";
@@ -235,6 +237,7 @@ class FhirController {
   }
 
   @RequireSmartFhirAccess("Encounter", "r")
+  @RequirePermissions("PATIENT_READ_CLINICAL_RECORD", "CLINICAL_RECORD_READ")
   @Get("Encounter/:appointmentId")
   @Header("Content-Type", "application/fhir+json; charset=utf-8")
   encounter(
@@ -247,6 +250,7 @@ class FhirController {
   }
 
   @RequireSmartFhirAccess("Observation", "s")
+  @RequireFhirObservationSearchAccess()
   @Get("Observation")
   @Header("Content-Type", "application/fhir+json; charset=utf-8")
   observations(
@@ -260,6 +264,7 @@ class FhirController {
   }
 
   @RequireSmartFhirAccess("MedicationRequest", "r")
+  @RequirePermissions("PATIENT_READ_CLINICAL_ORDERS", "CLINICAL_ORDER_READ")
   @Get("MedicationRequest/:orderId")
   @Header("Content-Type", "application/fhir+json; charset=utf-8")
   medicationRequest(
@@ -272,6 +277,7 @@ class FhirController {
   }
 
   @RequireSmartFhirAccess("ServiceRequest", "r")
+  @RequirePermissions("PATIENT_READ_CLINICAL_ORDERS", "CLINICAL_ORDER_READ")
   @Get("ServiceRequest/:orderId")
   @Header("Content-Type", "application/fhir+json; charset=utf-8")
   serviceRequest(
@@ -296,6 +302,7 @@ class FhirController {
   }
 
   @RequireSmartFhirAccess("DiagnosticReport", "r")
+  @RequirePermissions("PATIENT_READ_CLINICAL_DOCUMENTS", "CLINICAL_DOCUMENT_READ")
   @Get("DiagnosticReport/:reportId")
   @Header("Content-Type", "application/fhir+json; charset=utf-8")
   diagnosticReport(
@@ -315,6 +322,7 @@ class FhirController {
   }
 
   @RequireSmartFhirAccess("DocumentReference", "r")
+  @RequirePermissions("PATIENT_READ_CLINICAL_DOCUMENTS", "CLINICAL_DOCUMENT_READ")
   @Get("DocumentReference/:documentId")
   @Header("Content-Type", "application/fhir+json; charset=utf-8")
   documentReference(@CurrentPrincipal() principal: AuthPrincipal, @Param("documentId") documentId: string) {
@@ -322,6 +330,7 @@ class FhirController {
   }
 
   @RequireSmartFhirAccess("ImagingStudy", "r")
+  @RequirePermissions("PATIENT_READ_CLINICAL_DOCUMENTS", "CLINICAL_DOCUMENT_READ")
   @Get("ImagingStudy/:documentId")
   @Header("Content-Type", "application/fhir+json; charset=utf-8")
   imagingStudy(@CurrentPrincipal() principal: AuthPrincipal, @Param("documentId") documentId: string) {

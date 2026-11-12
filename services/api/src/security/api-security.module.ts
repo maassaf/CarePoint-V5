@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   CanActivate,
   createParamDecorator,
   ExecutionContext,
@@ -26,6 +27,34 @@ const PUBLIC_ROUTE = "carepoint:public-route";
 const REQUIRED_PERMISSIONS = "carepoint:required-permissions";
 const SMART_FHIR_ACCESS = "carepoint:smart-fhir-access";
 const SMART_SYSTEM_FHIR_OPERATION = "carepoint:smart-system-fhir-operation";
+const FHIR_OBSERVATION_SEARCH = "carepoint:fhir-observation-search";
+
+/** Resolve the exact Observation search branch before role/credential checks. */
+function observationSearchPermissions(request: { url?: string; originalUrl?: string; query?: Record<string, unknown> }): Permission[] {
+  const source = request.originalUrl ?? request.url ?? "";
+  const params = new URL(source, "http://carepoint.invalid").searchParams;
+  const selectors = ["encounter", "based-on"] as const;
+  // Reject encoded aliases, duplicates and bracketed values (different Express parsers).
+  for (const [key] of params) {
+    if (/^(encounter|based-on)\[/.test(key)) throw new BadRequestException("Invalid FHIR Observation selector.");
+  }
+  const present = selectors.filter((key) => params.has(key));
+  const key = present[0];
+  if (present.length !== 1 || !key || params.getAll(key).length !== 1) {
+    throw new BadRequestException("FHIR Observation search requires exactly one selector.");
+  }
+  const value = params.get(key);
+  if (typeof value !== "string" || typeof request.query?.[key] !== "string" || request.query[key] !== value) {
+    throw new BadRequestException("Invalid FHIR Observation selector value.");
+  }
+  const prefix = key === "encounter" ? "Encounter/" : "ServiceRequest/";
+  const id = value.startsWith(prefix) ? value.slice(prefix.length) : value;
+  if (!/^[A-Za-z0-9.-]{1,64}$/.test(id)) throw new BadRequestException("Invalid FHIR Observation reference.");
+  return key === "encounter"
+    ? ["PATIENT_READ_CLINICAL_RECORD", "CLINICAL_RECORD_READ"]
+    : ["PATIENT_READ_CLINICAL_ORDERS", "CLINICAL_ORDER_READ"];
+}
+
 
 export function smartSecurityRuntimeEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return !isolatedSyntheticPrivatePilotActive(env);
@@ -39,6 +68,7 @@ export const RequirePermissions = (...permissions: Permission[]) => SetMetadata(
 export const RequireSmartFhirAccess = (resourceType: string, interaction: SmartFhirInteraction) =>
   SetMetadata(SMART_FHIR_ACCESS, { resourceType, interaction } satisfies SmartFhirRequirement);
 export const RequireSmartSystemFhirOperation = (operation: string) => SetMetadata(SMART_SYSTEM_FHIR_OPERATION, operation);
+export const RequireFhirObservationSearchAccess = () => SetMetadata(FHIR_OBSERVATION_SEARCH, true);
 
 export const CurrentPrincipal = createParamDecorator((_data: unknown, context: ExecutionContext): AuthPrincipal => {
   const request = context.switchToHttp().getRequest<{ principal?: AuthPrincipal }>();
@@ -71,6 +101,8 @@ class ApiAccessGuard implements CanActivate {
       smartContext?: SmartAccessContext;
       method?: string;
       url?: string;
+      originalUrl?: string;
+      query?: Record<string, unknown>;
     }>();
     const header = request.headers.authorization;
     if (!header?.startsWith("Bearer ")) throw new UnauthorizedException("Bearer access token is required.");
@@ -91,6 +123,10 @@ class ApiAccessGuard implements CanActivate {
     }
     request.principal = principal;
 
+    const requiresObservationSearch = this.reflector.getAllAndOverride<boolean>(FHIR_OBSERVATION_SEARCH,
+      [context.getHandler(), context.getClass()]);
+    const branchPermissions = requiresObservationSearch ? observationSearchPermissions(request) : null;
+
     const requirement = this.reflector.getAllAndOverride<SmartFhirRequirement>(SMART_FHIR_ACCESS, [context.getHandler(), context.getClass()]);
     const systemOperation = this.reflector.getAllAndOverride<string>(SMART_SYSTEM_FHIR_OPERATION, [context.getHandler(), context.getClass()]);
 
@@ -104,7 +140,13 @@ class ApiAccessGuard implements CanActivate {
       if (requirement) await this.smart!.assertFhirAccess(smartContext, requirement, request.url ?? null);
     }
 
-    const permissions = this.reflector.getAllAndOverride<Permission[]>(REQUIRED_PERMISSIONS, [context.getHandler(), context.getClass()]) ?? [];
+    // A SMART FHIR read is authorized by its validated SMART scope. Native
+    // sessions still require the route's ordinary role/credential permissions.
+    // Observation search is the only SMART FHIR route whose selector-specific
+    // native permission is checked as well as its resource scope. Other SMART
+    // routes preserve their established scope-only semantics.
+    const permissions = branchPermissions ?? (smartContext && requirement ? [] :
+      (this.reflector.getAllAndOverride<Permission[]>(REQUIRED_PERMISSIONS, [context.getHandler(), context.getClass()]) ?? []));
     if (!principalHasAnyPermission(principal, permissions)) {
       await this.audit.write({
         actorId: principal.accountId,

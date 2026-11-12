@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import type { ClinicalOrder, LaboratoryResult } from "@prisma/client";
+import type { ClinicalOrder, LaboratoryResult, Prisma } from "@prisma/client";
 import type { EncryptedEnvelope } from "@carepoint/security";
 import type { AuthPrincipal } from "@carepoint/identity";
 import { PrismaService } from "../../infrastructure/prisma/prisma.module";
@@ -33,6 +33,7 @@ type ProviderContext = {
   class: "DOCTOR" | "OTHER_PROVIDER";
   status: string;
   capabilities: Set<string>;
+  categoryActive: boolean;
 };
 
 @Injectable()
@@ -212,14 +213,139 @@ export class OrdersService {
     return this.presentOrder(updated, "OWN_AUTHORSHIP", false);
   }
 
+  /** Grants one active provider explicit entry and/or validation authority for ONE signed lab order. */
+  async grantLabDelegation(principal: AuthPrincipal, orderId: string, input: JsonObject) {
+    const actor = await this.requireActiveProvider(principal);
+    const granteeProviderId = this.requiredText(input.granteeProviderId, 128, "granteeProviderId");
+    if (granteeProviderId === actor.id) throw new BadRequestException("The ordering provider already controls this order.");
+    const actions = input.actions;
+    if (!Array.isArray(actions) || !actions.length || actions.length > 2 ||
+      actions.some((action) => action !== "ENTER" && action !== "VALIDATE") || new Set(actions).size !== actions.length) {
+      throw new BadRequestException("actions must contain unique ENTER and/or VALIDATE entries.");
+    }
+    const expiryText = this.requiredText(input.expiresAt, 35, "expiresAt");
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(expiryText)) {
+      throw new BadRequestException("expiresAt must be a UTC ISO timestamp.");
+    }
+    const expiresAt = new Date(expiryText);
+    const now = new Date();
+    if (!Number.isFinite(expiresAt.getTime()) || expiresAt.getTime() <= now.getTime() ||
+      expiresAt.getTime() > now.getTime() + 90 * 24 * 60 * 60 * 1000) {
+      throw new BadRequestException("expiresAt must be in the next 90 days.");
+    }
+    const grantee = await this.prisma.provider.findUnique({
+      where: { id: granteeProviderId },
+      include: { user: true, otherProviderProfile: { include: { category: true } } },
+    });
+    if (!grantee || grantee.status !== "ACTIVE" || !grantee.userId || grantee.user?.status !== "ACTIVE" ||
+      (grantee.class !== "DOCTOR" && grantee.class !== "OTHER_PROVIDER")) {
+      throw new ForbiddenException("Delegation requires an active professional account.");
+    }
+    if (grantee.class === "OTHER_PROVIDER") {
+      if (!grantee.otherProviderProfile?.category.active) {
+        throw new ForbiddenException("Delegation requires an active Other Provider category.");
+      }
+      const raw = grantee.otherProviderProfile.category.capabilities;
+      const capabilities = raw && typeof raw === "object" && !Array.isArray(raw)
+        ? (raw as { clinicalOrderCapabilities?: unknown }).clinicalOrderCapabilities : null;
+      const values = Array.isArray(capabilities) ? capabilities : [];
+      if ((actions.includes("ENTER") && !values.includes("LAB_RESULT_ENTRY")) ||
+        (actions.includes("VALIDATE") && !values.includes("LAB_RESULT_VALIDATE"))) {
+        throw new ForbiddenException("Laboratory provider lacks the requested operational capability.");
+      }
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const order = await this.lockLabOrder(tx, orderId);
+      if (order.type !== "LABORATORY" || order.status !== "SIGNED") throw new ConflictException("Delegations require a signed laboratory order.");
+      if (order.providerId !== actor.id) throw new ForbiddenException("Only the ordering provider can delegate this order.");
+      const data = {
+        grantedByProviderId: actor.id,
+        allowEntry: actions.includes("ENTER"), allowValidation: actions.includes("VALIDATE"),
+        expiresAt, revokedAt: null as Date | null, grantedAt: now,
+      };
+      const delegation = await tx.clinicalOrderLabDelegation.upsert({
+        where: { orderId_granteeProviderId: { orderId: order.id, granteeProviderId } },
+        create: { orderId: order.id, granteeProviderId, ...data },
+        update: data,
+      });
+      await this.audit.writeClinicalInTransaction(tx, {
+        actorId: principal.accountId, action: "LAB_ORDER_DELEGATION_GRANTED",
+        objectType: "CLINICAL_ORDER", objectId: order.id, purpose: "TREATMENT", result: "SUCCESS",
+        metadata: { granteeProviderId, actions: [...actions], expiresAt: expiresAt.toISOString() },
+      });
+      return this.presentLabDelegation(delegation);
+    }, { timeout: 15000 });
+  }
+
+  /** Synchronously serializes revocation with writes via the same order row lock. */
+  async revokeLabDelegation(principal: AuthPrincipal, orderId: string, granteeProviderId: string) {
+    const actor = await this.requireActiveProvider(principal);
+    const targetId = this.requiredText(granteeProviderId, 128, "granteeProviderId");
+    return this.prisma.$transaction(async (tx) => {
+      const order = await this.lockLabOrder(tx, orderId);
+      if (order.type !== "LABORATORY") throw new ConflictException("Delegations require a laboratory order.");
+      if (order.providerId !== actor.id) throw new ForbiddenException("Only the ordering provider can revoke this delegation.");
+      const existing = await tx.clinicalOrderLabDelegation.findUnique({
+        where: { orderId_granteeProviderId: { orderId: order.id, granteeProviderId: targetId } },
+      });
+      if (!existing) throw new NotFoundException("Laboratory delegation not found.");
+      if (existing.revokedAt) return this.presentLabDelegation(existing);
+      const updated = await tx.clinicalOrderLabDelegation.update({ where: { id: existing.id }, data: { revokedAt: new Date() } });
+      await this.audit.writeClinicalInTransaction(tx, {
+        actorId: principal.accountId, action: "LAB_ORDER_DELEGATION_REVOKED",
+        objectType: "CLINICAL_ORDER", objectId: order.id, purpose: "TREATMENT", result: "SUCCESS",
+        metadata: { granteeProviderId: targetId },
+      });
+      return this.presentLabDelegation(updated);
+    }, { timeout: 15000 });
+  }
+
+  async listLabDelegations(principal: AuthPrincipal, orderId: string) {
+    const actor = await this.requireActiveProvider(principal);
+    const order = await this.requireOrder(orderId);
+    if (order.type !== "LABORATORY") throw new ConflictException("Delegations require a laboratory order.");
+    if (order.providerId !== actor.id) throw new ForbiddenException("Only the ordering provider can list delegations.");
+    const items = await this.prisma.clinicalOrderLabDelegation.findMany({
+      where: { orderId: order.id }, orderBy: { grantedAt: "desc" }, take: 100,
+    });
+    return { orderId: order.id, items: items.map((item) => this.presentLabDelegation(item)) };
+  }
+
+  private presentLabDelegation(row: { orderId: string; granteeProviderId: string; allowEntry: boolean;
+    allowValidation: boolean; expiresAt: Date; revokedAt: Date | null; grantedAt: Date }) {
+    return { orderId: row.orderId, granteeProviderId: row.granteeProviderId,
+      actions: [ ...(row.allowEntry ? ["ENTER"] : []), ...(row.allowValidation ? ["VALIDATE"] : []) ],
+      expiresAt: row.expiresAt, revokedAt: row.revokedAt, grantedAt: row.grantedAt };
+  }
+
+  private async lockLabOrder(tx: Prisma.TransactionClient, orderId: string) {
+    if (!orderId?.trim()) throw new BadRequestException("orderId is required.");
+    await tx.$queryRaw`SELECT "id" FROM "ClinicalOrder" WHERE "id" = ${orderId} FOR UPDATE`;
+    const order = await tx.clinicalOrder.findUnique({ where: { id: orderId }, include: { labResult: true } });
+    if (!order) throw new NotFoundException("Clinical order not found.");
+    return order;
+  }
+
+  private async assertLabWriteDelegation(tx: Prisma.TransactionClient, provider: ProviderContext,
+    order: ClinicalOrder, action: "ENTER" | "VALIDATE") {
+    if (order.providerId === provider.id) return false;
+    const capability = action === "ENTER" ? "LAB_RESULT_ENTRY" : "LAB_RESULT_VALIDATE";
+    if (provider.class === "OTHER_PROVIDER" &&
+      (!provider.categoryActive || !provider.capabilities.has(capability))) {
+      throw new ForbiddenException("Provider lacks the laboratory action capability.");
+    }
+    const delegation = await tx.clinicalOrderLabDelegation.findUnique({
+      where: { orderId_granteeProviderId: { orderId: order.id, granteeProviderId: provider.id } },
+    });
+    if (!delegation || delegation.revokedAt || delegation.expiresAt.getTime() <= Date.now() ||
+      (action === "ENTER" ? !delegation.allowEntry : !delegation.allowValidation)) {
+      throw new ForbiddenException("No active order-scoped laboratory delegation for this action.");
+    }
+    return true;
+  }
+
   async enterLabResult(principal: AuthPrincipal, orderId: string, input: JsonObject, source?: ExternalLabProvenance) {
     const provider = await this.requireActiveProvider(principal);
-    const order = await this.requireOrder(orderId);
-    if (order.type !== "LABORATORY") throw new ConflictException("Laboratory results can only be attached to laboratory orders.");
-    if (order.status !== "SIGNED") throw new ConflictException("Laboratory results require an active signed laboratory order.");
-    if (order.labResult) throw new ConflictException("A laboratory result already exists for this order.");
-    if (order.providerId !== provider.id && !provider.capabilities.has("LAB_RESULT_ENTRY")) throw new ForbiddenException("Provider is not authorized to enter laboratory results.");
-
     const payload = this.validateLabResultPayload(input);
     if (source) {
       payload.provenance = {
@@ -229,49 +355,68 @@ export class OrdersService {
         externalOrderId: this.requiredText(source.externalOrderId, 180, "externalOrderId"),
       };
     }
-    const encrypted = await this.envelope.encrypt({ schemaVersion: 1, ...payload });
-    const payloadDigest = this.attestation.digest(this.resultAttestationMaterial(order.id, encrypted));
-    const result = await this.prisma.laboratoryResult.create({
-      data: {
-        orderId: order.id,
-        status: "ENTERED",
-        enteredByProviderId: provider.id,
-        algorithm: encrypted.algorithm,
-        keyId: encrypted.keyId,
-        wrappedKey: encrypted.wrappedKey,
-        iv: encrypted.iv,
-        ciphertext: encrypted.ciphertext,
-        payloadDigest,
-      },
-    });
-    await this.audit.write({ actorId: principal.accountId, action: "LAB_RESULT_ENTERED", objectType: "LABORATORY_RESULT", objectId: result.id, purpose: "TREATMENT", result: "SUCCESS", metadata: { orderId: order.id } });
-    return this.getOrder(principal, order.id);
+    const result = await this.prisma.$transaction(async (tx) => {
+      const order = await this.lockLabOrder(tx, orderId);
+      if (order.type !== "LABORATORY") throw new ConflictException("Laboratory results can only be attached to laboratory orders.");
+      if (order.status !== "SIGNED") throw new ConflictException("Laboratory results require an active signed laboratory order.");
+      // Authorize before exposing even whether a laboratory result already exists.
+      const delegated = await this.assertLabWriteDelegation(tx, provider, order, "ENTER");
+      if (order.labResult) throw new ConflictException("A laboratory result already exists for this order.");
+      const encrypted = await this.envelope.encrypt({ schemaVersion: 1, ...payload });
+      const payloadDigest = this.attestation.digest(this.resultAttestationMaterial(order.id, encrypted));
+      const entered = await tx.laboratoryResult.create({
+        data: {
+          orderId: order.id, status: "ENTERED", enteredByProviderId: provider.id,
+          algorithm: encrypted.algorithm, keyId: encrypted.keyId,
+          wrappedKey: encrypted.wrappedKey, iv: encrypted.iv,
+          ciphertext: encrypted.ciphertext, payloadDigest,
+        },
+      });
+      await this.audit.writeClinicalInTransaction(tx, {
+        actorId: principal.accountId, action: "LAB_RESULT_ENTERED",
+        objectType: "LABORATORY_RESULT", objectId: entered.id, purpose: "TREATMENT", result: "SUCCESS",
+        metadata: { orderId: order.id, delegated },
+      });
+      return { orderId: order.id, id: entered.id, delegated, status: entered.status };
+    }, { timeout: 15000 });
+    // Delegates receive only the order ID and resulting state, not the
+    // clinician's full encrypted order or unrelated patient information.
+    return result.delegated
+      ? { id: result.orderId, type: "LABORATORY", accessBasis: "LAB_ORDER_DELEGATION", labResult: { id: result.id, status: result.status } }
+      : this.getOrder(principal, result.orderId);
   }
 
   async validateLabResult(principal: AuthPrincipal, orderId: string) {
     const provider = await this.requireActiveProvider(principal);
-    const order = await this.requireOrder(orderId);
-    if (order.type !== "LABORATORY" || !order.labResult) throw new ConflictException("Laboratory result is required before validation.");
-    if (order.labResult.status !== "ENTERED") throw new ConflictException("Only an entered laboratory result can be validated.");
-    if (order.providerId !== provider.id && !provider.capabilities.has("LAB_RESULT_VALIDATE")) throw new ForbiddenException("Provider is not authorized to validate this laboratory result.");
-
-    const material = this.resultAttestationMaterial(order.id, this.resultEnvelope(order.labResult));
-    const signature = await this.attestation.attest(material);
-    if (signature.payloadDigest !== order.labResult.payloadDigest) throw new ConflictException("Laboratory result integrity check failed before validation.");
-    await this.prisma.laboratoryResult.update({
-      where: { id: order.labResult.id },
-      data: {
-        status: "VALIDATED",
-        validationDigest: signature.payloadDigest,
-        validationAlgorithm: signature.algorithm,
-        validationKeyId: signature.keyId,
-        validationSignature: signature.signature,
-        validatedByProviderId: provider.id,
-        validatedAt: signature.signedAt,
-      },
-    });
-    await this.audit.write({ actorId: principal.accountId, action: "LAB_RESULT_VALIDATED", objectType: "LABORATORY_RESULT", objectId: order.labResult.id, purpose: "TREATMENT", result: "SUCCESS", metadata: { orderId: order.id } });
-    return this.getOrder(principal, order.id);
+    const result = await this.prisma.$transaction(async (tx) => {
+      const order = await this.lockLabOrder(tx, orderId);
+      if (order.type !== "LABORATORY") throw new ConflictException("Laboratory result is required before validation.");
+      const delegated = await this.assertLabWriteDelegation(tx, provider, order, "VALIDATE");
+      if (!order.labResult) throw new ConflictException("Laboratory result is required before validation.");
+      if (order.labResult.status !== "ENTERED") throw new ConflictException("Only an entered laboratory result can be validated.");
+      const material = this.resultAttestationMaterial(order.id, this.resultEnvelope(order.labResult));
+      const signature = await this.attestation.attest(material);
+      if (signature.payloadDigest !== order.labResult.payloadDigest) throw new ConflictException("Laboratory result integrity check failed before validation.");
+      const updated = await tx.laboratoryResult.updateMany({
+        where: { id: order.labResult.id, status: "ENTERED" },
+        data: {
+          status: "VALIDATED", validationDigest: signature.payloadDigest,
+          validationAlgorithm: signature.algorithm, validationKeyId: signature.keyId,
+          validationSignature: signature.signature,
+          validatedByProviderId: provider.id, validatedAt: signature.signedAt,
+        },
+      });
+      if (updated.count !== 1) throw new ConflictException("Laboratory result changed concurrently. Refresh and retry.");
+      await this.audit.writeClinicalInTransaction(tx, {
+        actorId: principal.accountId, action: "LAB_RESULT_VALIDATED",
+        objectType: "LABORATORY_RESULT", objectId: order.labResult.id, purpose: "TREATMENT", result: "SUCCESS",
+        metadata: { orderId: order.id, delegated },
+      });
+      return { orderId: order.id, id: order.labResult.id, delegated, status: "VALIDATED" as const };
+    }, { timeout: 15000 });
+    return result.delegated
+      ? { id: result.orderId, type: "LABORATORY", accessBasis: "LAB_ORDER_DELEGATION", labResult: { id: result.id, status: result.status } }
+      : this.getOrder(principal, result.orderId);
   }
 
   async releaseLabResult(principal: AuthPrincipal, orderId: string) {
@@ -361,13 +506,13 @@ export class OrdersService {
     if (principal.role === "DOCTOR" || principal.role === "OTHER_PROVIDER") {
       const provider = await this.requireActiveProvider(principal);
       if (provider.id === order.providerId) return { basis: "OWN_AUTHORSHIP", patientView: false };
-      const basis = await this.providerPatientAccessBasis(provider.id, order.patientId);
+      const basis = await this.providerPatientAccessBasis(provider.id, order.patientId, false);
       return basis ? { basis, patientView: false } : null;
     }
     return null;
   }
 
-  private async providerPatientAccessBasis(providerId: string, patientId: string): Promise<Exclude<AccessBasis, "PATIENT_SELF"> | null> {
+  private async providerPatientAccessBasis(providerId: string, patientId: string, allowOwnAuthorship = true): Promise<Exclude<AccessBasis, "PATIENT_SELF"> | null> {
     const now = new Date();
     const from = new Date(now.getTime() - TREATMENT_LOOKBACK_DAYS * 24 * 60 * 60 * 1000);
     const to = new Date(now.getTime() + TREATMENT_LOOKAHEAD_DAYS * 24 * 60 * 60 * 1000);
@@ -384,6 +529,7 @@ export class OrdersService {
       orderBy: { grantedAt: "desc" },
     });
     if (consent?.version === ORDER_CONSENT_VERSION) return "PATIENT_CONSENT";
+    if (!allowOwnAuthorship) return null;
     const own = await this.prisma.clinicalOrder.findFirst({ where: { providerId, patientId }, select: { id: true } });
     return own ? "OWN_AUTHORSHIP" : null;
   }
@@ -403,7 +549,8 @@ export class OrdersService {
         if (Array.isArray(values)) for (const value of values) if (typeof value === "string") capabilities.add(value);
       }
     }
-    return { id: provider.id, class: provider.class, status: provider.status, capabilities };
+    return { id: provider.id, class: provider.class, status: provider.status, capabilities,
+      categoryActive: provider.class === "OTHER_PROVIDER" ? Boolean(provider.otherProviderProfile?.category.active) : true };
   }
 
   private assertOrderCapability(provider: ProviderContext, type: OrderType) {

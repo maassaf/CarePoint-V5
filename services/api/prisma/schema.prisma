@@ -247,6 +247,8 @@ model Provider {
   providerFormResponses     ProviderCategoryFormResponse[]
   providerWorkflowEvents    ProviderWorkflowEvent[]
   temporaryClinicalShares   TemporaryClinicalShare[]
+  labDelegationsReceived    ClinicalOrderLabDelegation[] @relation("LabDelegationGrantee")
+  labDelegationsGranted     ClinicalOrderLabDelegation[] @relation("LabDelegationGrantor")
   governanceHistory          ProviderGovernanceHistory[]
 }
 

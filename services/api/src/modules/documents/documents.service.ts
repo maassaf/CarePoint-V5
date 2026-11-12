@@ -308,7 +308,7 @@ export class DocumentsService {
       const own = provider.id === report.providerId;
       if (!own && report.status === "DRAFT") throw new ForbiddenException("Draft diagnostic reports are visible only to the authoring provider.");
       const basis = own ? "OWN_AUTHORSHIP" : await this.providerPatientAccessBasis(provider.id, report.patientId);
-      if (!basis) throw new ForbiddenException("Diagnostic report access denied.");
+      if (!basis || (!own && basis === "OWN_AUTHORSHIP")) throw new ForbiddenException("Diagnostic report access denied.");
       return this.presentReport(report, basis, false);
     }
     throw new ForbiddenException("Diagnostic report access denied.");
@@ -427,7 +427,8 @@ export class DocumentsService {
     if (principal.role === "DOCTOR" || principal.role === "OTHER_PROVIDER") {
       const provider = await this.requireActiveProvider(principal);
       if (provider.id === document.providerId) return "OWN_AUTHORSHIP";
-      return this.providerPatientAccessBasis(provider.id, document.patientId);
+      const basis = await this.providerPatientAccessBasis(provider.id, document.patientId);
+      return basis === "OWN_AUTHORSHIP" ? null : basis;
     }
     return null;
   }
