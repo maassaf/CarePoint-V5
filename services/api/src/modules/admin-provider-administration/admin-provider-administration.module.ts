@@ -469,7 +469,8 @@ class AdminProviderAdministrationService {
       .map((credential: any) => credential.type.trim().toLowerCase()));
     const missingRequiredCredentialTypes = requiredTypes.filter((type) => !currentTypes.has(type));
     const accountStatus = provider.user?.status ?? "UNLINKED";
-    const operationallyBlocked = accountStatus !== "ACTIVE" || provider.status !== "ACTIVE" || missingRequiredCredentialTypes.length > 0;
+    const categoryInactive = provider.class === "OTHER_PROVIDER" && !provider.otherProviderProfile?.category?.active;
+    const operationallyBlocked = accountStatus !== "ACTIVE" || provider.status !== "ACTIVE" || missingRequiredCredentialTypes.length > 0 || categoryInactive;
     return {
       ...provider,
       credentials,
@@ -480,6 +481,7 @@ class AdminProviderAdministrationService {
       operationalBlockReasons: [
         ...(accountStatus !== "ACTIVE" ? ["ACCOUNT_NOT_ACTIVE"] : []),
         ...(provider.status !== "ACTIVE" ? ["PROVIDER_NOT_ACTIVE"] : []),
+        ...(categoryInactive ? ["PROVIDER_CATEGORY_NOT_ACTIVE"] : []),
         ...(missingRequiredCredentialTypes.length ? ["REQUIRED_CREDENTIAL_NOT_CURRENT"] : []),
       ],
     };
