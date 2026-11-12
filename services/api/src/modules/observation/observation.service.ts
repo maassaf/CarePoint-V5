@@ -223,28 +223,40 @@ export class ObservationService {
     if (multiplier === 0) throw new BadRequestException("multiplier cannot be zero.");
     const offset = input?.offset === undefined ? 0 : this.finite(input.offset, "offset");
 
-    const [fromUnit, toUnit] = await Promise.all([
-      this.prisma.measurementUnit.findUnique({ where: { code: fromUnitCode } }),
-      this.prisma.measurementUnit.findUnique({ where: { code: toUnitCode } }),
-    ]);
-    if (!fromUnit?.active || !toUnit?.active) throw new BadRequestException("Both units must exist and be active.");
-    if (fromUnit.dimension !== toUnit.dimension) throw new BadRequestException("Unit conversion dimensions must match.");
-
-    const latest = await this.prisma.unitConversion.findFirst({
-      where: { fromUnitCode, toUnitCode },
-      orderBy: { version: "desc" },
-      select: { version: true },
-    });
-    return this.prisma.unitConversion.create({
-      data: {
-        dimension: fromUnit.dimension,
-        fromUnitCode,
-        toUnitCode,
-        multiplier,
-        offset,
-        version: (latest?.version ?? 0) + 1,
-      },
-    });
+    // Keep dimension validation and conversion version allocation in one
+    // SERIALIZABLE snapshot. Metadata updates also check conversions in a
+    // SERIALIZABLE transaction so neither can commit a stale dimension.
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        return await this.prisma.$transaction(async (tx) => {
+          const [fromUnit, toUnit] = await Promise.all([
+            tx.measurementUnit.findUnique({ where: { code: fromUnitCode } }),
+            tx.measurementUnit.findUnique({ where: { code: toUnitCode } }),
+          ]);
+          if (!fromUnit?.active || !toUnit?.active) throw new BadRequestException("Both units must exist and be active.");
+          if (fromUnit.dimension !== toUnit.dimension) throw new BadRequestException("Unit conversion dimensions must match.");
+          const latest = await tx.unitConversion.findFirst({
+            where: { fromUnitCode, toUnitCode },
+            orderBy: { version: "desc" },
+            select: { version: true },
+          });
+          return tx.unitConversion.create({
+            data: {
+              dimension: fromUnit.dimension,
+              fromUnitCode,
+              toUnitCode,
+              multiplier,
+              offset,
+              version: (latest?.version ?? 0) + 1,
+            },
+          });
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      } catch (error) {
+        if ((error as { code?: unknown })?.code !== "P2034") throw error;
+        if (attempt === 2) throw new ConflictException("Unit conversion changed concurrently; retry the operation.");
+      }
+    }
+    throw new ConflictException("Unit conversion could not be created.");
   }
 
   async createMetric(_principal: AuthPrincipal, input: CreateMetricInput) {

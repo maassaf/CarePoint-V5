@@ -63,11 +63,9 @@ release policy decisions are unchanged.
 ## Remaining before release
 
 The exact new commit still needs protected-branch CI, including a real
-PostgreSQL run of this new gate. Authenticated clinical master HTTP UAT and
-independent cross-operation contention (especially conversion creation while
-changing a previously unused unit's dimension) remain separate verification
-obligations. Do not mark clinical release APPROVED or PRIMARY_READY from
-these targeted findings. All existing V3/V4 workloads remain untouched.
+PostgreSQL run of this new gate. Authenticated clinical master HTTP UAT
+remains a separate verification obligation. Do not mark clinical release
+APPROVED or PRIMARY_READY from these targeted findings. All existing V3/V4 workloads remain untouched.
 
 ## Completion of this isolated validation cycle
 
@@ -84,3 +82,31 @@ these targeted findings. All existing V3/V4 workloads remain untouched.
   deployed, merged into protected main/desarrollo or approved for clinical
   release. The existing exact-commit Forgejo Actions CI n.º 1214 tests a
   different earlier candidate commit, not the isolated dimension correction.
+
+
+## Follow-up: conversion creation vs concurrent dimension edits
+
+The original `createConversion` validated its units and persisted the
+conversion outside a common transaction. A deterministic race test that
+changes one unit's dimension between reads and create failed **6/8** focused
+checks in the pre-fix implementation (RED). The new narrow implementation
+reads both units, allocates the next conversion version and persists the
+conversion inside a `Serializable` transaction with bounded `P2034` retry.
+A conflict re-reads current dimensions instead of accepting stale values.
+
+The focused real-method TypeScript test is **8/8 PASS**, including a
+synchronized simulated concurrent metadata edit. A new disposable PostgreSQL
+16 instance with all **132 migrations** exercised **10/10 real-DB scenarios**,
+including a controlled interleaving that holds the conversion insert while
+a different serializable transaction commits a dimension change. The
+conversion then rechecks and is rejected; no mismatched conversion remains.
+All synthetic `V4UD_` units, versions and conversion references were checked
+absent before stopping and removing that disposable database. Existing
+services remained untouched and V3/V4 API health continued to return 200.
+
+The mandatory source/synthetic suite now contains **28 files with 390/390
+PASS, no skipped tests**. This source/mocked count and the 10 synthetic
+PostgreSQL cases are distinct from clinical or authenticated HTTP UAT.
+The existing CI `rich-data-runtime` dimension-integrity step invokes the
+extended real PostgreSQL script with an exact synthetic DB opt-in before
+its rich data reset; a new separate CI step is not substituted for it.
