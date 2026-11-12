@@ -41,6 +41,8 @@ jobs:
       - name: Verify unverified refund status fail-closed policy
         run: node --test services/api/scripts/finance-refund-reconciliation-policy-smoke.mjs
       - run: npm ci
+      - name: Verify isolated V4 source regressions
+        run: node .ci/v4-source-regression-suite.mjs
       - run: npm run build
 
   flutter-web:

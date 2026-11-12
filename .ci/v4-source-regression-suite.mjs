@@ -1,0 +1,53 @@
+import { existsSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+// Exact versioned source gates. These exercise source-only synthetic fixtures;
+// they are never a substitute for Nest/Flutter/PostgreSQL or clinical UAT.
+export const sourceRegressionTests = Object.freeze([
+  ".ci/v4-source-regression-workflow.test.mjs",
+  ".ci/v4-adm02-workflow-wiring.test.mjs",
+  ".ci/v4-adm02-unit-status-contract.test.mjs",
+  ".ci/v4-negative-regression-matrix-contract.test.mjs",
+  ".ci/v4-finance-refund-policy-workflow.test.mjs",
+  ".ci/v4-patient-context-remount-contract.test.mjs",
+  "apps/admin/scripts/v4-clinical-logout-revocation.test.mjs",
+  "services/api/scripts/v4-admin-operational-category-contract.test.mjs",
+  "services/api/scripts/v4-transport-discovery-privacy.test.mjs",
+  "services/api/scripts/v4-transport-assignment-readiness.test.mjs",
+  "services/api/scripts/v4-dependent-refresh-context.test.mjs",
+  "services/api/scripts/v4-questionnaire-dependent-self-only.test.mjs",
+  "services/api/scripts/finance-refund-reconciliation-policy-smoke.mjs",
+  "packages/identity/test/doctor-facility-policy.test.mjs",
+  "ops/transport/transport_dispose_contract.test.mjs",
+]);
+export function validateTestInventory(tests = sourceRegressionTests) {
+  if (!Array.isArray(tests) || tests.length !== sourceRegressionTests.length ||
+      new Set(tests).size !== tests.length ||
+      tests.some((file, index) => file !== sourceRegressionTests[index])) {
+    throw new Error("V4 source regression inventory changed; review all required safety gates.");
+  }
+  for (const file of tests) {
+    if (!/^[a-zA-Z0-9_.\/-]+\.mjs$/.test(file) || file.startsWith("/") ||
+        file.includes("..") || !existsSync(new URL("../" + file, import.meta.url))) {
+      throw new Error("Invalid or missing source test: " + file);
+    }
+  }
+  return { count: tests.length, sourceOnly: true, clinicalUatExecuted: false };
+}
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  const result = validateTestInventory();
+  const execution = spawnSync(process.execPath,
+    ["--test", "--test-concurrency=1", ...sourceRegressionTests],
+    { cwd: new URL("../", import.meta.url), stdio: "inherit",
+      // Prevent nested node:test from inheriting a binary IPC test reporter.
+      env: Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== "NODE_TEST_CONTEXT")),
+    });
+  if (execution.status !== 0) {
+    console.error("V4_SOURCE_REGRESSION_FAILED sourceOnly=true clinicalUatExecuted=false");
+    process.exitCode = execution.status || 1;
+  } else {
+    console.log("V4_SOURCE_REGRESSION_PASS files=" + result.count + " sourceOnly=true clinicalUatExecuted=false");
+  }
+}
