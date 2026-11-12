@@ -311,56 +311,73 @@ export class ObservationService {
   }
 
   async createMetricVersion(principal: AuthPrincipal, metricId: string, input: CreateMetricVersionInput) {
-    const metric = await this.prisma.observationType.findUnique({
-      where: { id: metricId },
-      select: { id: true, active: true },
-    });
-    if (!metric) throw new NotFoundException("Observation type not found.");
-    if (!metric.active) throw new ConflictException("Observation type is inactive.");
+    // Concurrent draft creates must not both allocate the same next version.
+    // Keep parent eligibility, unit validation and next-version allocation in
+    // one serializable snapshot. Retry only genuine serialization failures or
+    // the exact composite version uniqueness collision.
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        return await this.prisma.$transaction(async (tx) => {
+          const metric = await tx.observationType.findUnique({
+            where: { id: metricId },
+            select: { id: true, active: true },
+          });
+          if (!metric) throw new NotFoundException("Observation type not found.");
+          if (!metric.active) throw new ConflictException("Observation type is inactive.");
 
-    const canonicalUnitCode = normalizeUnitCode(input?.canonicalUnitCode);
-    if (!Array.isArray(input?.allowedUnitCodes) || input.allowedUnitCodes.length < 1 || input.allowedUnitCodes.length > 20) {
-      throw new BadRequestException("allowedUnitCodes must contain between 1 and 20 units.");
+          const canonicalUnitCode = normalizeUnitCode(input?.canonicalUnitCode);
+          if (!Array.isArray(input?.allowedUnitCodes) || input.allowedUnitCodes.length < 1 || input.allowedUnitCodes.length > 20) {
+            throw new BadRequestException("allowedUnitCodes must contain between 1 and 20 units.");
+          }
+          const allowedUnitCodes = [...new Set(input.allowedUnitCodes.map(normalizeUnitCode))];
+          if (!allowedUnitCodes.includes(canonicalUnitCode)) {
+            throw new BadRequestException("allowedUnitCodes must include canonicalUnitCode.");
+          }
+
+          const units = await tx.measurementUnit.findMany({
+            where: { code: { in: allowedUnitCodes }, active: true },
+            select: { code: true, dimension: true },
+          });
+          if (units.length !== allowedUnitCodes.length) throw new BadRequestException("All allowed units must exist and be active.");
+          const dimensions = new Set(units.map((unit) => unit.dimension));
+          if (dimensions.size !== 1) throw new BadRequestException("All allowed units must share one dimension.");
+
+          const minCanonical = input?.minCanonical == null ? null : this.finite(input.minCanonical, "minCanonical");
+          const maxCanonical = input?.maxCanonical == null ? null : this.finite(input.maxCanonical, "maxCanonical");
+          if (minCanonical != null && maxCanonical != null && maxCanonical < minCanonical) {
+            throw new BadRequestException("maxCanonical must be greater than or equal to minCanonical.");
+          }
+          const precision = input?.precision === undefined ? 2 : this.integer(input.precision, "precision");
+          if (precision < 0 || precision > 6) throw new BadRequestException("precision must be between 0 and 6.");
+
+          const latest = await tx.observationTypeVersion.findFirst({
+            where: { observationTypeId: metricId },
+            orderBy: { version: "desc" },
+            select: { version: true },
+          });
+          return tx.observationTypeVersion.create({
+            data: {
+              observationTypeId: metricId,
+              version: (latest?.version ?? 0) + 1,
+              status: "DRAFT",
+              canonicalUnitCode,
+              allowedUnitCodes: allowedUnitCodes as unknown as Prisma.InputJsonValue,
+              minCanonical,
+              maxCanonical,
+              precision,
+              createdByActorId: principal.accountId,
+            },
+          });
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      } catch (error) {
+        const issue = error as { code?: unknown; meta?: { target?: unknown } };
+        const versionConflict = issue?.code === "P2002" && Array.isArray(issue.meta?.target) &&
+          issue.meta.target.includes("observationTypeId") && issue.meta.target.includes("version");
+        if (issue?.code !== "P2034" && !versionConflict) throw error;
+        if (attempt === 2) throw new ConflictException("Observation type version changed concurrently; retry the operation.");
+      }
     }
-    const allowedUnitCodes = [...new Set(input.allowedUnitCodes.map(normalizeUnitCode))];
-    if (!allowedUnitCodes.includes(canonicalUnitCode)) {
-      throw new BadRequestException("allowedUnitCodes must include canonicalUnitCode.");
-    }
-
-    const units = await this.prisma.measurementUnit.findMany({
-      where: { code: { in: allowedUnitCodes }, active: true },
-      select: { code: true, dimension: true },
-    });
-    if (units.length !== allowedUnitCodes.length) throw new BadRequestException("All allowed units must exist and be active.");
-    const dimensions = new Set(units.map((unit) => unit.dimension));
-    if (dimensions.size !== 1) throw new BadRequestException("All allowed units must share one dimension.");
-
-    const minCanonical = input?.minCanonical == null ? null : this.finite(input.minCanonical, "minCanonical");
-    const maxCanonical = input?.maxCanonical == null ? null : this.finite(input.maxCanonical, "maxCanonical");
-    if (minCanonical != null && maxCanonical != null && maxCanonical < minCanonical) {
-      throw new BadRequestException("maxCanonical must be greater than or equal to minCanonical.");
-    }
-    const precision = input?.precision === undefined ? 2 : this.integer(input.precision, "precision");
-    if (precision < 0 || precision > 6) throw new BadRequestException("precision must be between 0 and 6.");
-
-    const latest = await this.prisma.observationTypeVersion.findFirst({
-      where: { observationTypeId: metricId },
-      orderBy: { version: "desc" },
-      select: { version: true },
-    });
-    return this.prisma.observationTypeVersion.create({
-      data: {
-        observationTypeId: metricId,
-        version: (latest?.version ?? 0) + 1,
-        status: "DRAFT",
-        canonicalUnitCode,
-        allowedUnitCodes: allowedUnitCodes as unknown as Prisma.InputJsonValue,
-        minCanonical,
-        maxCanonical,
-        precision,
-        createdByActorId: principal.accountId,
-      },
-    });
+    throw new ConflictException("Observation type version could not be created.");
   }
 
   async activateMetricVersion(principal: AuthPrincipal, metricId: string, version: number) {
