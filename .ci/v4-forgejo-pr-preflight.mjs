@@ -34,6 +34,8 @@ export function auditPrFanout(files, targetBranch = "main") {
     throw new Error("Workflow files and target branch are mandatory");
   }
   const matches = [];
+  const runnerJobs = [];
+  const releaseWriteSignals = [];
   for (const { name, source } of files) {
     if (typeof name !== "string" || typeof source !== "string") throw new Error("Invalid workflow input");
     let document;
@@ -55,12 +57,29 @@ export function auditPrFanout(files, targetBranch = "main") {
       if (!branchEligible(configuration, targetBranch)) continue;
       const pathFiltered = !!configuration && typeof configuration === "object" &&
         (Object.hasOwn(configuration, "paths") || Object.hasOwn(configuration, "paths-ignore"));
+      const jobs = document.jobs && typeof document.jobs === "object" && !Array.isArray(document.jobs)
+        ? Object.entries(document.jobs) : [];
+      for (const [jobName, details] of jobs) {
+        const label = details && typeof details === "object" ? details["runs-on"] : null;
+        const rendered = typeof label === "string" ? label : JSON.stringify(label ?? null);
+        // Expressions are reported as declared, not assumed to evaluate safely.
+        runnerJobs.push({ workflow: basename(name), job: jobName, declaredRunner: rendered,
+          isolatedLabelDeclared: rendered.includes("v4-ci-isolated"),
+          requiresMacOS: /macos(?:-|\b)/i.test(rendered) });
+      }
+      const writePermissions = (permissions) => permissions && typeof permissions === "object" &&
+        !Array.isArray(permissions) &&
+        ["contents", "packages", "id-token", "attestations", "deployments", "actions"].some(
+          (permission) => permissions[permission] === "write");
+      if (writePermissions(document.permissions) || jobs.some(([, d]) => writePermissions(d?.permissions)) ||
+          /(?:docker\s+push|build-push-action|oras\s+push)/i.test(source)) {
+        releaseWriteSignals.push(basename(name));
+      }
       matches.push({
         name: basename(name),
         event,
         pathFiltered,
-        jobs: document.jobs && typeof document.jobs === "object"
-          ? Object.keys(document.jobs).length : 0,
+        jobs: jobs.length,
       });
     }
   }
@@ -74,6 +93,12 @@ export function auditPrFanout(files, targetBranch = "main") {
     pullRequestTargetWorkflows: matches.filter((entry) => entry.event === "pull_request_target").length,
     runnerCpuMemoryLimitsAttested: false,
     safeToOpenAutomatically: false,
+    jobRunnerLabels: runnerJobs,
+    sharedOrUnverifiedJobCount: runnerJobs.filter((job) => !job.isolatedLabelDeclared).length,
+    macOSJobCount: runnerJobs.filter((job) => job.requiresMacOS).length,
+    potentialExternalWriteWorkflows: [...new Set(releaseWriteSignals)].sort(),
+    // Only a static source signal. A matching job may be conditional, path-filtered or disabled.
+    // Never infer a confirmed publishing action from these preflight source patterns.
     workflows: matches,
   };
 }
