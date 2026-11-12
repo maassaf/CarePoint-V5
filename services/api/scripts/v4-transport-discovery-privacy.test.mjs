@@ -179,6 +179,7 @@ test("two same-mode providers race to accept: only winner receives assigned deta
     async requireTransportResponder(accountId) { return { id: accountId, userId: accountId, mode: "GROUND" }; }
     optionalEta() { return undefined; }
     isSerializationConflict() { return false; }
+    familyForMode(mode) { return mode === "AIR" ? "MEDICAL_TRANSPORT_AIR" : "MEDICAL_TRANSPORT_GROUND"; }
     async notifyPatientById() {}
     async notifyAccount() {}
     async operationalEnvelope(requestId) { return { id: requestId, patient: { firstName: "PRIVATE" }, pickupAddress: "PRIVATE ADDRESS" }; }
@@ -193,12 +194,24 @@ test("two same-mode providers race to accept: only winner receives assigned deta
   class ConflictException extends Error {}
   class NotFoundException extends Error {}
   const Harness = vm.runInNewContext(compiled.outputText + "\nAcceptHarness", {
-    ConflictException, NotFoundException, Prisma: { TransactionIsolationLevel: { Serializable: "Serializable" } }, Date, Promise,
+    ConflictException, NotFoundException, Prisma: { TransactionIsolationLevel: { Serializable: "Serializable" } }, Date, Promise, Math, String, Number, Set, Array,
+    jsonStringArray: (value) => Array.isArray(value) ? value : [],
+    missingCurrentCredentialTypes: (required, credentials) => required.filter((code) => !credentials.some((credential) => credential.type === code)),
   });
   let state = { ...testRow };
   const audit = [];
   const events = [];
   const tx = {
+    provider: {
+      findUnique: async ({ where }) => ({
+        id: where.id, class: "OTHER_PROVIDER", status: "ACTIVE", user: { status: "ACTIVE" }, credentials: [],
+        otherProviderProfile: { category: { active: true, family: "MEDICAL_TRANSPORT_GROUND", requiredCredentialTypes: [] } },
+      }),
+    },
+    transportUnit: {
+      findMany: async ({ where }) => where.mode === "GROUND" && where.active === true
+        ? [{ capabilities: ["STRETCHER", "OXYGEN", "MONITORING"] }] : [],
+    },
     medicalTransportRequest: {
       findUnique: async () => ({ ...state }),
       updateMany: async ({ where, data }) => {

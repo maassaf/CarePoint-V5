@@ -28,6 +28,7 @@ import { Prisma, type MedicalTransportMode, type MedicalTransportStatus } from "
 import { DatabaseAuditService } from "../../infrastructure/audit/audit.service";
 import { PrismaService } from "../../infrastructure/prisma/prisma.module";
 import { CurrentPrincipal, RequirePermissions } from "../../security/api-security.module";
+import { jsonStringArray, missingCurrentCredentialTypes } from "../../security/provider-credential-validity";
 import { CommunicationsModule } from "../communications/communications.module";
 import { NotificationsService } from "../communications/notifications.service";
 
@@ -265,6 +266,7 @@ export class MedicalTransportService {
           return current;
         }
         if (current.status !== "REQUESTED" || current.assignedProviderId !== null) throw new ConflictException("Medical transport request has already been assigned or is no longer available.");
+        await this.assertAssignableCapacity(tx, current, provider);
         const changed = await tx.medicalTransportRequest.updateMany({
           where: { id: current.id, status: "REQUESTED", assignedProviderId: null },
           data: { status: "ASSIGNED", assignedProviderId: provider.id, assignedAt: new Date(), ...(etaMinutes !== undefined ? { etaMinutes } : {}) },
@@ -286,6 +288,54 @@ export class MedicalTransportService {
       this.notifyAccount(provider.userId, updated.id, "assigned"),
     ]);
     return this.operationalEnvelope(updated.id);
+  }
+
+  // Check live provider permissions and current request-specific fleet
+  // capability INSIDE the same serializable assignment transaction. A stale
+  // dispatch suggestion must never authorize the final write.
+  private async assertAssignableCapacity(
+    tx: Prisma.TransactionClient,
+    request: { mode: MedicalTransportMode; assistance: string; equipment: string[] },
+    provider: { id: string; mode: MedicalTransportMode },
+  ): Promise<void> {
+    const currentProvider = await tx.provider.findUnique({
+      where: { id: provider.id },
+      include: {
+        user: { select: { status: true } },
+        credentials: true,
+        otherProviderProfile: { include: { category: true } },
+      },
+    });
+    const category = currentProvider?.otherProviderProfile?.category;
+    if (!currentProvider || currentProvider.class !== "OTHER_PROVIDER" ||
+        currentProvider.status !== "ACTIVE" || currentProvider.user?.status !== "ACTIVE" ||
+        category?.active !== true || category.family !== this.familyForMode(request.mode)) {
+      throw new ConflictException("Transport provider is no longer eligible for assignment.");
+    }
+    const required = jsonStringArray(category.requiredCredentialTypes);
+    const verified = currentProvider.credentials.filter(
+      (credential) => credential.status === "VALID" || credential.status === "VERIFIED",
+    );
+    if (missingCurrentCredentialTypes(required, verified).length > 0) {
+      throw new ConflictException("Current transport provider credentials are required.");
+    }
+    const requiredCapabilities = new Set(
+      (Array.isArray(request.equipment) ? request.equipment : [])
+        .map((value) => String(value).trim().toUpperCase()),
+    );
+    if (request.assistance === "WHEELCHAIR") requiredCapabilities.add("WHEELCHAIR");
+    if (request.assistance === "STRETCHER") requiredCapabilities.add("STRETCHER");
+    const units = await tx.transportUnit.findMany({
+      where: { providerId: provider.id, mode: request.mode, active: true },
+      select: { capabilities: true },
+    });
+    const hasCompatibleUnit = units.some((unit) => {
+      const available = new Set(unit.capabilities.map((value) => value.trim().toUpperCase()));
+      return [...requiredCapabilities].every((value) => available.has(value));
+    });
+    if (!hasCompatibleUnit) {
+      throw new ConflictException("No active transport unit supports the required assistance and equipment.");
+    }
   }
 
   private async patientEnvelope(patientId: string, requestId: string) {
