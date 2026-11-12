@@ -38,6 +38,8 @@ jobs:
         run: node .ci/v4-negative-regression-matrix-contract.mjs
       - name: Verify ADM-02 status-only unit updates
         run: node .ci/v4-adm02-unit-status-contract.mjs
+      - name: Verify unverified refund status fail-closed policy
+        run: node --test services/api/scripts/finance-refund-reconciliation-policy-smoke.mjs
       - run: npm ci
       - run: npm run build
 

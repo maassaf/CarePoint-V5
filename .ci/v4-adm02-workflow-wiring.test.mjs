@@ -19,10 +19,11 @@ function verify(text) {
   assert.match(steps[i - 2] ?? "", /^name: Verify V4 PR branch policy\n        run: node \.ci\/v4-test-pr-branch-contract\.mjs\s*$/);
   assert.match(steps[i - 1] ?? "", /^name: Verify negative regression specification integrity\n        run: node \.ci\/v4-negative-regression-matrix-contract\.mjs\s*$/);
   assert.equal(steps[i].trim(), "name: " + gateName + "\n        run: " + gateRun);
-  assert.match(steps[i + 1] ?? "", /^run: npm ci\s*$/);
+  assert.match(steps[i + 1] ?? "", /^name: Verify unverified refund status fail-closed policy\n        run: node --test services\/api\/scripts\/finance-refund-reconciliation-policy-smoke\.mjs\s*$/);
+  assert.match(steps[i + 2] ?? "", /^run: npm ci\s*$/);
 }
 
-test("ADM-02 gate is mandatory, single, immediately before dependency install", () => {
+test("ADM-02 gate is mandatory, single, immediately before refund policy and dependency install", () => {
   verify(workflow);
   const result = spawnSync(process.execPath, [".ci/v4-adm02-unit-status-contract.mjs"], { cwd: project, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
@@ -35,7 +36,7 @@ for (const [name, mutate] of [
   ["renamed command", w => w.replace("run: " + gateRun, "run: echo bypass")],
   ["shell bypass", w => w.replace("run: " + gateRun, "run: " + gateRun + " || true")],
   ["duplicate", w => w.replace("      - name: " + gateName, "      - name: " + gateName + "\n        run: " + gateRun + "\n      - name: " + gateName)],
-  ["misordered", w => w.replace("      - name: " + gateName + "\n        run: " + gateRun + "\n      - run: npm ci", "      - run: npm ci\n      - name: " + gateName + "\n        run: " + gateRun)],
+  ["misordered", w => w.replace("      - name: " + gateName + "\n        run: " + gateRun + "\n      - name: Verify unverified refund status fail-closed policy", "      - name: Verify unverified refund status fail-closed policy\n        run: " + gateRun + "\n      - name: " + gateName)],
 ]) {
   test("reject " + name + " gate variant", () => {
     verify(workflow);

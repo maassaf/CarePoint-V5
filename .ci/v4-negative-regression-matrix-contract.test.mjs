@@ -212,7 +212,8 @@ test("node-build runs the spec-only gate immediately after branch policy and bef
   assert.match(steps[gateIndex - 1] ?? "", /^name: Verify V4 PR branch policy\n        run: node \.ci\/v4-test-pr-branch-contract\.mjs\s*$/);
   assert.doesNotMatch(nodeBuild, /^    (?:if|continue-on-error):/m);
   assert.match(steps[gateIndex + 1] ?? "", /^name: Verify ADM-02 status-only unit updates\n        run: node \.ci\/v4-adm02-unit-status-contract\.mjs\s*$/);
-  assert.match(steps[gateIndex + 2] ?? "", /^run: npm ci\s*$/);
+  assert.match(steps[gateIndex + 2] ?? "", /^name: Verify unverified refund status fail-closed policy\n        run: node --test services\/api\/scripts\/finance-refund-reconciliation-policy-smoke\.mjs\s*$/);
+  assert.match(steps[gateIndex + 3] ?? "", /^run: npm ci\s*$/);
   const gate = steps[gateIndex];
   assert.match(gate, /^name: Verify negative regression specification integrity\n        run: node \.ci\/v4-negative-regression-matrix-contract\.mjs\s*$/);
   const [, command, script] = gate.match(/run: (node) (\S+)/);
