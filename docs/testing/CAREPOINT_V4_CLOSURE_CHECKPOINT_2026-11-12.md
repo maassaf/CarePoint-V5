@@ -56,3 +56,34 @@ must respect an approved retention policy.
 All work remains on isolated development branches. No .env, secrets,
 live patient data, V3, deployed services, databases, ports, protected
 main or desarrollo were changed.
+
+
+## Follow-up: bounded live-toolchain validation on 2026-11-12
+
+The environment-blocked assessment above is retained as the *earlier snapshot*
+and must not be read as the current state. The approved isolated runtime has
+since been established without changing system Node, V3 or live databases.
+See `docs/testing/CAREPOINT_V4_ISOLATED_RUNTIME_LAB_2026-11-12.md` for
+recorded evidence and the post-checkpoint release boundaries.
+
+- Node 22.23.5 / npm 10.9.9 with verified official checksum: **PASS**;
+  `npm ci`, Prisma generation, API TypeScript check and Nest build: **PASS**.
+- Full Admin Next.js production build and its scripted unit checks: **PASS**.
+- Native Flutter 3.47.2 / Dart 3.13.2: verified; pub resolution and
+  `flutter analyze` across **all four apps: PASS with no issues**.
+- Patient Flutter context-switch widget tests: **6/6 PASS**, testing real
+  widget lifecycle against mocked HTTP calls. No clinical UAT implied.
+- Two disposable PostgreSQL 16 labs: all **132** Prisma migrations applied;
+  second lab ran the committed synthetic transaction probe **5/5 PASS**.
+  Both labs and their synthetic secrets were removed.
+- ART-01 local artifact path hardened; real filesystem negatives **10/10
+  PASS**. Legacy transport phases 16, 19 and 21 source assertions were
+  updated to forbid the unsafe calls and each script passed.
+- Final candidate mandatory source regression bundle: **21 files,
+  282/282 PASS**, all source/synthetic, **not** 282 clinical/UAT cases.
+- The CI now mandates source safety checks, Patient widget tests and
+  synthetic real-PostgreSQL serializable invariants. No exact-candidate
+  Forgejo Actions job has been independently confirmed.
+
+The **38 negative specification cases**, **52 live UAT cases**,
+production PSP/clinical integration and **PRIMARY_READY** remain unapproved.

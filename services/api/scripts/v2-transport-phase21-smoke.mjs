@@ -60,13 +60,17 @@ for (const text of [
 
 for (const text of [
   "async deleteCsv(",
-  "await unlink(this.localPath(objectKey))",
-  'error.code !== "ENOENT"',
+  "await unlink(leaf)",
+  "this.assertPrivateLeaf(leaf, true)",
+  "this.isMissingLocalFile(error)",
+  "this.localDirectory()",
   '.delete(',
   '"transport-management-reports"',
 ]) {
   assert.ok(artifactStorage.includes(text), `artifact purge storage must include: ${text}`);
 }
+assert.ok(!artifactStorage.includes("await unlink(this.localPath(objectKey))"),
+  "Phase 21 must not regress to unverified local artifact path removal");
 
 for (const text of [
   "class TransportReportRetentionService",

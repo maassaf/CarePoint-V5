@@ -21,14 +21,14 @@
 | API type system | Prisma Client 6.19.3 generated; packages/contracts, identity, security built; API `tsc --noEmit` **PASS** | This confirms types, not authenticated clinical behavior |
 | API build | `npm --workspace @carepoint/api run build` (`nest build`) **PASS** | Not a deployed API/HTTP acceptance |
 | Node package tests | contracts **3/3**, identity **32/32**, security **1/1**; **36/36 PASS** | Unit tests, not UAT |
-| Mandatory source regressions | 17 named files; **268/268 PASS** with Node 22 | Source/synthetic checks, not clinical UAT |
-| Admin workspace | `npm --workspace @carepoint/admin run test` **PASS** | Source and governance smokes, not a logged-in browser UAT |
+| Mandatory source regressions | **21 named files, 282/282 PASS** on Node 22.23.5, including mandatory transport artifact phase 16/19/21 source guards | Source/synthetic checks, not clinical UAT |
+| Admin workspace | `npm --workspace @carepoint/admin run test` **PASS** and full `npm --workspace @carepoint/admin run build` Next.js 16.3.8 production build **PASS** | No logged-in browser UAT; generated `next-env.d.ts` returned to clean baseline |
 | PostgreSQL schema | **132/132 Prisma migrations applied**, 264 public tables in isolated PostgreSQL 16 | No existing tenant database touched |
 | PostgreSQL/Prisma behavior | **5/5 synthetic real DB tests PASS**: migration ledger, serializable assignment race, once-only financial uniqueness, atomic refresh rollback, dependent-context transfer | These are simplified synthetic DB objects, **not** actual CarePoint service HTTP calls |
 | Transport report ART-01 | **10/10 real isolated filesystem negatives PASS** for malicious root/leaf symlinks, hardlinks and post-open directory replacement | Not a production object-storage or authenticated download UAT |
-| Patient Flutter | `flutter pub get` with Flutter 3.47.2 **PASS**; `pubspec.lock` regenerated and SHA manifest updated | No mobile release deployed |
+| Flutter 4 mobile applications | `flutter pub get` **PASS** on Patient, Doctor, Provider and Transport Provider; `flutter analyze --no-pub` **PASS / no issues** for all four apps; Patient `pubspec.lock` regenerated and SHA manifest verified | Web release bundles and live device UAT are separate |
 | Patient context Flutter widgets | **6/6 runtime Flutter widget scenarios PASS** | Mocked requests, not end-to-end backend UAT |
-| Workflow regression | Required Patient widget-test CI step added before build; anti-bypass source cases PASS | Forgejo Actions actual run has not yet been independently confirmed |
+| Workflow regression | Mandatory Patient widget CI stage and isolated PostgreSQL serializable-invariant stage added, with source-level anti-bypass tests PASS | Forgejo Actions actual run on the candidate has not been independently confirmed |
 
 ### Patient widget-test correction
 
@@ -40,9 +40,32 @@ The six scenarios cover SELF/DEPENDENT remounting, hiding prior clinical state d
 
 The patient `pubspec.lock` now records the Flutter test SDK and the direct test HTTP dependency. The tracked `.ci/flutter-pubspec-locks.sha256` manifest was regenerated and verified against all five tracked Flutter/pub lockfiles. The CI `flutter-web` matrix has a mandatory Patient-only `flutter test --no-pub --concurrency=1 test/patient_context_switch_test.dart` step after analyze and before build. New negative source checks reject removal, bypasses, duplication, wrong filter, and skipped patient matrix.
 
+### Second independent PostgreSQL rehearsal and legacy transport contracts
+
+After the first laboratory expired, a second independent rootless PostgreSQL 16
+container (0.28 CPU, 520 MiB memory, 78 processes, randomly published loopback
+port, private cluster storage) was created. It replayed **all 132 repository
+Prisma migrations** and executed the version-controlled
+`services/api/scripts/v4-isolated-postgres-concurrency-smoke.cjs` against
+synthetic fixtures: **5/5 PASS**. All ephemeral scenario schemas were dropped.
+The container was explicitly stopped, its Podman secret removed and the private
+password file deleted after verification. The same script has been installed as
+a mandatory step in the `rich-data-runtime` CI job, after migrations and before
+rich synthetic fixture reset, with an explicit synthetic-database opt-in guard.
+**No claim is made that the Forgejo Actions runner already executed it.**
+
+ART-01 hardening replaced vulnerable local file reads/writes/unlinks. The older
+transport phase 16, 19 and 21 source smoke tests still looked for exact,
+now-insecure `readFile`, `writeFile` and `unlink` snippets. These three
+source-only tests were updated to instead require private owned descriptors,
+`O_NOFOLLOW`, exclusive writes and checked local leaf removal. Each of these
+three historical scripts passed independently on Node 22 and all three are
+included in the **21-file, 282/282-PASS** mandatory source regression suite
+executed again after the final ART-01 contract updates.
+
 ### Release boundaries / still open
 
-- `flutter analyze`/web build for all four Flutter apps, full Admin Next.js build, real API HTTP negative cases and Forgejo Actions run for the exact candidate are separately tracked; **do not infer PASS before logged outcomes**.
+- All four Flutter analysis runs and Admin Next.js build have now passed; Flutter web bundle builds, real API HTTP negative cases and Forgejo Actions run for the exact candidate are separately tracked; **do not infer PASS before logged outcomes**.
 - SEC-03 still lacks authoritative facility/clinical endpoint integration; SEC-04 device GPS lifecycle needs real device UAT; SEC-07 dependent questionnaire policy needs a business/clinical decision.
 - FIN-01 needs provider-authoritative payment reconciliation and exactly-once invoice settlement; TRN-01 needs unit/crew reservation and overlap validation. ADM-03 hard-delete/retention behavior requires approval.
 - The 38-case negative regression specification and the 52-case live clinical UAT matrix are **not signed off**. **PRIMARY_READY and production release approval are not established**.

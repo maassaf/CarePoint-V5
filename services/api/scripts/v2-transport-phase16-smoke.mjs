@@ -82,7 +82,9 @@ for (const text of [
   '"text/csv; charset=utf-8"',
   'sanitized: "true"',
   'public: "false"',
-  'mode: 0o600',
+  "constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW",
+  "0o600,",
+  "this.assertPrivateRegular",
   '/^[=+\\-@\\t\\r]/',
   "LOCAL_PRIVATE",
   "GCP_CLOUD_STORAGE",
@@ -90,6 +92,8 @@ for (const text of [
 ]) {
   assert.ok(artifactService.includes(text), `artifact service must include: ${text}`);
 }
+assert.ok(!artifactService.includes('writeFile(this.localPath(objectKey)'),
+  "Phase 16 must not return to symlink-following leaf writes");
 
 for (const text of [
   "this.artifacts.encodeCsv(report.columns, report.rows)",

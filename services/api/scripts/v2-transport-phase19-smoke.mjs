@@ -57,10 +57,15 @@ for (const text of [
   "async getCsv(",
   '"transport-management-reports"',
   "getString(",
-  'readFile(this.localPath(objectKey), "utf8")',
+  'handle.readFile("utf8")',
+  'constants.O_RDONLY | constants.O_NOFOLLOW',
+  'this.assertPrivateRegular',
+  'this.localDirectory()',
 ]) {
   assert.ok(storage.includes(text), `artifact storage must include: ${text}`);
 }
+assert.ok(!storage.includes('readFile(this.localPath(objectKey)'),
+  "Phase 19 must not regress to symlink-following artifact reads");
 
 for (const text of [
   "GRANT_TTL_MS = 5 * 60_000",
