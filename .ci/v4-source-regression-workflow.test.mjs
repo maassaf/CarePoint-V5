@@ -22,7 +22,7 @@ function validateWorkflow(text) {
 }
 test("node-build invokes the complete source regression gate after npm ci before build",()=>{
   validateWorkflow(workflow);
-  assert.deepEqual(validateTestInventory(), {count:31,sourceOnly:true,clinicalUatExecuted:false});
+  assert.deepEqual(validateTestInventory(), {count:33,sourceOnly:true,clinicalUatExecuted:false});
 });
 for (const [name, change] of [
  ["missing",(w)=>w.replace("      - name: "+stepName+"\n        run: "+run+"\n","")],
