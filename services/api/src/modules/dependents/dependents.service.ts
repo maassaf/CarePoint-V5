@@ -70,20 +70,25 @@ export class PatientContextService {
     this.requirePatient(principal);
     const self = await this.selfPatient(principal.accountId);
     const stored = await this.prisma.patientContextSession.findUnique({ where: { sessionId: principal.sessionId } });
-    if (!stored || stored.guardianAccountId !== principal.accountId || stored.expiresAt.getTime() <= Date.now()) {
-      if (stored) await this.prisma.patientContextSession.deleteMany({ where: { sessionId: principal.sessionId } });
-      return this.selfProjection(self.id, self.firstName, self.lastName);
+    if (!stored) return this.selfProjection(self.id, self.firstName, self.lastName);
+    if (stored.guardianAccountId !== principal.accountId) {
+      throw new ForbiddenException("Patient context does not belong to this session owner.");
     }
-    if (stored.mode === "SELF" || stored.patientId === self.id) {
-      return this.selfProjection(self.id, self.firstName, self.lastName);
+    if (stored.expiresAt.getTime() <= Date.now()) {
+      if (stored.mode === "SELF") return this.resetToSelf(principal, self, "CONTEXT_EXPIRED");
+      throw new ForbiddenException("Dependent context expired. Select SELF explicitly.");
     }
-    if (!stored.relationId) return this.resetToSelf(principal, self, "MISSING_RELATION");
+    if (stored.mode === "SELF") return this.selfProjection(self.id, self.firstName, self.lastName);
+    if (stored.mode !== "DEPENDENT" || stored.patientId === self.id || !stored.relationId) {
+      throw new ForbiddenException("Dependent context is invalid. Select SELF explicitly.");
+    }
     const relation = await this.prisma.dependentRelation.findUnique({ where: { id: stored.relationId } });
-    if (!relation || relation.guardianAccountId !== principal.accountId || relation.dependentPatientId !== stored.patientId || !authorityIsEffective(relation)) {
-      return this.resetToSelf(principal, self, "AUTHORITY_INACTIVE");
+    if (!relation || relation.guardianAccountId !== principal.accountId ||
+        relation.dependentPatientId !== stored.patientId || !authorityIsEffective(relation)) {
+      throw new ForbiddenException("Dependent authority is no longer effective. Select SELF explicitly.");
     }
     const patient = await this.prisma.patientProfile.findUnique({ where: { id: relation.dependentPatientId }, select: { id: true, firstName: true, lastName: true } });
-    if (!patient) return this.resetToSelf(principal, self, "DEPENDENT_MISSING");
+    if (!patient) throw new ForbiddenException("Dependent patient is no longer available.");
     return {
       mode: "DEPENDENT" as const,
       patientId: patient.id,
@@ -229,7 +234,7 @@ export class DependentsService {
     const updated = await this.prisma.$transaction(async (tx) => {
       const current = await tx.dependentRelation.update({ where: { id, guardianAccountId: principal.accountId }, data: { relationshipType, scopes: scopes as unknown as Prisma.InputJsonValue, validUntil, status: "PENDING_REVIEW", verifiedAt: null, verifiedByActorId: null, reasonCode: null } });
       for (const item of evidence) await tx.legalAuthorityEvidence.create({ data: { relationId: id, ...item } });
-      await tx.patientContextSession.deleteMany({ where: { relationId: id } });
+      await tx.patientContextSession.updateMany({ where: { relationId: id }, data: { mode: "DEPENDENT_REVOKED" } });
       await this.audit.writeInTransaction(tx, { actorId: principal.accountId, action: "DEPENDENT_RELATION_CHANGED_REVIEW_REQUIRED", objectType: "DEPENDENT_RELATION", objectId: id, purpose: "PROXY_PATIENT_ACCESS", result: "SUCCESS", metadata: { patientId: row.dependentPatientId, relationId: id, scopeCount: scopes.length } });
       return current;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
@@ -244,7 +249,7 @@ export class DependentsService {
     if (row.status === "REVOKED") return { id: row.id, status: row.status };
     const updated = await this.prisma.$transaction(async (tx) => {
       const current = await tx.dependentRelation.update({ where: { id, guardianAccountId: principal.accountId }, data: { status: "REVOKED", revokedAt: new Date(), reasonCode: "REVOKED_BY_GUARDIAN" } });
-      await tx.patientContextSession.deleteMany({ where: { relationId: id } });
+      await tx.patientContextSession.updateMany({ where: { relationId: id }, data: { mode: "DEPENDENT_REVOKED" } });
       await this.audit.writeInTransaction(tx, { actorId: principal.accountId, action: "DEPENDENT_RELATION_REVOKED", objectType: "DEPENDENT_RELATION", objectId: id, purpose: "PROXY_PATIENT_ACCESS", result: "SUCCESS", metadata: { patientId: row.dependentPatientId, relationId: id } });
       return current;
     });
@@ -293,7 +298,7 @@ export class DependentsService {
     const status = decision === "APPROVE" ? "VERIFIED" : "REJECTED";
     const updated = await this.prisma.$transaction(async (tx) => {
       const relation = await tx.dependentRelation.update({ where: { id }, data: { status, verifiedAt: decision === "APPROVE" ? new Date() : null, verifiedByActorId: principal.accountId, reasonCode } });
-      if (decision === "REJECT") await tx.patientContextSession.deleteMany({ where: { relationId: id } });
+      if (decision === "REJECT") await tx.patientContextSession.updateMany({ where: { relationId: id }, data: { mode: "DEPENDENT_REVOKED" } });
       await this.audit.writeInTransaction(tx, { actorId: principal.accountId, action: `DEPENDENT_RELATION_${status}`, objectType: "DEPENDENT_RELATION", objectId: id, purpose: "ACCESS_GOVERNANCE", result: "SUCCESS", metadata: { patientId: row.dependentPatientId, relationId: id, relationshipType: row.relationshipType, status } });
       return relation;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });

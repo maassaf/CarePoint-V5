@@ -26,6 +26,7 @@ import { PrismaService } from "../infrastructure/prisma/prisma.module";
 import { DatabaseAuditService } from "../infrastructure/audit/audit.service";
 import { MfaEnvelopeService } from "../infrastructure/security/mfa-envelope.service";
 import { isMfaAssuredSessionId, isMfaRequiredForRole } from "./privileged-mfa-policy";
+import { authorityIsEffective } from "../modules/dependents/dependent-authority.engine";
 
 const ACCESS_TTL_MS = 15 * 60 * 1000;
 const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -698,7 +699,39 @@ export class PersistentAuthService {
         data: { revokedAt: now, replacedBySessionId: material.tokens.sessionId },
       });
       if (rotated.count !== 1) return false;
+      // A dependent selection is session-keyed. Rotation must carry its
+      // authority forward, or reject the entire transaction rather than
+      // silently retry a dependent write in SELF context.
+      const selection = current.user.role === "PATIENT"
+        ? await tx.patientContextSession.findUnique({ where: { sessionId: current.id } })
+        : null;
+      if (selection && selection.mode !== "SELF") {
+        if (selection.mode !== "DEPENDENT" || selection.guardianAccountId !== current.userId ||
+            selection.expiresAt.getTime() <= now.getTime() || !selection.relationId) {
+          throw new ForbiddenException("Dependent context is no longer authorized. Select SELF explicitly.");
+        }
+        const relation = await tx.dependentRelation.findUnique({ where: { id: selection.relationId } });
+        if (!relation || relation.guardianAccountId !== current.userId ||
+            relation.dependentPatientId !== selection.patientId || !authorityIsEffective(relation, now)) {
+          throw new ForbiddenException("Dependent authority changed. Select SELF explicitly.");
+        }
+        const dependent = await tx.patientProfile.findUnique({ where: { id: selection.patientId }, select: { id: true } });
+        if (!dependent) throw new ForbiddenException("Dependent patient is no longer available.");
+      }
       await tx.authSession.create({ data: material.data });
+      if (selection?.mode === "DEPENDENT") {
+        await tx.patientContextSession.create({
+          data: {
+            sessionId: material.tokens.sessionId,
+            guardianAccountId: selection.guardianAccountId,
+            patientId: selection.patientId,
+            relationId: selection.relationId,
+            mode: "DEPENDENT",
+            selectedAt: selection.selectedAt,
+            expiresAt: selection.expiresAt,
+          },
+        });
+      }
       return true;
     });
 
