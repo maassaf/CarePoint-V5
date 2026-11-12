@@ -228,6 +228,11 @@ jobs:
           CI: "true"
           CAREPOINT_V4_ADM02_PG_CONFIRM: DISPOSABLE_SYNTHETIC_ADM02_ONLY
         run: node services/api/scripts/v4-observation-unit-serializable-postgres.test.mjs
+      - name: Verify clinical unit dimension integrity on PostgreSQL
+        env:
+          CI: "true"
+          CAREPOINT_V4_UNIT_DIMENSION_TEST: DISPOSABLE_SYNTHETIC_ONLY
+        run: node services/api/scripts/v4-unit-dimension-integrity-postgres.test.mjs
       - name: Execute guarded rich synthetic reset against PostgreSQL 16
         run: npm run db:test-rich-reset --workspace @carepoint/api
       - name: Bootstrap requested admin after rich reset

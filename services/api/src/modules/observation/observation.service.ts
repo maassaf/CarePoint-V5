@@ -139,22 +139,46 @@ export class ObservationService {
       throw new BadRequestException("Use /status to change measurement unit activation.");
     }
     const unitCode = normalizeUnitCode(code);
-    const current = await this.prisma.measurementUnit.findUnique({ where: { code: unitCode } });
-    if (!current) throw new NotFoundException("Measurement unit not found.");
-    const nextDimension = details.dimension === undefined ? current.dimension : this.dimension(details.dimension);
-    if (nextDimension !== current.dimension) {
-      const conversionCount = await this.prisma.unitConversion.count({
-        where: { OR: [{ fromUnitCode: unitCode }, { toUnitCode: unitCode }] },
-      });
-      if (conversionCount > 0) throw new ConflictException("Measurement unit dimension cannot change after conversions exist.");
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        return await this.prisma.$transaction(async (tx) => {
+          const current = await tx.measurementUnit.findUnique({ where: { code: unitCode } });
+          if (!current) throw new NotFoundException("Measurement unit not found.");
+          const nextDimension = details.dimension === undefined ? current.dimension : this.dimension(details.dimension);
+          if (nextDimension !== current.dimension) {
+            const conversionCount = await tx.unitConversion.count({
+              where: { OR: [{ fromUnitCode: unitCode }, { toUnitCode: unitCode }] },
+            });
+            if (conversionCount > 0) throw new ConflictException("Measurement unit dimension cannot change after conversions exist.");
+            // Even DRAFT/RETIRED versions are historical dimension contracts.
+            // A source code may occur in either the canonical or allowed JSON list.
+            const versions = await tx.observationTypeVersion.findMany({
+              select: { canonicalUnitCode: true, allowedUnitCodes: true },
+            });
+            const versionReferencesUnit = versions.some((version) =>
+              version.canonicalUnitCode === unitCode ||
+              (Array.isArray(version.allowedUnitCodes) && version.allowedUnitCodes.includes(unitCode))
+            );
+            if (versionReferencesUnit) {
+              throw new ConflictException("Measurement unit dimension cannot change after observation type versions reference it.");
+            }
+          }
+          return tx.measurementUnit.update({
+            where: { code: unitCode },
+            data: {
+              ...(details.dimension !== undefined ? { dimension: nextDimension } : {}),
+              ...(details.labels !== undefined ? { labels: this.labels(details.labels, "labels") as unknown as Prisma.InputJsonValue } : {}),
+            },
+          });
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      } catch (error) {
+        // Re-read serializable state if a version activation or concurrent
+        // unit edit won the race; never convert an exhausted conflict to 200.
+        if ((error as { code?: unknown })?.code !== "P2034") throw error;
+        if (attempt === 2) throw new ConflictException("Measurement unit metadata changed concurrently; retry the operation.");
+      }
     }
-    return this.prisma.measurementUnit.update({
-      where: { code: unitCode },
-      data: {
-        ...(details.dimension !== undefined ? { dimension: nextDimension } : {}),
-        ...(details.labels !== undefined ? { labels: this.labels(details.labels, "labels") as unknown as Prisma.InputJsonValue } : {}),
-      },
-    });
+    throw new ConflictException("Measurement unit metadata could not be updated.");
   }
 
   async setUnitActive(_principal: AuthPrincipal, code: string, active: boolean) {

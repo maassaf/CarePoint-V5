@@ -17,6 +17,13 @@ const adm02Expected = [
   "          CAREPOINT_V4_ADM02_PG_CONFIRM: DISPOSABLE_SYNTHETIC_ADM02_ONLY",
   "        run: node services/api/scripts/v4-observation-unit-serializable-postgres.test.mjs",
 ].join("\n");
+const dimensionExpected = [
+  "name: Verify clinical unit dimension integrity on PostgreSQL",
+  "        env:",
+  '          CI: "true"',
+  "          CAREPOINT_V4_UNIT_DIMENSION_TEST: DISPOSABLE_SYNTHETIC_ONLY",
+  "        run: node services/api/scripts/v4-unit-dimension-integrity-postgres.test.mjs",
+].join("\n");
 function verify(jobYaml) {
   const job=jobYaml.match(/^  rich-data-runtime:\n([\s\S]*?)(?=^  [\w-]+:|$(?![\s\S]))/m)?.[1];
   assert.ok(job, "rich-data-runtime service is required");
@@ -32,7 +39,9 @@ function verify(jobYaml) {
   assert.match(steps[position-1]||"",/^name: Apply full Prisma migration history\n/);
   assert.equal(steps[position+1]?.trim(),adm02Expected,
     "ADM-NEG-06 PostgreSQL test must immediately follow the existing serializable probe");
-  assert.match(steps[position+2]||"",/^name: Execute guarded rich synthetic reset against PostgreSQL 16\n/);
+  assert.equal(steps[position+2]?.trim(),dimensionExpected,
+    "Unit dimension PostgreSQL test must follow ADM-NEG-06 on the same disposable service");
+  assert.match(steps[position+3]||"",/^name: Execute guarded rich synthetic reset against PostgreSQL 16\n/);
 }
 test("real PostgreSQL synthetic invariants require mandatory CI stage after migrations before fixtures",()=>verify(workflow));
 for(const [name,mutate] of [
@@ -42,7 +51,7 @@ for(const [name,mutate] of [
  ["wrong command",(w)=>w.replace("run: node services/api/scripts/v4-isolated-postgres-concurrency-smoke.cjs","run: echo bypass")],
  ["or true",(w)=>w.replace("run: node services/api/scripts/v4-isolated-postgres-concurrency-smoke.cjs","run: node services/api/scripts/v4-isolated-postgres-concurrency-smoke.cjs || true")],
  ["no opt in",(w)=>w.replace('CAREPOINT_V4_ISOLATED_PG_CONCURRENCY: "1"','CAREPOINT_V4_ISOLATED_PG_CONCURRENCY: "0"')],
- ["wrong order",(w)=>w.replace("      - "+adm02Expected+"\n      - name: Execute guarded rich synthetic reset against PostgreSQL 16","      - name: Execute guarded rich synthetic reset against PostgreSQL 16\n      - "+adm02Expected)],
+ ["wrong order",(w)=>w.replace("      - "+dimensionExpected+"\n      - name: Execute guarded rich synthetic reset against PostgreSQL 16","      - name: Execute guarded rich synthetic reset against PostgreSQL 16\n      - "+dimensionExpected)],
  ["duplicate",(w)=>w.replace("      - "+expected,"      - "+expected+"\n      - "+expected)],
  ["no PostgreSQL service",(w)=>w.replace("image: postgres:16-alpine","image: unsupported:latest")],
 ]) {
@@ -77,5 +86,21 @@ for (const [name, mutate] of [
     const updated = mutate(workflow);
     assert.notEqual(updated, workflow);
     assert.throws(() => verify(updated));
+  });
+}
+
+for (const [name, mutate] of [
+  ["missing clinical dimension PG gate", w => w.replace("      - " + dimensionExpected + "\n", "")],
+  ["disabled clinical dimension PG gate", w => w.replace(dimensionExpected, dimensionExpected + "\n        if: false")],
+  ["ignored clinical dimension PG gate", w => w.replace(dimensionExpected, dimensionExpected + "\n        continue-on-error: true")],
+  ["wrong clinical dimension PG command", w => w.replace("run: node services/api/scripts/v4-unit-dimension-integrity-postgres.test.mjs", "run: echo bypass")],
+  ["wrong clinical dimension PG opt-in", w => w.replace("CAREPOINT_V4_UNIT_DIMENSION_TEST: DISPOSABLE_SYNTHETIC_ONLY", "CAREPOINT_V4_UNIT_DIMENSION_TEST: NO")],
+  ["duplicate clinical dimension PG gate", w => w.replace("      - " + dimensionExpected, "      - " + dimensionExpected + "\n      - " + dimensionExpected)],
+]) {
+  test("reject " + name, () => {
+    verify(workflow);
+    const changed = mutate(workflow);
+    assert.notEqual(changed, workflow);
+    assert.throws(() => verify(changed));
   });
 }

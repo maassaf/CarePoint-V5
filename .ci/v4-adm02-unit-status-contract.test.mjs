@@ -52,7 +52,7 @@ const mutations = [
   ["truthy active guard", 'Object.prototype.hasOwnProperty.call(details, "active")', "details.active"],
   ["unsafe shadowable guard", 'Object.prototype.hasOwnProperty.call(details, "active")', 'details.hasOwnProperty("active")'],
   ["inherited-key guard", 'Object.prototype.hasOwnProperty.call(details, "active")', '"active" in details'],
-  ["reintroduced active projection", "data: {\n        ...(details.dimension", "data: {\n        active: false,\n        ...(details.dimension"],
+  ["reintroduced active projection", "data: {\n              ...(details.dimension", "data: {\n              active: false,\n              ...(details.dimension"],
   ["missing array shape check", 'typeof details !== "object" || Array.isArray(details)', 'typeof details !== "object"'],
   ["missing primitive shape check", 'typeof details !== "object" || Array.isArray(details)', 'Array.isArray(details)'],
   ["lookup before rejection", "const details = input ?? {};", "await this.prisma.measurementUnit.findUnique({});\n    const details = input ?? {};"],
@@ -70,7 +70,18 @@ for (const [name, from, to] of mutations) {
     // Refuse missing/no-op fixtures; each mutation must be rejected independently.
     validateUnitStatusContract(sources);
     assert.ok(sources.service.includes(from), "mutation target missing: " + name);
-    const service = sources.service.replace(from, to);
+    // Unit dimension checks also read version.canonicalUnitCode/allowedUnitCodes.
+    // For dedicated status regressions mutate that method, never the earlier
+    // metadata method; otherwise the fixture no longer exercises the guard.
+    const statusBoundary = sources.service.indexOf("  async setUnitActive(");
+    const statusEnd = sources.service.indexOf("  async createConversion(", statusBoundary);
+    assert.ok(statusBoundary >= 0 && statusEnd > statusBoundary);
+    const status = sources.service.slice(statusBoundary, statusEnd);
+    const inStatus = name.startsWith("status ");
+    if (inStatus) assert.ok(status.includes(from), "status-specific target missing: " + name);
+    const service = inStatus
+      ? sources.service.slice(0, statusBoundary) + status.replace(from, to) + sources.service.slice(statusEnd)
+      : sources.service.replace(from, to);
     assert.notEqual(service, sources.service);
     assert.throws(() => validateUnitStatusContract({ ...sources, service }));
   });
