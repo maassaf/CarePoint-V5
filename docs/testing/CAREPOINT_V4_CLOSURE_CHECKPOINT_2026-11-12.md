@@ -88,13 +88,28 @@ recorded evidence and the post-checkpoint release boundaries.
   PASS**. Legacy transport phases 16, 19 and 21 source assertions were
   updated to forbid the unsafe calls and each script passed.
 - Final candidate mandatory source regression bundle: **24 files,
-  332/332 PASS**, all source/synthetic, **not** 332 clinical/UAT cases.
+  334/334 PASS**, all source/synthetic, **not** 334 clinical/UAT cases.
   Node CI now builds internal workspaces before dependent applications
   and requires six compiled API engine smokes; Flutter CI validates
   the exact source SHA and synthetic staging API in each release bundle.
 - The CI now mandates source safety checks, Patient widget tests and
   synthetic real-PostgreSQL serializable invariants. No exact-candidate
   Forgejo Actions job has been independently confirmed.
+
+The published candidate `75e630043b8a6bda89e0e0c56ed75f8c4b3a7786`
+also passed the mandatory 24-file source suite again (**332/332 PASS**).
+Read-only tests of the **existing** V4 test stack confirmed API health
+(200), five frontend entrypoints (200) and **8/8 unauthorized API GET
+requests rejected with 401**. The V4 control checkout is at an earlier
+main commit; running container image SHAs have **not** been established
+as the candidate. These checks are not 38-case negative UAT or clinical
+end-to-end acceptance.
+
+The newer Flutter matrix safety configuration (`max-parallel: 1`)
+passed **334/334** mandatory source/synthetic checks, including negative
+tests preventing restoration of four concurrent Flutter builds on the
+shared VPS. It still does not impose per-job memory caps or prove a live
+Forgejo Actions execution.
 
 The **38 negative specification cases**, **52 live UAT cases**,
 production PSP/clinical integration and **PRIMARY_READY** remain unapproved.

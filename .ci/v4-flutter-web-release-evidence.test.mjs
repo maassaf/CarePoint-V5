@@ -74,6 +74,8 @@ function verifyWorkflow(yaml) {
   const job=yaml.match(/^  flutter-web:\n([\s\S]*?)(?=^  [\w-]+:|$(?![\s\S]))/m)?.[1];
   assert.ok(job,"Flutter CI matrix mandatory");
   assert.doesNotMatch(job,/^    (?:if|continue-on-error):/m);
+  assert.match(job, /^      max-parallel: 1$/m,
+    "bounded VPS runner cannot compile four mobile apps concurrently");
   for(const app of ["patient-mobile","doctor-mobile","provider-mobile","transport-provider-mobile"]) {
     assert.ok(job.includes("          - "+app+"\n"),"cannot omit "+app);
   }
@@ -90,6 +92,8 @@ function verifyWorkflow(yaml) {
 test("CI requires exact-SHA bundle validation after default Flutter build",()=>verifyWorkflow(workflow));
 for(const [name,mutate] of [
  ["missing evidence",(s)=>s.replace("      - "+exact+"\n","")],
+ ["unbounded mobile matrix",(s)=>s.replace("      max-parallel: 1\n","")],
+ ["excessive mobile concurrency",(s)=>s.replace("      max-parallel: 1","      max-parallel: 4")],
  ["disabled evidence",(s)=>s.replace(exact,exact+"\n        if: false")],
  ["ignored evidence",(s)=>s.replace(exact,exact+"\n        continue-on-error: true")],
  ["command bypass",(s)=>s.replace("node .ci/v4-flutter-web-release-evidence.mjs ${{ matrix.app }}","echo bypass")],

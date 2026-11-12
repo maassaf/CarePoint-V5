@@ -22,7 +22,7 @@
 | API build | `npm --workspace @carepoint/api run build` (`nest build`) **PASS** | Not a deployed API/HTTP acceptance |
 | Entire Node production build | Explicit shared-package `contracts → identity → security` build, then root `npm run build` across all five declared workspaces **PASS**, then all six compiled API domain smokes **PASS** | Isolated source candidate `4168a20f`, not an installed release or live HTTP UAT |
 | Node package tests | contracts **3/3**, identity **32/32**, security **1/1**; **36/36 PASS** | Unit tests, not UAT |
-| Mandatory source regressions | **24 named files, 332/332 PASS** on Node 22.23.5; includes mandatory transport artifact phase 16/19/21 and Node shared-package build-order guards | Source/synthetic checks, not clinical UAT |
+| Mandatory source regressions | **24 named files, 334/334 PASS** on Node 22.23.5; includes mandatory transport artifact phase 16/19/21 and Node shared-package build-order guards | Source/synthetic checks, not clinical UAT |
 | Admin workspace | `npm --workspace @carepoint/admin run test` **PASS** and full `npm --workspace @carepoint/admin run build` Next.js 16.3.8 production build **PASS** | No logged-in browser UAT; generated `next-env.d.ts` returned to clean baseline |
 | Admin HTTP loopback | Start compiled Next.js under 34% CPU/1550 MiB, bind random `127.0.0.1` port: `GET /login` **200**, `GET /security` **307**, `GET /` **307**; server stopped and temporary response removed | HTTP startup/redirect smoke only; no OTP/login session or RBAC acceptance |
 | PostgreSQL schema | **132/132 Prisma migrations applied**, 264 public tables in isolated PostgreSQL 16 | No existing tenant database touched |
@@ -64,7 +64,7 @@ now-insecure `readFile`, `writeFile` and `unlink` snippets. These three
 source-only tests were updated to instead require private owned descriptors,
 `O_NOFOLLOW`, exclusive writes and checked local leaf removal. Each of these
 three historical scripts passed independently on Node 22 and all three are
-included in the **24-file, 332/332-PASS** mandatory source regression suite
+included in the **24-file, 334/334-PASS** mandatory source regression suite
 executed again after the final ART-01 contract updates.
 
 ### Ordered Node workspaces and bounded Flutter Web release
@@ -75,7 +75,7 @@ the declared workspaces in manifest order, without explicitly building shared
 workspaces. CI now requires these three shared builds in dependency order
 after source gates and before the unchanged full build step. The anti-bypass
 tests reject omission, reordering, skipped errors, duplicate gate and removal
-of the complete final application build. The expanded **24-file 332/332-PASS**
+of the complete final application build. The expanded **24-file 334/334-PASS**
 source suite was rerun after adding this CI step.
 
 The first Patient Web **release** compile exceeded a 820-second bounded
@@ -129,6 +129,45 @@ No existing VPS port or active server was altered.
 The local Flutter and Node builds were performed against earlier commits
 that differ from the final branch only by CI/tests/documentation. Revalidate
 on the exact selected release SHA before recording any release gate as PASS.
+
+### Existing V4 deployment: read-only localhost verification
+
+On 2026-11-12 the **already running** V4 test stack was inspected
+without a restart, write, new session, synthetic user or change of port:
+
+- `GET http://127.0.0.1:4400/api/v1/health` returned **200** and the
+  public status `ok` for `carepoint-api`.
+- Existing Admin login `127.0.0.1:3400/login` and Patient/Doctor/Provider/
+  Transport Provider sites on `127.0.0.1:8480..8483/` all returned **200**.
+  These Flutter pages were explicitly labelled as browser test clients,
+  with a `noindex,nofollow,noarchive` robots policy.
+- Eight permissioned API GET routes — patient context and dependents,
+  administrative patients, provider jobs and work queue, clinical timeline
+  and clinical roster, and Admin transport report runs — returned **401**
+  with no authentication token or response bodies inspected: **8/8
+  unauthorized-access denials**. No state-changing request was sent.
+- Read-only Git metadata at `/opt/carepoint-v4/control/CarePoint-V4`
+  identified checkout commit
+  `c0cbd542882038e17be2cd075f92df1b515450a2` (`main`). This does
+  **not by itself establish the commit inside each running container**.
+
+Separately, the published development candidate
+`75e630043b8a6bda89e0e0c56ed75f8c4b3a7786` was tested again:
+**24/24 source-test files, 332/332 PASS, 0 FAIL**.
+Because running V4 container image provenance was not independently
+attested to that candidate, none of these read-only HTTP checks closes
+the separate 38-case negative-UAT matrix or the 52-case clinical UAT.
+
+### Bounded Forgejo Flutter CI parallelism
+
+Because the Forgejo runner shares a VPS with existing services (6 logical
+CPUs, approximately 11 GiB RAM), the Flutter CI matrix now explicitly uses
+`strategy.max-parallel: 1`. This prevents **the four Flutter web matrix
+entries** from compiling simultaneously; Node and PostgreSQL jobs are still
+independent and their runner-level resource use must be checked before
+triggering the complete workflow. Negative source tests reject removal or
+loosening of this matrix limit. The limit does not itself impose a per-job
+memory cap or establish that Forgejo Actions has executed successfully.
 
 ### Release boundaries / still open
 

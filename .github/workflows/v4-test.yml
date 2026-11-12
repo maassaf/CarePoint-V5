@@ -62,6 +62,9 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
+      # The shared VPS runner has 6 CPUs and 11 GiB RAM; keep mobile
+      # compile jobs sequential while independent Node jobs retain parallelism.
+      max-parallel: 1
       matrix:
         app:
           - patient-mobile
