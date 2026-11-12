@@ -238,6 +238,11 @@ jobs:
           CI: "true"
           CAREPOINT_V4_METRIC_VERSION_PG_CONFIRM: DISPOSABLE_SYNTHETIC_ONLY
         run: node services/api/scripts/v4-metric-version-serializable-postgres.test.mjs
+      - name: Verify concurrent clinical metric code rename on PostgreSQL
+        env:
+          CI: "true"
+          CAREPOINT_V4_METRIC_CODE_PG_CONFIRM: DISPOSABLE_SYNTHETIC_ONLY
+        run: node services/api/scripts/v4-observation-metric-code-serializable-postgres.test.mjs
       - name: Execute guarded rich synthetic reset against PostgreSQL 16
         run: npm run db:test-rich-reset --workspace @carepoint/api
       - name: Bootstrap requested admin after rich reset

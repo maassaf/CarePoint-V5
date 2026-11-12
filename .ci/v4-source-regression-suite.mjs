@@ -13,6 +13,7 @@ export const sourceRegressionTests = Object.freeze([
   ".ci/v4-adm02-unit-dimension-integrity.test.mjs",
   ".ci/v4-adm02-conversion-race.test.mjs",
   ".ci/v4-adm02-metric-version-allocation.test.mjs",
+  ".ci/v4-adm02-metric-code-immutability.test.mjs",
   ".ci/v4-negative-regression-matrix-contract.test.mjs",
   ".ci/v4-finance-refund-policy-workflow.test.mjs",
   ".ci/v4-patient-context-remount-contract.test.mjs",

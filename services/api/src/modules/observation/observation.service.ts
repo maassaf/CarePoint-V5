@@ -280,24 +280,41 @@ export class ObservationService {
     if (Object.prototype.hasOwnProperty.call(details, "active")) {
       throw new BadRequestException("Use /status to change observation type activation.");
     }
-    const current = await this.prisma.observationType.findUnique({
-      where: { id: metricId },
-      include: { _count: { select: { versions: true, observations: true } } },
-    });
-    if (!current) throw new NotFoundException("Observation type not found.");
-    const nextCode = details.code === undefined ? current.code : normalizeMetricCode(details.code);
-    if (nextCode !== current.code && (current._count.versions > 0 || current._count.observations > 0)) {
-      throw new ConflictException("Observation type code cannot change after versions or observations exist.");
+    // A code rename must not race with creation of the first observation
+    // version/record. Keep the reference count and update in a single
+    // serializable snapshot and recheck on a concurrent writer's P2034.
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        return await this.prisma.$transaction(async (tx) => {
+          // Row lock closes the FK insert/rename gap. Serializable alone
+          // cannot reliably order a concurrent child INSERT against a
+          // non-key parent UPDATE across transactions.
+          await tx.$queryRaw`SELECT "id" FROM "ObservationType" WHERE "id" = ${metricId} FOR UPDATE`;
+          const current = await tx.observationType.findUnique({
+            where: { id: metricId },
+            include: { _count: { select: { versions: true, observations: true } } },
+          });
+          if (!current) throw new NotFoundException("Observation type not found.");
+          const nextCode = details.code === undefined ? current.code : normalizeMetricCode(details.code);
+          if (nextCode !== current.code && (current._count.versions > 0 || current._count.observations > 0)) {
+            throw new ConflictException("Observation type code cannot change after versions or observations exist.");
+          }
+          return tx.observationType.update({
+            where: { id: metricId },
+            data: {
+              ...(details.code !== undefined ? { code: nextCode } : {}),
+              ...(details.category !== undefined ? { category: this.dimension(details.category) } : {}),
+              ...(details.labels !== undefined ? { labels: this.labels(details.labels, "labels") as unknown as Prisma.InputJsonValue } : {}),
+            },
+            include: { versions: { orderBy: { version: "desc" } } },
+          });
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      } catch (error) {
+        if ((error as { code?: unknown })?.code !== "P2034") throw error;
+        if (attempt === 2) throw new ConflictException("Observation type metadata changed concurrently; retry the operation.");
+      }
     }
-    return this.prisma.observationType.update({
-      where: { id: metricId },
-      data: {
-        ...(details.code !== undefined ? { code: nextCode } : {}),
-        ...(details.category !== undefined ? { category: this.dimension(details.category) } : {}),
-        ...(details.labels !== undefined ? { labels: this.labels(details.labels, "labels") as unknown as Prisma.InputJsonValue } : {}),
-      },
-      include: { versions: { orderBy: { version: "desc" } } },
-    });
+    throw new ConflictException("Observation type metadata could not be updated.");
   }
 
   async setMetricActive(_principal: AuthPrincipal, metricId: string, active: boolean) {
@@ -318,6 +335,8 @@ export class ObservationService {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
         return await this.prisma.$transaction(async (tx) => {
+          // Coordinate draft creation with code renames on the same parent.
+          await tx.$queryRaw`SELECT "id" FROM "ObservationType" WHERE "id" = ${metricId} FOR UPDATE`;
           const metric = await tx.observationType.findUnique({
             where: { id: metricId },
             select: { id: true, active: true },

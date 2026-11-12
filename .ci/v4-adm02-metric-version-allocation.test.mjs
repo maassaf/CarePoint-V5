@@ -23,6 +23,7 @@ function fixture({metricActive=true,units=[{code:'KG',dimension:'mass',active:tr
  let reached=0,unblock;
  const release=new Promise(resolve=>unblock=resolve);
  const db={
+  $queryRaw:async()=>[{id:'metric-1'}],
   observationType:{findUnique:async()=>({id:'metric-1',active:state.metricActive})},
   measurementUnit:{findMany:async({where})=>state.units.filter(u=>where.code.in.includes(u.code)&&u.active)},
   observationTypeVersion:{
@@ -48,6 +49,7 @@ const actor={accountId:'synthetic-admin'};
 test('ADM-02 version allocation must verify units and write inside one serializable transaction',()=>{
  const body=method();
  assert.match(body,/this\.prisma\.\$transaction\(async \(tx\) => \{/);
+ assert.match(body,/tx\.\$queryRaw`SELECT "id" FROM "ObservationType" WHERE "id" = \${metricId} FOR UPDATE`/);
  assert.match(body,/tx\.observationType\.findUnique\(/);
  assert.match(body,/tx\.measurementUnit\.findMany\(/);
  assert.match(body,/tx\.observationTypeVersion\.findFirst\(/);
@@ -103,11 +105,13 @@ for(const [name,marker,mutated] of [
  ['source reads latest outside tx','tx.observationTypeVersion.findFirst','this.prisma.observationTypeVersion.findFirst'],
  ['source writes outside tx','tx.observationTypeVersion.create','this.prisma.observationTypeVersion.create'],
  ['source drops isolation','isolationLevel: Prisma.TransactionIsolationLevel.Serializable','isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted'],
+ ['source removes row lock','tx.$queryRaw`SELECT \"id\" FROM \"ObservationType\" WHERE \"id\" = ${metricId} FOR UPDATE`;','void 0;'],
 ]){
  test('ADM-02 regression rejects mutation: '+name,()=>{
   const body=method();assert.ok(body.includes(marker));const text=body.replace(marker,mutated);assert.notEqual(text,body);
   assert.throws(()=>{
    assert.match(text,/this\.prisma\.\$transaction\(async \(tx\) => \{/);
+   assert.match(text,/tx\.\$queryRaw`SELECT "id" FROM "ObservationType" WHERE "id" = \${metricId} FOR UPDATE`/);
    assert.match(text,/tx\.observationType\.findUnique\(/);
    assert.match(text,/tx\.observationTypeVersion\.findFirst\(/);
    assert.match(text,/tx\.observationTypeVersion\.create\(/);

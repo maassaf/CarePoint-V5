@@ -53,30 +53,30 @@ async function sequential(i){const metric=await createMetric(i);
   assert.equal(first.status,'DRAFT');assert.equal(second.status,'DRAFT');passed++;
  }finally{await cleanup(metric);}}
 async function forcedRace(i){const metric=await createMetric(i);
- let reached=0,release;const barrier=new Promise(r=>release=r);
- let signal;const ready=new Promise(r=>signal=r);
- const gated={ $transaction:(callback,opts)=>client.$transaction(async(tx)=>{
+ let release,signal;
+ const barrier=new Promise(r=>release=r);
+ const ready=new Promise(r=>signal=r);
+ let holdOnce=true;
+ const gated={$transaction:(callback,opts)=>client.$transaction(async(tx)=>{
   const guarded=new Proxy(tx,{get(target,key){
-   if(key!=='observationTypeVersion')return target[key];
-   const original=target.observationTypeVersion;
-   return new Proxy(original,{get(o,operation){
-    if(operation!=='create')return o[operation];
-    return async(args)=>{
-     if(args?.data?.observationTypeId===metric.id && reached<2){reached++;if(reached===2)signal();await barrier;}
-     return original.create(args);
-    };
-   }});
-  }});return callback(guarded);
+   if(key!=="$queryRaw")return target[key];
+   return async(...args)=>{
+    // Pause the first contender just before it acquires the parent lock.
+    if(holdOnce){holdOnce=false;signal();await barrier;}
+    return target.$queryRaw(...args);
+   };
+  }});
+  return callback(guarded);
  },opts)};
  try{
   const s=new wrapper.exports(gated);
-  const promises=[s.createMetricVersion(actor,metric.id,input),s.createMetricVersion(actor,metric.id,input)];
-  await Promise.race([ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('version race barrier timeout')),12000))]);
+  const first=s.createMetricVersion(actor,metric.id,input);
+  await Promise.race([ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('version row lock barrier timeout')),12000))]);
+  // The second contender acquires the parent row lock and commits version 1.
+  const second=await s.createMetricVersion(actor,metric.id,input);
   release();
-  const results=await Promise.allSettled(promises);
-  assert.deepEqual(results.map(r=>r.status),['fulfilled','fulfilled'],
-    'both concurrent draft requests must obtain a distinct saved version');
-  assert.deepEqual(results.map(r=>r.value.version).sort((a,b)=>a-b),[1,2]);
+  const earlier=await first;
+  assert.deepEqual([second.version,earlier.version],[1,2]);
   const saved=await client.observationTypeVersion.findMany({where:{observationTypeId:metric.id},orderBy:{version:'asc'}});
   assert.deepEqual(saved.map(r=>r.version),[1,2]);
   assert.ok(saved.every(v=>v.status==='DRAFT'));
