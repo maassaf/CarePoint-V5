@@ -370,12 +370,13 @@ export class FhirDocumentsService {
 
   private patientId(reference: string): string {
     const value = reference.trim();
-    if (value.startsWith("Patient/")) {
-      const id = value.slice("Patient/".length);
-      if (!id) throw new BadRequestException("FHIR patient reference is invalid.");
-      return id;
+    const id = value.startsWith("Patient/") ? value.slice("Patient/".length) : value;
+    // Match FHIR R4 id syntax and the FhirSystemService patient reference rule.
+    // Reject wrong resource prefixes, nested paths and encoded parser aliases.
+    if (!/^[A-Za-z0-9.-]{1,128}$/.test(id)) {
+      throw new BadRequestException("FHIR patient reference is invalid.");
     }
-    return value;
+    return id;
   }
 
   private purpose(accessBasis: string): "PATIENT_ACCESS" | "TREATMENT" {
