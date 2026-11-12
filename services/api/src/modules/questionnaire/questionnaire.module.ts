@@ -2,6 +2,7 @@ import { Body, Controller, Get, Header, Module, Param, Patch, Post, Query } from
 import type { AuthPrincipal } from "@carepoint/identity";
 import { CurrentPrincipal, RequirePermissions } from "../../security/api-security.module";
 import { ClinicalModule } from "../clinical/clinical.module";
+import { DependentsModule } from "../dependents/dependents.module";
 import { QuestionnaireTriggersModule } from "../questionnaire-triggers/questionnaire-triggers.module";
 import {
   QuestionnaireTriggerService,
@@ -202,7 +203,7 @@ class DoctorQuestionnaireController {
 }
 
 @Module({
-  imports: [ClinicalModule, QuestionnaireTriggersModule],
+  imports: [ClinicalModule, QuestionnaireTriggersModule, DependentsModule],
   controllers: [
     AdminQuestionnaireController,
     PatientQuestionnaireController,

@@ -311,7 +311,18 @@ class _PatientShellState extends State<PatientShell> {
   Future<void> openNutritionPlan() async { await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => Directionality(textDirection: widget.locale.textDirection, child: PatientNutritionPlanPage(session: widget.session, locale: widget.locale)))); }
   Future<void> openFollowUps() async { await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => Directionality(textDirection: widget.locale.textDirection, child: PatientFollowUpListPage(session: widget.session, locale: widget.locale)))); }
   Future<void> openFoodDiary() async { await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => Directionality(textDirection: widget.locale.textDirection, child: PatientFoodDiaryPage(session: widget.session, locale: widget.locale)))); }
-  Future<void> openRequestedQuestionnaires() async { await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => Directionality(textDirection: widget.locale.textDirection, child: PatientQuestionnaireRequestsPage(session: widget.session, locale: widget.locale)))); }
+  Future<void> openRequestedQuestionnaires() async {
+    if (activePatientContext['mode'] == 'DEPENDENT') {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(patientDependentsText(widget.locale, 'questionnaireSelfOnly')),
+      ));
+      return;
+    }
+    await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => Directionality(
+      textDirection: widget.locale.textDirection,
+      child: PatientQuestionnaireRequestsPage(session: widget.session, locale: widget.locale),
+    )));
+  }
   Future<void> openSymptoms() async { await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => Directionality(textDirection: widget.locale.textDirection, child: PatientSymptomJournalPage(session: widget.session, locale: widget.locale)))); }
   Future<void> openSocialHistory() async { await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => Directionality(textDirection: widget.locale.textDirection, child: PatientSocialHistoryPage(session: widget.session, locale: widget.locale)))); }
   Future<void> openClinicalAlerts() async { await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => Directionality(textDirection: widget.locale.textDirection, child: PatientClinicalAlertsPage(session: widget.session, locale: widget.locale)))); }
@@ -368,7 +379,13 @@ class _PatientShellState extends State<PatientShell> {
         Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: SizedBox(width: double.infinity, child: OutlinedButton.icon(
           key: const ValueKey('patient-social-history-entry'), onPressed: openSocialHistory, icon: const Icon(Icons.groups_2_outlined), label: Text(patientSocialHistoryText(widget.locale, 'title')),
         ))),
-        PatientQuestionnaireStatusCard(session: widget.session, locale: widget.locale),
+        if (activePatientContext['mode'] == 'DEPENDENT')
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(patientDependentsText(widget.locale, 'questionnaireSelfOnly')),
+          )
+        else
+          PatientQuestionnaireStatusCard(session: widget.session, locale: widget.locale),
         Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: SizedBox(width: double.infinity, child: OutlinedButton.icon(
           key: const ValueKey('patient-questionnaire-requests-entry'), onPressed: openRequestedQuestionnaires, icon: const Icon(Icons.fact_check_outlined), label: Text(questionnaireRequestText(widget.locale, 'patientTitle')),
         ))),

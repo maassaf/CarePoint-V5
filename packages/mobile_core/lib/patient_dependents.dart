@@ -627,7 +627,7 @@ String patientDependentsText(CarePointLocale locale, String key) {
       'expiresAtOptional':'Consent expires at (optional)','purpose':'Purpose','version':'Version','state':'State','provider':'Provider',
       'consentIsolation':'These consents belong only to this dependent. Changes do not modify the account holder or other dependents.',
       'revokeConsentIsolation':'Only this dependent consent will be revoked.','noConsents':'No dependent consents.','empty':'No dependent relationships yet.',
-      'contextUnavailable':'Unable to confirm the selected patient. Please retry before opening clinical information.','refresh':'Refresh','cancel':'Cancel','confirm':'Confirm'
+      'questionnaireSelfOnly':'Questionnaires are available only for your own profile. Switch back to yourself to continue.','contextUnavailable':'Unable to confirm the selected patient. Please retry before opening clinical information.','refresh':'Refresh','cancel':'Cancel','confirm':'Confirm'
     },
     CarePointLocale.ar: {
       'saving':'جارٍ الحفظ…',
@@ -654,7 +654,7 @@ String patientDependentsText(CarePointLocale locale, String key) {
       'expiresAtOptional':'انتهاء الموافقة (اختياري)','purpose':'الغرض','version':'الإصدار','state':'الحالة','provider':'مقدم الخدمة',
       'consentIsolation':'هذه الموافقات تخص هذا التابع فقط ولا تغيّر موافقات صاحب الحساب أو التابعين الآخرين.',
       'revokeConsentIsolation':'سيتم إلغاء موافقة هذا التابع فقط.','noConsents':'لا توجد موافقات للتابع.','empty':'لا توجد علاقات تابعين بعد.',
-      'contextUnavailable':'تعذّر التحقق من هوية المريض المحدد. أعد المحاولة قبل فتح المعلومات الطبية.','refresh':'تحديث','cancel':'إلغاء','confirm':'تأكيد'
+      'questionnaireSelfOnly':'الاستبيانات متاحة لملفك الشخصي فقط. عُد إلى حسابك للمتابعة.','contextUnavailable':'تعذّر التحقق من هوية المريض المحدد. أعد المحاولة قبل فتح المعلومات الطبية.','refresh':'تحديث','cancel':'إلغاء','confirm':'تأكيد'
     },
     CarePointLocale.fr: {
       'saving':'Enregistrement…',
@@ -681,7 +681,7 @@ String patientDependentsText(CarePointLocale locale, String key) {
       'expiresAtOptional':'Expiration du consentement (facultatif)','purpose':'Finalité','version':'Version','state':'État','provider':'Prestataire',
       'consentIsolation':'Ces consentements appartiennent uniquement à cette personne à charge; les autres profils ne sont pas modifiés.',
       'revokeConsentIsolation':'Seul ce consentement du dépendant sera révoqué.','noConsents':'Aucun consentement du dépendant.','empty':'Aucune relation de dépendance.',
-      'contextUnavailable':'Impossible de vérifier le patient sélectionné. Réessayez avant d’ouvrir les données cliniques.','refresh':'Actualiser','cancel':'Annuler','confirm':'Confirmer'
+      'questionnaireSelfOnly':'Les questionnaires sont disponibles uniquement pour votre propre profil. Revenez à votre profil pour continuer.','contextUnavailable':'Impossible de vérifier le patient sélectionné. Réessayez avant d’ouvrir les données cliniques.','refresh':'Actualiser','cancel':'Annuler','confirm':'Confirmer'
     },
     CarePointLocale.es: {
       'saving':'Guardando…',
@@ -708,7 +708,7 @@ String patientDependentsText(CarePointLocale locale, String key) {
       'expiresAtOptional':'Caducidad del consentimiento (opcional)','purpose':'Finalidad','version':'Versión','state':'Estado','provider':'Proveedor',
       'consentIsolation':'Estos consentimientos pertenecen sólo a este dependiente; no modifican al titular ni a otros dependientes.',
       'revokeConsentIsolation':'Sólo se revocará este consentimiento del dependiente.','noConsents':'No hay consentimientos del dependiente.','empty':'Todavía no hay relaciones de dependientes.',
-      'contextUnavailable':'No se pudo verificar el paciente seleccionado. Reinténtalo antes de abrir datos clínicos.','refresh':'Actualizar','cancel':'Cancelar','confirm':'Confirmar'
+      'questionnaireSelfOnly':'Los cuestionarios solo están disponibles para tu propio perfil. Vuelve a tu perfil para continuar.','contextUnavailable':'No se pudo verificar el paciente seleccionado. Reinténtalo antes de abrir datos clínicos.','refresh':'Actualizar','cancel':'Cancelar','confirm':'Confirmar'
     },
   };
   return values[locale]?[key] ?? values[CarePointLocale.en]![key] ?? key;

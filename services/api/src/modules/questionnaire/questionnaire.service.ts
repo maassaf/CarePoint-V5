@@ -12,6 +12,7 @@ import { PrismaService } from "../../infrastructure/prisma/prisma.module";
 import { DatabaseAuditService } from "../../infrastructure/audit/audit.service";
 import { ClinicalEnvelopeService } from "../clinical/clinical-envelope.service";
 import { QuestionnaireTriggerService } from "../questionnaire-triggers/questionnaire-trigger.service";
+import { PatientContextService } from "../dependents/dependents.service";
 import {
   diffQuestionnaireAnswers,
   evaluateQuestionnaireActivation,
@@ -67,6 +68,7 @@ export class QuestionnaireService {
     private readonly audit: DatabaseAuditService,
     private readonly envelope: ClinicalEnvelopeService,
     private readonly triggers: QuestionnaireTriggerService,
+    private readonly contexts: PatientContextService,
   ) {}
 
   async adminList() {
@@ -714,11 +716,30 @@ export class QuestionnaireService {
 
   private async requirePatient(principal: AuthPrincipal) {
     if (principal.role !== "PATIENT") throw new ForbiddenException("Patient questionnaire access requires PATIENT role.");
+    // Interim fail-closed policy: this questionnaire resource is still bound
+    // to account-owner patient IDs. Never operate on SELF silently while the
+    // session UI is in DEPENDENT context or its authority has been revoked.
+    const context = await this.contexts.current(principal);
+    if (context.mode !== "SELF") {
+      await this.audit.writeClinical({
+        actorId: principal.accountId,
+        action: "QUESTIONNAIRE_DEPENDENT_CONTEXT_DENIED",
+        objectType: "PATIENT_CONTEXT",
+        objectId: principal.sessionId,
+        purpose: "TREATMENT",
+        result: "DENIED",
+        metadata: { reason: "DEPENDENT_QUESTIONNAIRE_NOT_SUPPORTED", mode: context.mode },
+      });
+      throw new ForbiddenException("Questionnaires are unavailable in a dependent context. Switch to SELF explicitly.");
+    }
     const patient = await this.prisma.patientProfile.findUnique({
       where: { userId: principal.accountId },
       select: { id: true },
     });
     if (!patient) throw new NotFoundException("Patient profile not found.");
+    if (context.patientId !== patient.id) {
+      throw new ForbiddenException("Patient questionnaire context does not match the account owner.");
+    }
     return patient;
   }
 

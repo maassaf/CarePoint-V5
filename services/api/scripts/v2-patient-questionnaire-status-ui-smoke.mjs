@@ -92,17 +92,25 @@ function checkProfile(source) {
   assert.match(actions[profileIndex], /label: Text\(questionnaireRequestText\(widget\.locale, 'patientTitle'\)\),/);
 }
 
-assert.match(main, /Future<void> openRequestedQuestionnaires\(\) async \{ await Navigator\.push<void>\(context, MaterialPageRoute\(builder: \(_\) => Directionality\(textDirection: widget\.locale\.textDirection, child: PatientQuestionnaireRequestsPage\(session: widget\.session, locale: widget\.locale\)\)\)\); \}/);
+assert.match(main, /Future<void> openRequestedQuestionnaires\(\) async \{[\s\S]*?if \(activePatientContext\['mode'\] == 'DEPENDENT'\)[\s\S]*?questionnaireSelfOnly[\s\S]*?return;[\s\S]*?Navigator\.push<void>\(context, MaterialPageRoute/);
+const safeClinicalCard = `        if (activePatientContext['mode'] == 'DEPENDENT')
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(patientDependentsText(widget.locale, 'questionnaireSelfOnly')),
+          )
+        else
+          PatientQuestionnaireStatusCard(session: widget.session, locale: widget.locale),`;
 function checkClinical(source) {
   assert.equal((source.match(/\bWidget healthTab\(\)\s*=>/g) || []).length, 1, "ambiguous healthTab");
   const health = uniqueMatch(source, /  Widget healthTab\(\) => PatientHealthOverviewPage\([\s\S]*?\n  \);\n\n  Widget _homeQuickActions\(/g, "healthTab")[0];
   assert.equal((health.match(/additionalTools: Column\(/g) || []).length, 1, "ambiguous clinical column");
   const children = uniqueMatch(health, /    additionalTools: Column\(\n      crossAxisAlignment: CrossAxisAlignment\.stretch,\n      children: \[\n([\s\S]*?)\n      \],\n    \),/g, "clinical children")[1];
   // Recognize the entire observed list so an early or nested closure fails closed.
-  const items = children.match(/(?:        Padding\(padding: [^\n]+\n          [^\n]+\n        \)\)\),|        PatientQuestionnaireStatusCard\(session: widget\.session, locale: widget\.locale\),)/g) || [];
-  assert.equal(children, items.join("\n"), "unexpected clinical children layout");
-  const card = "PatientQuestionnaireStatusCard(session: widget.session, locale: widget.locale)";
-  assert.equal(items.filter((item) => item.includes(card)).length, 1, "clinical status card missing or ambiguous");
+  const masked = children.replace(safeClinicalCard, "        __QUESTIONNAIRE_CONTEXT_SAFE_CARD__");
+  assert.notEqual(masked, children, "dependent questionnaire guard and SELF card must occur together");
+  const items = masked.match(/(?:        Padding\(padding: [^\n]+\n          [^\n]+\n        \)\)\),|        __QUESTIONNAIRE_CONTEXT_SAFE_CARD__)/g) || [];
+  assert.equal(masked, items.join("\n"), "unexpected clinical children layout");
+  assert.equal(items.filter((item) => item.includes("__QUESTIONNAIRE_CONTEXT_SAFE_CARD__")).length, 1, "conditional clinical card missing or ambiguous");
   const entry = items.filter((item) => item.includes("ValueKey('patient-questionnaire-requests-entry')"));
   assert.equal(entry.length, 1, "clinical questionnaire entry missing or ambiguous");
   assert.match(entry[0], /onPressed: openRequestedQuestionnaires, icon: const Icon\(Icons\.fact_check_outlined\), label: Text\(questionnaireRequestText\(widget\.locale, 'patientTitle'\)\)/);
@@ -128,7 +136,7 @@ for (const [name, mutant] of Object.entries(mutants)) {
   assert.throws(() => checkProfile(mutant), undefined, `mutant ${name} must fail`);
 }
 console.log("Profile source-contract negative mutants passed: " + Object.keys(mutants).join(", "));
-const clinicalCard = "        PatientQuestionnaireStatusCard(session: widget.session, locale: widget.locale),\n";
+const clinicalCard = safeClinicalCard + "\n";
 const clinicalEntry = /        Padding\(padding: [^\n]*OutlinedButton\.icon\(\n          key: const ValueKey\('patient-questionnaire-requests-entry'\)[^\n]*\n        \)\)\),\n/;
 const clinicalAction = uniqueMatch(main, new RegExp(clinicalEntry.source, "g"), "clinical action fixture")[0];
 for (const [name, fixture] of [["card", clinicalCard], ["action", clinicalAction]]) {
