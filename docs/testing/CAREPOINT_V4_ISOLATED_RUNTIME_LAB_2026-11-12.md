@@ -1,0 +1,49 @@
+# CarePoint V4 — isolated runtime integration and negative-test checkpoint
+
+**Date:** 2026-11-12
+**Base candidate:** `3b420509460ed54af9a84437698e00f092745687`
+**Isolated integration branch:** `candidate/v4-isolated-runtime-lab-20261112`
+**Environment:** existing Ubuntu VPS, `mcpobserver`, **VPS SSH Gateway only**, isolated Git worktree and rootless Podman. No protected-branch writes.
+
+## Isolation and resource limits
+
+- Node 22.23.5, npm 10.9.9 downloaded from the official distribution and checked against the release SHASUMS256 list. The VPS system Node remains 18.19.1.
+- Flutter 3.47.2, Dart 3.13.2 downloaded independently; release tarball SHA-256 `447878859d01ca9bfdb99a85f245af07ed8a15fedcd9d189c4749e8e92d1f185` verified before extraction. Flutter installed only under the private laboratory home.
+- Rootless Podman PostgreSQL 16 Alpine used **only** with randomly published `127.0.0.1` port, memory limit 512 MiB, CPU quota 0.35, process limit 85, private temporary cluster storage and synthetic-only credentials. It was set to stop on a 45-minute lease and is confirmed stopped afterward.
+- Each installation, compile and test process ran in its own systemd user scope/service with CPU, RAM, process and wall-clock limits; CPU quotas were lowered or extraction paused when the host load rose. No production Docker daemon, system packages, V3 services, existing databases, live external gateways, .env or project ports were modified.
+- All disposable PostgreSQL transaction fixtures were explicitly dropped; external artifact-file sentinels were left unchanged.
+
+## Verified integration evidence
+
+| Area | Observed test and outcome | Limits |
+| --- | --- | --- |
+| Node environment | Node 22.23.5 / npm 10.9.9 verified; `npm ci` completed (456 packages) in isolated workspace | First download hit `ECONNRESET`; local-cache retry passed |
+| API type system | Prisma Client 6.19.3 generated; packages/contracts, identity, security built; API `tsc --noEmit` **PASS** | This confirms types, not authenticated clinical behavior |
+| API build | `npm --workspace @carepoint/api run build` (`nest build`) **PASS** | Not a deployed API/HTTP acceptance |
+| Node package tests | contracts **3/3**, identity **32/32**, security **1/1**; **36/36 PASS** | Unit tests, not UAT |
+| Mandatory source regressions | 17 named files; **268/268 PASS** with Node 22 | Source/synthetic checks, not clinical UAT |
+| Admin workspace | `npm --workspace @carepoint/admin run test` **PASS** | Source and governance smokes, not a logged-in browser UAT |
+| PostgreSQL schema | **132/132 Prisma migrations applied**, 264 public tables in isolated PostgreSQL 16 | No existing tenant database touched |
+| PostgreSQL/Prisma behavior | **5/5 synthetic real DB tests PASS**: migration ledger, serializable assignment race, once-only financial uniqueness, atomic refresh rollback, dependent-context transfer | These are simplified synthetic DB objects, **not** actual CarePoint service HTTP calls |
+| Transport report ART-01 | **10/10 real isolated filesystem negatives PASS** for malicious root/leaf symlinks, hardlinks and post-open directory replacement | Not a production object-storage or authenticated download UAT |
+| Patient Flutter | `flutter pub get` with Flutter 3.47.2 **PASS**; `pubspec.lock` regenerated and SHA manifest updated | No mobile release deployed |
+| Patient context Flutter widgets | **6/6 runtime Flutter widget scenarios PASS** | Mocked requests, not end-to-end backend UAT |
+| Workflow regression | Required Patient widget-test CI step added before build; anti-bypass source cases PASS | Forgejo Actions actual run has not yet been independently confirmed |
+
+### Patient widget-test correction
+
+The initial native Flutter run failed **0/6** because test code attempted to override `CarePointApi` **extension methods** (Dart extensions are statically resolved). This bypassed the test overrides, so the generic HTTP stub returned no patient identity and the patient shell correctly failed closed. The test harness now mocks actual `GET /patient/context`, `GET /patient/dependents` and `POST /patient/context/switch` HTTP routes using `MockClient`. It also unmounts its widget tree before disposing its session UI controller. After the correction, **6/6 PASS** without weakening or modifying the production patient-context gate.
+
+The six scenarios cover SELF/DEPENDENT remounting, hiding prior clinical state during pending switch, rejecting a mismatched patient response, initial verification gating, replacement of authenticated account session, and explicit SELF recovery after revoked dependent authority.
+
+### Native lockfile and CI reproducibility
+
+The patient `pubspec.lock` now records the Flutter test SDK and the direct test HTTP dependency. The tracked `.ci/flutter-pubspec-locks.sha256` manifest was regenerated and verified against all five tracked Flutter/pub lockfiles. The CI `flutter-web` matrix has a mandatory Patient-only `flutter test --no-pub --concurrency=1 test/patient_context_switch_test.dart` step after analyze and before build. New negative source checks reject removal, bypasses, duplication, wrong filter, and skipped patient matrix.
+
+### Release boundaries / still open
+
+- `flutter analyze`/web build for all four Flutter apps, full Admin Next.js build, real API HTTP negative cases and Forgejo Actions run for the exact candidate are separately tracked; **do not infer PASS before logged outcomes**.
+- SEC-03 still lacks authoritative facility/clinical endpoint integration; SEC-04 device GPS lifecycle needs real device UAT; SEC-07 dependent questionnaire policy needs a business/clinical decision.
+- FIN-01 needs provider-authoritative payment reconciliation and exactly-once invoice settlement; TRN-01 needs unit/crew reservation and overlap validation. ADM-03 hard-delete/retention behavior requires approval.
+- The 38-case negative regression specification and the 52-case live clinical UAT matrix are **not signed off**. **PRIMARY_READY and production release approval are not established**.
+- V3, production, protected `main` and `desarrollo`, deployment ports, real records and real service credentials were not changed.

@@ -74,6 +74,10 @@ jobs:
       - name: Analyze app
         working-directory: apps/${{ matrix.app }}
         run: flutter analyze
+      - name: Test Patient context switching
+        if: ${{ matrix.app == 'patient-mobile' }}
+        working-directory: apps/${{ matrix.app }}
+        run: flutter test --no-pub --concurrency=1 test/patient_context_switch_test.dart
       - name: Build V4 staging web app
         working-directory: apps/${{ matrix.app }}
         run: >-
