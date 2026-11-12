@@ -46,10 +46,13 @@ activation method and the clinical version audit code are unchanged.
 
 ## Outstanding release verification
 
-The complete TypeScript API typecheck on the isolated worktree was terminated
-by its 140-second CPU/memory-constrained timeout during concurrent CI traffic;
-this is **not** a PASS or a type error. A clean, bounded Node 22 typecheck and
-an exact-commit Forgejo Actions run containing the new gate are still needed.
+The initial full TypeScript API typecheck was terminated by its 140-second
+CPU/memory-constrained timeout during concurrent CI traffic; this was not a
+compiler failure. Its bounded rerun completed with **exit code 0**, no
+TypeScript diagnostics, 1-CPU quota, 2.25-GiB hard memory and a 290-second
+wall-clock cap. The versioned source, synthetic PostgreSQL and TypeScript
+checks have passed. An exact-commit Forgejo Actions run containing the new
+PostgreSQL gate is still needed.
 The preexisting 38 negative acceptance specifications and 52 live UAT cases
 must not be marked PASS from this targeted synthetic probe. Protected V3,
 V4 deployments and production data have not been modified.

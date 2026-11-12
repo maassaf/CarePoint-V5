@@ -103,3 +103,26 @@ Other `pull_request` workflows still use shared instance runners. Trigger
 only the controlled `workflow_dispatch` lane for the candidate until other
 PR-triggered workflows are also gated or otherwise fully isolated; do not
 merge, deploy or label this work `PRIMARY_READY` from CI results alone.
+
+
+## CI run 1213 diagnosis and bounded runner network correction
+
+The manually dispatched `v4-test.yml` on commit
+`590622eb4d45a58e2a0d83591634852f0317cfa9` completed **six successful
+jobs and one failed job**: `rich-data-runtime` failed with Prisma **P1001**
+while trying to connect to the synthetic `postgres:5432` service during
+migration. This is a runner network incident, **not** a successful 7/7 run.
+
+The runner was initially configured with `container.network: host`, carried
+over from a Docker-builder configuration. Forgejo's documented requirements
+for Actions services specify an empty `container.network` so each job and its
+service containers join one temporary network. After the failed job ended,
+**only** the repository-scoped `cpv4-ci-runner-20261112` was restarted with
+`container.network: ''`, without modifying Docker on the host or other
+runners. Resource caps, privileges, volumes and label remained unchanged.
+
+A disposable two-container DNS/SQL probe on the dedicated Docker-in-Docker
+daemon then resolved hostname `postgres` and queried its PostgreSQL 16
+sidecar successfully. The probe service and network were removed. This proves
+synthetic intra-network connectivity; it is **not** an Actions job PASS or
+clinical UAT. A new exact-commit `v4-test.yml` run remains mandatory.
