@@ -52,3 +52,30 @@ test("CLI exits 2 rather than pretending permission", () => {
   assert.equal(p.status, 2, p.stderr);
   assert.equal(JSON.parse(p.stdout).status, "PR_PREFLIGHT_BLOCKED");
 });
+
+test("real main PR inventories Mac runners, shared labels and potential publication permissions", () => {
+  const result = scanRepository(new URL("../.github/workflows/", import.meta.url).pathname);
+  assert.ok(result.sharedOrUnverifiedJobCount >= 30);
+  assert.ok(result.macOSJobCount >= 1);
+  assert.ok(result.jobRunnerLabels.some((item) => item.declaredRunner === "macos-15"));
+  assert.ok(result.potentialExternalWriteWorkflows.includes("release1-immutable-containers.yml"));
+  assert.equal(result.safeToOpenAutomatically, false);
+});
+
+test("read-only audit reports potential external writes without certifying deployment", () => {
+  const input = f("release.yml", 'on:\n  pull_request:\npermissions:\n  packages: write\njobs:\n  publish:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: echo dormant\n');
+  const result = auditPrFanout([input]);
+  assert.equal(result.sharedOrUnverifiedJobCount, 1);
+  assert.equal(result.macOSJobCount, 0);
+  assert.deepEqual(result.potentialExternalWriteWorkflows, ["release.yml"]);
+  assert.equal(result.safeToOpenAutomatically, false);
+});
+
+test("mixed runner labels never imply isolated PR acceptance", () => {
+  const input = f("mixed.yml", 'on:\n  pull_request:\njobs:\n  linux:\n    runs-on: v4-ci-isolated\n  ios:\n    runs-on: macos-15\n');
+  const result = auditPrFanout([input]);
+  assert.equal(result.sharedOrUnverifiedJobCount, 1);
+  assert.equal(result.macOSJobCount, 1);
+  assert.equal(result.possibleJobsUpperBound, 2);
+  assert.equal(result.safeToOpenAutomatically, false);
+});
