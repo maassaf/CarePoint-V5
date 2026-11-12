@@ -210,7 +210,9 @@ test("node-build runs the spec-only gate immediately after branch policy and bef
   const gateIndex = steps.findIndex((step) => step.startsWith("name: Verify negative regression specification integrity\n"));
   assert.ok(gateIndex >= 0, "node-build must include the negative regression specification gate");
   assert.match(steps[gateIndex - 1] ?? "", /^name: Verify V4 PR branch policy\n        run: node \.ci\/v4-test-pr-branch-contract\.mjs\s*$/);
-  assert.match(steps[gateIndex + 1] ?? "", /^run: npm ci\s*$/);
+  assert.doesNotMatch(nodeBuild, /^    (?:if|continue-on-error):/m);
+  assert.match(steps[gateIndex + 1] ?? "", /^name: Verify ADM-02 status-only unit updates\n        run: node \.ci\/v4-adm02-unit-status-contract\.mjs\s*$/);
+  assert.match(steps[gateIndex + 2] ?? "", /^run: npm ci\s*$/);
   const gate = steps[gateIndex];
   assert.match(gate, /^name: Verify negative regression specification integrity\n        run: node \.ci\/v4-negative-regression-matrix-contract\.mjs\s*$/);
   const [, command, script] = gate.match(/run: (node) (\S+)/);
