@@ -49,6 +49,14 @@ jobs:
           npm run build --workspace @carepoint/identity
           npm run build --workspace @carepoint/security
       - run: npm run build
+      - name: Verify compiled API domain engines
+        run: |
+          node services/api/scripts/v2-dependents-smoke.mjs
+          node services/api/scripts/v2-questionnaire-engine-smoke.mjs
+          node services/api/scripts/v2-provider-capabilities-smoke.mjs
+          node services/api/scripts/v2-clinical-profile-smoke.mjs
+          node services/api/scripts/v2-clinical-audit-metadata-smoke.mjs
+          node services/api/scripts/v2-health-profile-smoke.mjs
 
   flutter-web:
     runs-on: ubuntu-24.04
@@ -90,6 +98,9 @@ jobs:
           --dart-define=CAREPOINT_BUILD_ENV=staging
           --dart-define=CAREPOINT_API_BASE=${{ env.CAREPOINT_V4_API_BASE }}
           --dart-define=CAREPOINT_RELEASE_SHA=${{ env.CAREPOINT_V4_SOURCE_SHA }}
+      - name: Validate exact-SHA Flutter staging bundle
+        working-directory: .
+        run: node .ci/v4-flutter-web-release-evidence.mjs ${{ matrix.app }}
 
   staging-contract:
     runs-on: ubuntu-24.04

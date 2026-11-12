@@ -20,16 +20,19 @@
 | Node environment | Node 22.23.5 / npm 10.9.9 verified; `npm ci` completed (456 packages) in isolated workspace | First download hit `ECONNRESET`; local-cache retry passed |
 | API type system | Prisma Client 6.19.3 generated; packages/contracts, identity, security built; API `tsc --noEmit` **PASS** | This confirms types, not authenticated clinical behavior |
 | API build | `npm --workspace @carepoint/api run build` (`nest build`) **PASS** | Not a deployed API/HTTP acceptance |
+| Entire Node production build | Explicit shared-package `contracts → identity → security` build, then root `npm run build` across all five declared workspaces **PASS**, then all six compiled API domain smokes **PASS** | Isolated source candidate `4168a20f`, not an installed release or live HTTP UAT |
 | Node package tests | contracts **3/3**, identity **32/32**, security **1/1**; **36/36 PASS** | Unit tests, not UAT |
-| Mandatory source regressions | **22 named files, 293/293 PASS** on Node 22.23.5; includes mandatory transport artifact phase 16/19/21 and Node shared-package build-order guards | Source/synthetic checks, not clinical UAT |
+| Mandatory source regressions | **24 named files, 332/332 PASS** on Node 22.23.5; includes mandatory transport artifact phase 16/19/21 and Node shared-package build-order guards | Source/synthetic checks, not clinical UAT |
 | Admin workspace | `npm --workspace @carepoint/admin run test` **PASS** and full `npm --workspace @carepoint/admin run build` Next.js 16.3.8 production build **PASS** | No logged-in browser UAT; generated `next-env.d.ts` returned to clean baseline |
+| Admin HTTP loopback | Start compiled Next.js under 34% CPU/1550 MiB, bind random `127.0.0.1` port: `GET /login` **200**, `GET /security` **307**, `GET /` **307**; server stopped and temporary response removed | HTTP startup/redirect smoke only; no OTP/login session or RBAC acceptance |
 | PostgreSQL schema | **132/132 Prisma migrations applied**, 264 public tables in isolated PostgreSQL 16 | No existing tenant database touched |
 | PostgreSQL/Prisma behavior | **5/5 synthetic real DB tests PASS**: migration ledger, serializable assignment race, once-only financial uniqueness, atomic refresh rollback, dependent-context transfer | These are simplified synthetic DB objects, **not** actual CarePoint service HTTP calls |
 | Transport report ART-01 | **10/10 real isolated filesystem negatives PASS** for malicious root/leaf symlinks, hardlinks and post-open directory replacement | Not a production object-storage or authenticated download UAT |
 | Flutter 4 mobile applications | `flutter pub get` **PASS** on Patient, Doctor, Provider and Transport Provider; `flutter analyze --no-pub` **PASS / no issues** for all four apps; Patient `pubspec.lock` regenerated and SHA manifest verified | Web release bundles and live device UAT are separate |
 | Patient context Flutter widgets | **6/6 runtime Flutter widget scenarios PASS** | Mocked requests, not end-to-end backend UAT |
-| Patient Flutter Web staging JavaScript | `flutter build web --release --no-pub --no-wasm-dry-run` **PASS**, 43 MB output, compiled under 65% CPU and 3350 MiB bound | Additional WASM dry-run omitted *only* in local bounded compile; default CI retains it |
-| Workflow regression | Mandatory Patient widget CI stage, isolated PostgreSQL serializable-invariant stage, and ordered `contracts` → `identity` → `security` bootstrap before the complete Node workspace build, all with source anti-bypass tests PASS | Forgejo Actions exact-candidate execution not yet independently confirmed |
+| Compiled API domain smokes | Six compiled Node 22 service scripts **PASS**: dependent authority, questionnaire engine, provider capabilities, clinical profile, clinical audit metadata, health profile | Compiled module contract tests, not authenticated clinical HTTP UAT |
+| Four Flutter Web staging JavaScript bundles | `flutter build web --release --no-pub --no-wasm-dry-run` **PASS for 4/4**: Patient 43 MB; Doctor 42 MB; Provider 43 MB; Transport Provider 41 MB. The exact compiled SHA and staging API appear in every bundle | Nonblocking WebAssembly dry-run omitted *only* in isolated local release builds; default CI retains it. Bundles not deployed |
+| Workflow regression | Mandatory Patient widget CI, isolated PostgreSQL serializable-invariant stage, ordered `contracts` → `identity` → `security` bootstrap, six compiled API domain engine tests, and post-build exact-SHA Flutter bundle evidence, all with source anti-bypass tests PASS | Forgejo Actions exact-candidate execution not independently confirmed |
 
 ### Patient widget-test correction
 
@@ -61,7 +64,7 @@ now-insecure `readFile`, `writeFile` and `unlink` snippets. These three
 source-only tests were updated to instead require private owned descriptors,
 `O_NOFOLLOW`, exclusive writes and checked local leaf removal. Each of these
 three historical scripts passed independently on Node 22 and all three are
-included in the **22-file, 293/293-PASS** mandatory source regression suite
+included in the **24-file, 332/332-PASS** mandatory source regression suite
 executed again after the final ART-01 contract updates.
 
 ### Ordered Node workspaces and bounded Flutter Web release
@@ -72,7 +75,7 @@ the declared workspaces in manifest order, without explicitly building shared
 workspaces. CI now requires these three shared builds in dependency order
 after source gates and before the unchanged full build step. The anti-bypass
 tests reject omission, reordering, skipped errors, duplicate gate and removal
-of the complete final application build. The expanded **22-file 293/293-PASS**
+of the complete final application build. The expanded **24-file 332/332-PASS**
 source suite was rerun after adding this CI step.
 
 The first Patient Web **release** compile exceeded a 820-second bounded
@@ -84,9 +87,52 @@ This flag suppresses a *nonblocking* WebAssembly dry-run during the local
 JavaScript build; the release CI remains configured with the default
 WASM diagnostic enabled. No bundle was deployed.
 
+### Four Flutter staging bundles and exact-SHA artifact validation
+
+Patient (43 MB), Doctor (42 MB), Provider (43 MB) and Transport Provider
+(41 MB) finished local Flutter staging **JavaScript release** builds with
+`--no-wasm-dry-run`. These bundles were compiled against source SHA
+`791d970e96b7c4314f331058fc450703436ec365` with
+`https://api-v4-validation.invalid/api/v1` and have not been deployed.
+
+The `.ci/v4-flutter-web-release-evidence.mjs` check verified every bundle
+has a nonempty JS main, Flutter bootstrap and noindex HTML entrypoint,
+and embeds exactly the compiled 40-character Git SHA and API endpoint.
+Runtime synthetic tests reject wrong SHA/URL, invalid files, symbolic
+links, unsupported app identifiers and malformed configuration. The
+Flutter matrix CI now runs this mandatory check **after its default
+`flutter build web --release`** (including the nonblocking WASM dry-run).
+Native widget/browser and actual clinical API behavior are separate.
+
+Six compiled API domain smoke scripts passed under Node 22 and were added
+as a mandatory final step of the Node build job; source tests prevent
+their omission, bypass or execution before building the API. This does
+not substitute for runtime API endpoints or clinical UAT.
+
+### Exact workspace compilation and Admin HTTP transport smoke
+
+On Node 22.23.5 the complete CI-style Node sequence was run in an isolated
+worktree: build `@carepoint/contracts`, `@carepoint/identity` and
+`@carepoint/security`; execute the unchanged root
+`npm run build --workspaces --if-present` (Admin, shared packages, API);
+then run the **six compiled API domain smoke scripts**. Every step finished
+with exit status 0. A Next.js-generated `apps/admin/next-env.d.ts` local
+difference was inspected and restored; no application source was modified.
+
+The compiled Admin app was started on an ephemeral **127.0.0.1-only** port
+with cgroup limits, and tested by HTTP without valid account credentials or
+backend mutation: `GET /login → 200`, `GET /security → 307`,
+`GET / → 307`. The isolated server was stopped immediately afterward.
+**This is neither a verified OTP login nor clinical/browser UAT.**
+No existing VPS port or active server was altered.
+
+The local Flutter and Node builds were performed against earlier commits
+that differ from the final branch only by CI/tests/documentation. Revalidate
+on the exact selected release SHA before recording any release gate as PASS.
+
 ### Release boundaries / still open
 
-- All four Flutter analysis runs and Admin Next.js build have passed. Patient staging JavaScript Web bundle completed, while Doctor/Provider/Transport Provider Web builds and *full default WASM dry-run* remain separately tracked. Real API HTTP negatives and Forgejo Actions run on exact candidate are NOT_RUN; **do not infer PASS before logged outcomes**.
+- All four Flutter analysis and bounded JavaScript release builds, and the Admin Next.js build, have passed. Full CI's default WebAssembly diagnostic, authenticated real API HTTP negatives and Forgejo Actions execution on the exact candidate are unverified; **do not infer PASS before logged outcomes**.
 - SEC-03 still lacks authoritative facility/clinical endpoint integration; SEC-04 device GPS lifecycle needs real device UAT; SEC-07 dependent questionnaire policy needs a business/clinical decision.
 - FIN-01 needs provider-authoritative payment reconciliation and exactly-once invoice settlement; TRN-01 needs unit/crew reservation and overlap validation. ADM-03 hard-delete/retention behavior requires approval.
 - The 38-case negative regression specification and the 52-case live clinical UAT matrix are **not signed off**. **PRIMARY_READY and production release approval are not established**.

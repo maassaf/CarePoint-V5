@@ -69,11 +69,16 @@ recorded evidence and the post-checkpoint release boundaries.
 - Node 22.23.5 / npm 10.9.9 with verified official checksum: **PASS**;
   `npm ci`, Prisma generation, API TypeScript check and Nest build: **PASS**.
 - Full Admin Next.js production build and its scripted unit checks: **PASS**.
+- Full ordered Node shared-package and `npm run build` workspace compile:
+  **PASS**, followed by six compiled API domain smoke scripts **PASS**.
+- Isolated Admin HTTP smoke: `/login` **200**, `/security` and `/`
+  **307**; no real login or backend credentials, server stopped afterward.
 - Native Flutter 3.47.2 / Dart 3.13.2: verified; pub resolution and
   `flutter analyze` across **all four apps: PASS with no issues**.
-  Patient staging JavaScript release `flutter build web`: **PASS**
-  with bounded local WebAssembly dry-run disabled; full CI/default
-  WebAssembly diagnostics and other app Web bundles remain unverified.
+  All four Patient, Doctor, Provider and Transport Provider staging
+  JavaScript Web release bundles: **PASS**, with bounded local
+  WebAssembly dry-run disabled; exact compiled SHA/API base checked.
+  Full CI/default WebAssembly diagnostic remains unverified.
 - Patient Flutter context-switch widget tests: **6/6 PASS**, testing real
   widget lifecycle against mocked HTTP calls. No clinical UAT implied.
 - Two disposable PostgreSQL 16 labs: all **132** Prisma migrations applied;
@@ -82,9 +87,11 @@ recorded evidence and the post-checkpoint release boundaries.
 - ART-01 local artifact path hardened; real filesystem negatives **10/10
   PASS**. Legacy transport phases 16, 19 and 21 source assertions were
   updated to forbid the unsafe calls and each script passed.
-- Final candidate mandatory source regression bundle: **22 files,
-  293/293 PASS**, all source/synthetic, **not** 293 clinical/UAT cases.
-  Node CI now builds internal workspaces before dependent applications.
+- Final candidate mandatory source regression bundle: **24 files,
+  332/332 PASS**, all source/synthetic, **not** 332 clinical/UAT cases.
+  Node CI now builds internal workspaces before dependent applications
+  and requires six compiled API engine smokes; Flutter CI validates
+  the exact source SHA and synthetic staging API in each release bundle.
 - The CI now mandates source safety checks, Patient widget tests and
   synthetic real-PostgreSQL serializable invariants. No exact-candidate
   Forgejo Actions job has been independently confirmed.
