@@ -43,6 +43,11 @@ jobs:
       - run: npm ci
       - name: Verify isolated V4 source regressions
         run: node .ci/v4-source-regression-suite.mjs
+      - name: Build shared packages before application workspaces
+        run: |
+          npm run build --workspace @carepoint/contracts
+          npm run build --workspace @carepoint/identity
+          npm run build --workspace @carepoint/security
       - run: npm run build
 
   flutter-web:

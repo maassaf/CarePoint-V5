@@ -16,11 +16,13 @@ function validateWorkflow(text) {
   const i=positions[0];
   assert.match(steps[i-1]??"",/^run: npm ci\s*$/,"run after dependency installation");
   assert.equal(steps[i].trim(),"name: "+stepName+"\n        run: "+run);
-  assert.match(steps[i+1]??"",/^run: npm run build\s*$/,"run before compilation");
+  assert.match(steps[i+1]??"",/^name: Build shared packages before application workspaces\n/,
+    "source contract must precede dependency-ordered compilation");
+  assert.match(steps[i+2]??"",/^run: npm run build\s*$/,"the full workspace build must remain mandatory");
 }
 test("node-build invokes the complete source regression gate after npm ci before build",()=>{
   validateWorkflow(workflow);
-  assert.deepEqual(validateTestInventory(), {count:21,sourceOnly:true,clinicalUatExecuted:false});
+  assert.deepEqual(validateTestInventory(), {count:22,sourceOnly:true,clinicalUatExecuted:false});
 });
 for (const [name, change] of [
  ["missing",(w)=>w.replace("      - name: "+stepName+"\n        run: "+run+"\n","")],
@@ -29,7 +31,7 @@ for (const [name, change] of [
  ["wrong command",(w)=>w.replace("run: "+run,"run: echo bypass")],
  ["shell bypass",(w)=>w.replace("run: "+run,"run: "+run+" || true")],
  ["duplicate",(w)=>w.replace("      - name: "+stepName,"      - name: "+stepName+"\n        run: "+run+"\n      - name: "+stepName)],
- ["misordered",(w)=>w.replace("      - name: "+stepName+"\n        run: "+run+"\n      - run: npm run build","      - run: npm run build\n      - name: "+stepName+"\n        run: "+run)],
+ ["misordered",(w)=>w.replace("      - run: npm ci\n      - name: "+stepName+"\n        run: "+run,"      - name: "+stepName+"\n        run: "+run+"\n      - run: npm ci")],
  ["optional job",(w)=>w.replace("  node-build:\n","  node-build:\n    if: false\n")],
 ]) {
  test("reject "+name+" source gate variant",()=>{

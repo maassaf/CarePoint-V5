@@ -71,6 +71,9 @@ recorded evidence and the post-checkpoint release boundaries.
 - Full Admin Next.js production build and its scripted unit checks: **PASS**.
 - Native Flutter 3.47.2 / Dart 3.13.2: verified; pub resolution and
   `flutter analyze` across **all four apps: PASS with no issues**.
+  Patient staging JavaScript release `flutter build web`: **PASS**
+  with bounded local WebAssembly dry-run disabled; full CI/default
+  WebAssembly diagnostics and other app Web bundles remain unverified.
 - Patient Flutter context-switch widget tests: **6/6 PASS**, testing real
   widget lifecycle against mocked HTTP calls. No clinical UAT implied.
 - Two disposable PostgreSQL 16 labs: all **132** Prisma migrations applied;
@@ -79,8 +82,9 @@ recorded evidence and the post-checkpoint release boundaries.
 - ART-01 local artifact path hardened; real filesystem negatives **10/10
   PASS**. Legacy transport phases 16, 19 and 21 source assertions were
   updated to forbid the unsafe calls and each script passed.
-- Final candidate mandatory source regression bundle: **21 files,
-  282/282 PASS**, all source/synthetic, **not** 282 clinical/UAT cases.
+- Final candidate mandatory source regression bundle: **22 files,
+  293/293 PASS**, all source/synthetic, **not** 293 clinical/UAT cases.
+  Node CI now builds internal workspaces before dependent applications.
 - The CI now mandates source safety checks, Patient widget tests and
   synthetic real-PostgreSQL serializable invariants. No exact-candidate
   Forgejo Actions job has been independently confirmed.
