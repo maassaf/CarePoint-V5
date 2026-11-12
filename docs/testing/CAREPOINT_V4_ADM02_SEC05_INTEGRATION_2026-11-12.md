@@ -35,3 +35,19 @@ Do not assume that passing this source gate closes them.
 Neither `main` nor `desarrollo` is changed by publishing this
 integration branch. No .env/credentials, production data, V3 service,
 deployed V4 container, port, or DB was touched.
+
+## Addendum: ADM-01 integration on 2026-11-12
+
+Cherry-picked the separately developed and documented ADMIN category
+operational-status correction from `c457e88` without conflict. On the
+combined three-fix source revision `3ccec06`, bounded source tests:
+
+- Contract/clinical logout/ADM-01 source-extracted suite: **154/154 PASS**.
+- Admin/Patient/API source smoke including transport healthcare:
+  **105/105 PASS**.
+- Legacy Admin provider administration smoke: PASS.
+- ADM-02 and negative-regression specification standalone CLIs: PASS.
+
+**259/259 source checks total**, no authenticated HTTP, DB, Node 22
+build, Flutter runtime or clinical UAT. All 38 separate negative
+regression cases remain unexecuted.
