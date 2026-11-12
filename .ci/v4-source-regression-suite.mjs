@@ -9,6 +9,7 @@ export const sourceRegressionTests = Object.freeze([
   ".ci/v4-source-regression-workflow.test.mjs",
   ".ci/v4-adm02-workflow-wiring.test.mjs",
   ".ci/v4-adm02-unit-status-contract.test.mjs",
+  ".ci/v4-adm02-unit-activation-serializable.test.mjs",
   ".ci/v4-negative-regression-matrix-contract.test.mjs",
   ".ci/v4-finance-refund-policy-workflow.test.mjs",
   ".ci/v4-patient-context-remount-contract.test.mjs",

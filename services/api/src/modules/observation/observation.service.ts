@@ -158,21 +158,37 @@ export class ObservationService {
   }
 
   async setUnitActive(_principal: AuthPrincipal, code: string, active: boolean) {
+    if (typeof active !== "boolean") throw new BadRequestException("active must be a boolean.");
     const unitCode = normalizeUnitCode(code);
-    const current = await this.prisma.measurementUnit.findUnique({ where: { code: unitCode } });
-    if (!current) throw new NotFoundException("Measurement unit not found.");
-    if (!active) {
-      const activeVersions = await this.prisma.observationTypeVersion.findMany({
-        where: { status: "ACTIVE" },
-        select: { canonicalUnitCode: true, allowedUnitCodes: true },
-      });
-      const inUse = activeVersions.some((version) =>
-        version.canonicalUnitCode === unitCode ||
-        (Array.isArray(version.allowedUnitCodes) && version.allowedUnitCodes.includes(unitCode))
-      );
-      if (inUse) throw new ConflictException("Measurement unit is used by an active observation type version.");
+    // Version activation also uses SERIALIZABLE. Both operations must read
+    // the opposite resource inside their transaction to prevent a concurrent
+    // deactivate/activate from committing an ACTIVE version with inactive units.
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        return await this.prisma.$transaction(async (tx) => {
+          const current = await tx.measurementUnit.findUnique({ where: { code: unitCode } });
+          if (!current) throw new NotFoundException("Measurement unit not found.");
+          if (!active) {
+            const activeVersions = await tx.observationTypeVersion.findMany({
+              where: { status: "ACTIVE" },
+              select: { canonicalUnitCode: true, allowedUnitCodes: true },
+            });
+            const inUse = activeVersions.some((version) =>
+              version.canonicalUnitCode === unitCode ||
+              (Array.isArray(version.allowedUnitCodes) && version.allowedUnitCodes.includes(unitCode))
+            );
+            if (inUse) throw new ConflictException("Measurement unit is used by an active observation type version.");
+          }
+          return tx.measurementUnit.update({ where: { code: unitCode }, data: { active } });
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      } catch (error) {
+        // A competing serializable activation may win. Re-read its committed
+        // result, but never treat an exhausted write race as success.
+        if ((error as { code?: unknown })?.code !== "P2034") throw error;
+        if (attempt === 2) throw new ConflictException("Measurement unit status changed concurrently; retry the operation.");
+      }
     }
-    return this.prisma.measurementUnit.update({ where: { code: unitCode }, data: { active } });
+    throw new ConflictException("Measurement unit status could not be updated.");
   }
 
   async createConversion(_principal: AuthPrincipal, input: CreateConversionInput) {

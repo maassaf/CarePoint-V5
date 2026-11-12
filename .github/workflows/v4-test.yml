@@ -223,6 +223,11 @@ jobs:
         env:
           CAREPOINT_V4_ISOLATED_PG_CONCURRENCY: "1"
         run: node services/api/scripts/v4-isolated-postgres-concurrency-smoke.cjs
+      - name: Verify ADM-NEG-06 unit and version serializable race on PostgreSQL
+        env:
+          CI: "true"
+          CAREPOINT_V4_ADM02_PG_CONFIRM: DISPOSABLE_SYNTHETIC_ADM02_ONLY
+        run: node services/api/scripts/v4-observation-unit-serializable-postgres.test.mjs
       - name: Execute guarded rich synthetic reset against PostgreSQL 16
         run: npm run db:test-rich-reset --workspace @carepoint/api
       - name: Bootstrap requested admin after rich reset

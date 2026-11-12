@@ -10,6 +10,13 @@ const expected = [
   '          CAREPOINT_V4_ISOLATED_PG_CONCURRENCY: "1"',
   "        run: node services/api/scripts/v4-isolated-postgres-concurrency-smoke.cjs",
 ].join("\n");
+const adm02Expected = [
+  "name: Verify ADM-NEG-06 unit and version serializable race on PostgreSQL",
+  "        env:",
+  '          CI: "true"',
+  "          CAREPOINT_V4_ADM02_PG_CONFIRM: DISPOSABLE_SYNTHETIC_ADM02_ONLY",
+  "        run: node services/api/scripts/v4-observation-unit-serializable-postgres.test.mjs",
+].join("\n");
 function verify(jobYaml) {
   const job=jobYaml.match(/^  rich-data-runtime:\n([\s\S]*?)(?=^  [\w-]+:|$(?![\s\S]))/m)?.[1];
   assert.ok(job, "rich-data-runtime service is required");
@@ -23,7 +30,9 @@ function verify(jobYaml) {
   const position=indices[0];
   assert.equal(steps[position].trim(),expected);
   assert.match(steps[position-1]||"",/^name: Apply full Prisma migration history\n/);
-  assert.match(steps[position+1]||"",/^name: Execute guarded rich synthetic reset against PostgreSQL 16\n/);
+  assert.equal(steps[position+1]?.trim(),adm02Expected,
+    "ADM-NEG-06 PostgreSQL test must immediately follow the existing serializable probe");
+  assert.match(steps[position+2]||"",/^name: Execute guarded rich synthetic reset against PostgreSQL 16\n/);
 }
 test("real PostgreSQL synthetic invariants require mandatory CI stage after migrations before fixtures",()=>verify(workflow));
 for(const [name,mutate] of [
@@ -33,7 +42,7 @@ for(const [name,mutate] of [
  ["wrong command",(w)=>w.replace("run: node services/api/scripts/v4-isolated-postgres-concurrency-smoke.cjs","run: echo bypass")],
  ["or true",(w)=>w.replace("run: node services/api/scripts/v4-isolated-postgres-concurrency-smoke.cjs","run: node services/api/scripts/v4-isolated-postgres-concurrency-smoke.cjs || true")],
  ["no opt in",(w)=>w.replace('CAREPOINT_V4_ISOLATED_PG_CONCURRENCY: "1"','CAREPOINT_V4_ISOLATED_PG_CONCURRENCY: "0"')],
- ["wrong order",(w)=>w.replace("      - "+expected+"\n      - name: Execute guarded rich synthetic reset against PostgreSQL 16","      - name: Execute guarded rich synthetic reset against PostgreSQL 16")],
+ ["wrong order",(w)=>w.replace("      - "+adm02Expected+"\n      - name: Execute guarded rich synthetic reset against PostgreSQL 16","      - name: Execute guarded rich synthetic reset against PostgreSQL 16\n      - "+adm02Expected)],
  ["duplicate",(w)=>w.replace("      - "+expected,"      - "+expected+"\n      - "+expected)],
  ["no PostgreSQL service",(w)=>w.replace("image: postgres:16-alpine","image: unsupported:latest")],
 ]) {
@@ -54,3 +63,19 @@ test("synthetic DB target guard precedes PrismaClient constructor",()=>{
  assert.match(script,/DROP SCHEMA IF EXISTS/);
  assert.match(script,/Prisma\.TransactionIsolationLevel\.Serializable/);
 });
+
+for (const [name, mutate] of [
+  ["missing ADM-NEG-06 PostgreSQL gate", w => w.replace("      - " + adm02Expected + "\n", "")],
+  ["ignored ADM-NEG-06 gate", w => w.replace(adm02Expected, adm02Expected + "\n        continue-on-error: true")],
+  ["disabled ADM-NEG-06 gate", w => w.replace(adm02Expected, adm02Expected + "\n        if: false")],
+  ["wrong ADM-NEG-06 command", w => w.replace("run: node services/api/scripts/v4-observation-unit-serializable-postgres.test.mjs", "run: echo bypass")],
+  ["wrong ADM-NEG-06 opt-in", w => w.replace("CAREPOINT_V4_ADM02_PG_CONFIRM: DISPOSABLE_SYNTHETIC_ADM02_ONLY", "CAREPOINT_V4_ADM02_PG_CONFIRM: NO")],
+  ["duplicate ADM-NEG-06 gate", w => w.replace("      - " + adm02Expected, "      - " + adm02Expected + "\n      - " + adm02Expected)],
+]) {
+  test("reject " + name, () => {
+    verify(workflow);
+    const updated = mutate(workflow);
+    assert.notEqual(updated, workflow);
+    assert.throws(() => verify(updated));
+  });
+}
