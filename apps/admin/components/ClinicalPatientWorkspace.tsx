@@ -71,8 +71,15 @@ export function ClinicalPatientWorkspace() {
   }
 
   async function signOut() {
-    await fetch("/api/clinical/auth/logout", { method: "POST", cache: "no-store" }).catch(() => undefined);
-    window.location.replace("/clinical/login");
+    let serverRevocationConfirmed = false;
+    try {
+      const response = await fetch("/api/clinical/auth/logout", { method: "POST", cache: "no-store" });
+      const payload = await response.json().catch(() => ({})) as { serverRevocationConfirmed?: boolean };
+      serverRevocationConfirmed = response.ok && payload.serverRevocationConfirmed === true;
+    } catch {
+      // A network error does not establish that local or remote logout succeeded.
+    }
+    window.location.replace(serverRevocationConfirmed ? "/clinical/login" : "/clinical/login?logout=unconfirmed");
   }
 
   const latestData = useMemo(() => workspace?.timeline.find((item)=>item.latestRecord?.data)?.latestRecord?.data ?? {}, [workspace]);
