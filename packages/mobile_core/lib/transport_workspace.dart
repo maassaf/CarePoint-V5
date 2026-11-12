@@ -144,7 +144,7 @@ class _ProviderTransportWorkspaceState extends State<ProviderTransportWorkspace>
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _requestSummary(request),
+            _requestSummary(request, discovery: true),
             const SizedBox(height: 10),
             FilledButton.icon(
               onPressed: () => _accept(request['id']?.toString() ?? ''),
@@ -202,8 +202,8 @@ class _ProviderTransportWorkspaceState extends State<ProviderTransportWorkspace>
     );
   }
 
-  Widget _requestSummary(Map<String, dynamic> request, {bool emergency = false}) {
-    final patient = _map(request['patient']);
+  Widget _requestSummary(Map<String, dynamic> request, {bool emergency = false, bool discovery = false}) {
+    final patient = discovery ? <String, dynamic>{} : _map(request['patient']);
     final patientName = '${patient['firstName'] ?? ''} ${patient['lastName'] ?? ''}'.trim();
     final eta = request['etaMinutes'];
     final scheduled = request['scheduledFor']?.toString();
@@ -216,14 +216,23 @@ class _ProviderTransportWorkspaceState extends State<ProviderTransportWorkspace>
       ]),
       const SizedBox(height: 8),
       if (!emergency && scheduled != null) Text('${transportText(widget.locale, 'scheduledFor')}: ${_displayDate(scheduled)}'),
-      if (!emergency) Text('${transportText(widget.locale, 'pickup')}: ${request['pickupAddress'] ?? '${request['pickupLatitude']}, ${request['pickupLongitude']}'}'),
-      if (!emergency) Text('${transportText(widget.locale, 'destination')}: ${request['destinationAddress'] ?? '${request['destinationLatitude']}, ${request['destinationLongitude']}'}'),
+      if (!emergency && discovery) Text('${transportText(widget.locale, 'pickup')}: ${request['pickupArea'] ?? transportText(widget.locale, 'areaUnavailable')}'),
+      if (!emergency && discovery) Text('${transportText(widget.locale, 'destination')}: ${request['destinationArea'] ?? transportText(widget.locale, 'areaUnavailable')}'),
+      if (!emergency && discovery) Text('${transportText(widget.locale, 'assistance')}: ${_assistanceText(request['assistance'])}'),
+      if (!emergency && !discovery) Text('${transportText(widget.locale, 'pickup')}: ${request['pickupAddress'] ?? '${request['pickupLatitude']}, ${request['pickupLongitude']}'}'),
+      if (!emergency && !discovery) Text('${transportText(widget.locale, 'destination')}: ${request['destinationAddress'] ?? '${request['destinationLatitude']}, ${request['destinationLongitude']}'}'),
       if (!emergency) Text('${transportText(widget.locale, 'companions')}: ${request['companionCount'] ?? 0}'),
       if (!emergency) Text('${transportText(widget.locale, 'equipment')}: ${_equipmentText(request['equipment'])}'),
       if (emergency) Text('${transportText(widget.locale, 'pickup')}: ${request['pickupAddress'] ?? '${request['latitude']}, ${request['longitude']}'}'),
       if (eta != null) Text('${transportText(widget.locale, 'eta')}: $eta ${transportText(widget.locale, 'minutes')}'),
     ]);
   }
+
+  String _assistanceText(dynamic value) => switch (value?.toString()) {
+    'WHEELCHAIR' => transportText(widget.locale, 'wheelchair'),
+    'STRETCHER' => transportText(widget.locale, 'stretcher'),
+    _ => transportText(widget.locale, 'standard'),
+  };
 
   String _equipmentText(dynamic raw) {
     final values = raw is List ? raw.map((value) => value.toString()).toList(growable: false) : const <String>[];

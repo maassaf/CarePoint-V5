@@ -198,11 +198,11 @@ void main() {
             'mode': 'GROUND',
             'status': 'REQUESTED',
             'scheduledFor': '2031-01-15T10:00:00Z',
-            'pickupAddress': 'Pickup',
-            'destinationAddress': 'Destination',
+            'pickupArea': 'AREA-61-107',
+            'destinationArea': 'AREA-61-107',
+            'assistance': 'STRETCHER',
             'companionCount': 2,
-            'equipment': ['OXYGEN', 'MONITORING'],
-            'patient': {'firstName': 'CI', 'lastName': 'Patient'}
+            'equipment': ['OXYGEN', 'MONITORING']
           }
         ]), 200, headers: {'content-type': 'application/json'});
       }
@@ -220,7 +220,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Transport operations'), findsOneWidget);
     expect(find.text('Available requests'), findsOneWidget);
-    expect(find.text('CI Patient'), findsOneWidget);
+    expect(find.text('CI Patient'), findsNothing);
+    expect(find.text('GROUND'), findsOneWidget);
+    expect(find.text('Pickup: AREA-61-107'), findsOneWidget);
+    expect(find.text('Destination: AREA-61-107'), findsOneWidget);
+    expect(find.text('Assistance: Stretcher'), findsOneWidget);
     expect(find.text('Companions: 2'), findsOneWidget);
     expect(find.text('Requested equipment: Oxygen, Monitoring'), findsOneWidget);
     expect(find.text('Accept job'), findsOneWidget);

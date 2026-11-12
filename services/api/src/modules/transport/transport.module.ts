@@ -174,10 +174,16 @@ export class MedicalTransportService {
     const provider = await this.requireTransportResponder(principal.accountId);
     const rows = await this.prisma.medicalTransportRequest.findMany({
       where: { mode: provider.mode, status: "REQUESTED", assignedProviderId: null, scheduledFor: { gte: new Date() } },
+      select: {
+        id: true, mode: true, assistance: true, companionCount: true,
+        equipment: true, scheduledFor: true,
+        pickupLatitude: true, pickupLongitude: true,
+        destinationLatitude: true, destinationLongitude: true,
+      },
       orderBy: { scheduledFor: "asc" },
       take: 100,
     });
-    return Promise.all(rows.map((row) => this.presentOperational(row)));
+    return rows.map((row) => this.presentDiscovery(row));
   }
 
   async providerAccept(principal: AuthPrincipal, requestId: string) {
@@ -189,8 +195,18 @@ export class MedicalTransportService {
 
   async providerJobs(principal: AuthPrincipal) {
     const provider = await this.requireTransportResponder(principal.accountId);
-    const rows = await this.prisma.medicalTransportRequest.findMany({ where: { assignedProviderId: provider.id }, orderBy: { scheduledFor: "desc" }, take: 100 });
-    return Promise.all(rows.map((row) => this.presentOperational(row)));
+    const rows = await this.prisma.medicalTransportRequest.findMany({ where: { assignedProviderId: provider.id, mode: provider.mode }, orderBy: { scheduledFor: "desc" }, take: 100 });
+    const details = await Promise.all(rows.map((row) => this.presentOperational(row)));
+    await this.audit.write({
+      actorId: principal.accountId,
+      action: "MEDICAL_TRANSPORT_ASSIGNED_DETAILS_VIEWED",
+      objectType: "PROVIDER",
+      objectId: provider.id,
+      purpose: "MEDICAL_TRANSPORT",
+      result: "SUCCESS",
+      metadata: { count: details.length },
+    });
+    return details;
   }
 
   async providerUpdate(principal: AuthPrincipal, requestId: string, input: MedicalTransportResponderUpdateInput) {
@@ -284,6 +300,32 @@ export class MedicalTransportService {
     if (!request) throw new NotFoundException("Medical transport request not found.");
     const history = await this.prisma.medicalTransportEvent.findMany({ where: { transportRequestId: request.id }, orderBy: { occurredAt: "asc" } });
     return { ...(await this.presentOperational(request)), history };
+  }
+
+  // Pre-assignment discovery is an explicit allowlist: never spread the
+  // persisted request or return patient identity, contact or precise locations.
+  // A two-degree cell denotes a broad service zone, not a GPS point.
+  private discoveryArea(latitude: unknown, longitude: unknown): string | null {
+    if (latitude == null || longitude == null) return null;
+    const lat = Number(latitude), lon = Number(longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
+    return `AREA-${String(Math.floor((lat + 90) / 2)).padStart(2, "0")}-${String(Math.floor((lon + 180) / 2)).padStart(3, "0")}`;
+  }
+
+  private presentDiscovery(row: any) {
+    return {
+      id: row.id,
+      mode: row.mode,
+      status: "REQUESTED" as const,
+      assistance: row.assistance,
+      companionCount: row.companionCount,
+      equipment: Array.isArray(row.equipment)
+        ? row.equipment.filter((value: unknown) => typeof value === "string" && (MedicalTransportEquipmentOptions as readonly string[]).includes(value))
+        : [],
+      scheduledFor: this.iso(row.scheduledFor),
+      pickupArea: this.discoveryArea(row.pickupLatitude, row.pickupLongitude),
+      destinationArea: this.discoveryArea(row.destinationLatitude, row.destinationLongitude),
+    };
   }
 
   private async presentOperational(row: any) {
