@@ -61,3 +61,14 @@ full-PR fanout blocker. The separate 38-case negative acceptance suite,
 52-case live UAT program, clinical/financial decisions and `PRIMARY_READY`
 remain outstanding. No `.env`, secrets, production credentials or live
 clinical data are included in this audit.
+
+## Optional file-path approximation (not a release gate)
+
+A separate read-only `minimatch` comparison of the **250 changed files**
+from `main...candidate` against the workflow `paths` / `paths-ignore` globs
+suggests approximately **22 of 34** PR workflows and **29 declarative job
+definitions** may match this exact revision. This is an estimate only:
+Forgejo's path and negative pattern semantics, generated matrices, conditional
+jobs and runtime events were not exhaustively reproduced by this script.
+The conservative **34-workflow / 41-job** upper bound remains the basis for
+avoiding an unsafe PR. The estimate does not authorize suppressing a gate.
