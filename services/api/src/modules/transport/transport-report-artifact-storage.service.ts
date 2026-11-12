@@ -3,8 +3,9 @@ import {
   InternalServerErrorException,
   type OnModuleDestroy,
 } from "@nestjs/common";
-import { createHash } from "node:crypto";
-import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { constants, type Stats } from "node:fs";
+import { lstat, mkdir, open, rename, unlink, type FileHandle } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import {
   createProductionGcpObjectStorageRuntime,
@@ -23,12 +24,39 @@ export class TransportReportArtifactStorageService implements OnModuleDestroy {
   async putCsv(objectKey: string, csv: string): Promise<{ provider: string }> {
     this.assertSafeObjectKey(objectKey);
     if (process.env.NODE_ENV !== "production") {
-      const root = resolve("/tmp/carepoint-transport-reports");
-      await mkdir(root, { recursive: true, mode: 0o700 });
-      await writeFile(this.localPath(objectKey), csv, {
-        encoding: "utf8",
-        mode: 0o600,
-      });
+      const directory = await this.localDirectory();
+      const leaf = this.localPath(objectKey, directory);
+      // A random exclusive temporary file prevents symlink and hardlink writes.
+      // Rename replaces only the leaf entry, never a referenced external file.
+      const temporary = join("/proc/self/fd", String(directory.fd), randomUUID() + ".tmp");
+      let created = false;
+      try {
+        await this.assertPrivateLeaf(leaf, true);
+        const handle = await open(
+          temporary,
+          constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW,
+          0o600,
+        );
+        created = true;
+        try {
+          await handle.writeFile(csv, "utf8");
+          await handle.sync();
+        } finally {
+          await handle.close();
+        }
+        await this.assertPrivateLeaf(leaf, true);
+        await rename(temporary, leaf);
+        created = false;
+      } finally {
+        if (created) {
+          try {
+            await unlink(temporary);
+          } catch (error) {
+            if (!this.isMissingLocalFile(error)) throw error;
+          }
+        }
+        await directory.close();
+      }
       return { provider: "LOCAL_PRIVATE" };
     }
 
@@ -74,7 +102,20 @@ export class TransportReportArtifactStorageService implements OnModuleDestroy {
   async getCsv(objectKey: string): Promise<string> {
     this.assertSafeObjectKey(objectKey);
     if (process.env.NODE_ENV !== "production") {
-      return readFile(this.localPath(objectKey), "utf8");
+      const directory = await this.localDirectory();
+      try {
+        const leaf = this.localPath(objectKey, directory);
+        await this.assertPrivateLeaf(leaf, false);
+        const handle = await open(leaf, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+        try {
+          this.assertPrivateRegular((await handle.stat()));
+          return await handle.readFile("utf8");
+        } finally {
+          await handle.close();
+        }
+      } finally {
+        await directory.close();
+      }
     }
 
     const cloud = process.env.CAREPOINT_CLOUD_PROVIDER?.trim();
@@ -98,17 +139,18 @@ export class TransportReportArtifactStorageService implements OnModuleDestroy {
   async deleteCsv(objectKey: string): Promise<void> {
     this.assertSafeObjectKey(objectKey);
     if (process.env.NODE_ENV !== "production") {
+      const directory = await this.localDirectory();
       try {
-        await unlink(this.localPath(objectKey));
-      } catch (error) {
-        if (
-          !error ||
-          typeof error !== "object" ||
-          !("code" in error) ||
-          error.code !== "ENOENT"
-        ) {
-          throw error;
+        const leaf = this.localPath(objectKey, directory);
+        if (!await this.assertPrivateLeaf(leaf, true)) return;
+        try {
+          // unlink never follows a leaf symlink, including during a race.
+          await unlink(leaf);
+        } catch (error) {
+          if (!this.isMissingLocalFile(error)) throw error;
         }
+      } finally {
+        await directory.close();
       }
       return;
     }
@@ -157,12 +199,51 @@ export class TransportReportArtifactStorageService implements OnModuleDestroy {
     return '"' + text.replace(/"/g, '""') + '"';
   }
 
-  private localPath(objectKey: string): string {
+  // Linux /proc/self/fd paths pin the *opened directory inode*. If /tmp's
+  // predictable root is swapped for a symlink after validation, subsequent
+  // leaf operations remain anchored to the original private directory.
+  private async localDirectory(): Promise<FileHandle> {
+    const root = resolve("/tmp/carepoint-transport-reports");
+    await mkdir(root, { recursive: true, mode: 0o700 });
+    const handle = await open(root, constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW);
+    try {
+      const stat = await handle.stat();
+      if (!stat.isDirectory() || stat.uid !== process.getuid?.() || (stat.mode & 0o077) !== 0) {
+        throw new InternalServerErrorException("Transport report artifact root is not a private owned directory.");
+      }
+      return handle;
+    } catch (error) {
+      await handle.close();
+      throw error;
+    }
+  }
+
+  private localPath(objectKey: string, directory: FileHandle): string {
     this.assertSafeObjectKey(objectKey);
-    const storageId = createHash("sha256")
-      .update(objectKey, "utf8")
-      .digest("hex");
-    return join(resolve("/tmp/carepoint-transport-reports"), storageId + ".csv");
+    const storageId = createHash("sha256").update(objectKey, "utf8").digest("hex");
+    return join("/proc/self/fd", String(directory.fd), storageId + ".csv");
+  }
+
+  private assertPrivateRegular(stat: Stats): void {
+    if (!stat.isFile() || stat.nlink !== 1 || stat.uid !== process.getuid?.() ||
+        (stat.mode & 0o077) !== 0) {
+      throw new InternalServerErrorException("Transport report artifact is not a private regular file.");
+    }
+  }
+
+  private async assertPrivateLeaf(path: string, allowMissing: boolean): Promise<boolean> {
+    try {
+      // lstat rejects malicious leaf symlinks rather than dereferencing them.
+      this.assertPrivateRegular(await lstat(path));
+      return true;
+    } catch (error) {
+      if (allowMissing && this.isMissingLocalFile(error)) return false;
+      throw error;
+    }
+  }
+
+  private isMissingLocalFile(error: unknown): boolean {
+    return Boolean(error && typeof error === "object" && "code" in error && error.code === "ENOENT");
   }
 
   private assertSafeObjectKey(objectKey: string): void {
