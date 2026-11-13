@@ -15,6 +15,28 @@ function verifiedRegularFile(path) {
     "web release artifact is missing, empty or symlinked: " + path);
   return readFileSync(path, "utf8");
 }
+function verifiedBundledAsset(path) {
+  const stat = lstatSync(path);
+  assert.ok(stat.isFile() && !stat.isSymbolicLink() && stat.size > 0,
+    "local Flutter engine/font asset missing, empty or symlinked: " + path);
+}
+function verifyOfflineRendererAndRoboto(base, loader) {
+  const metadata = loader.match(/_flutter\.buildConfig\s*=\s*(\{[^;]+\});/);
+  assert.ok(metadata, "Flutter build-config missing from loader");
+  const buildConfig = JSON.parse(metadata[1]);
+  assert.equal(buildConfig.useLocalCanvasKit, true,
+    "V4 release must embed its CanvasKit engine instead of fetching CDN resources");
+  const manifest = JSON.parse(verifiedRegularFile(resolve(base, "assets", "FontManifest.json")));
+  assert.ok(Array.isArray(manifest) && manifest.some(font =>
+    font.family === "Roboto" && Array.isArray(font.fonts) &&
+    font.fonts.some(item => item.asset === "fonts/fallback/Roboto-Regular.ttf")),
+    "offline Roboto fallback font is not declared");
+  for (const file of [
+    ["assets", "fonts", "fallback", "Roboto-Regular.ttf"],
+    ["canvaskit", "chromium", "canvaskit.js"],
+    ["canvaskit", "chromium", "canvaskit.wasm"],
+  ]) verifiedBundledAsset(resolve(base, ...file));
+}
 export function verifyStagingFlutterBundle({app, sourceSha, apiBase, root = repositoryRoot}) {
   assert.ok(apps.has(app), "unknown Flutter app for staging release");
   assert.match(sourceSha ?? "", /^[a-f0-9]{40}$/, "an exact 40-character Git SHA is required");
@@ -32,6 +54,7 @@ export function verifyStagingFlutterBundle({app, sourceSha, apiBase, root = repo
   assert.match(loader, /_flutter|FlutterLoader|flutter/, "Flutter loader metadata missing");
   assert.ok(javascript.includes(apiBase), "compiled bundle has the wrong API endpoint");
   assert.ok(javascript.includes(sourceSha), "compiled bundle has the wrong source commit");
+  verifyOfflineRendererAndRoboto(base, loader);
   return Object.freeze({app, sourceSha, apiBase, sourceOnly: false, clinicalUatExecuted: false});
 }
 

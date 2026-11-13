@@ -14,7 +14,17 @@ function fixture() {
   mkdirSync(build,{recursive:true});
   const index=join(build,"index.html"),loader=join(build,"flutter_bootstrap.js"),javascript=join(build,"main.dart.js");
   writeFileSync(index, '<html><meta name="robots" content="noindex,nofollow"><script src="flutter_bootstrap.js" async></script></html>');
-  writeFileSync(loader,"var _flutter={loader:true};");
+  writeFileSync(loader,'_flutter.buildConfig = {"useLocalCanvasKit":true};');
+  const fonts=join(build,"assets","fonts","fallback");
+  const canvas=join(build,"canvaskit","chromium");
+  mkdirSync(fonts,{recursive:true});
+  mkdirSync(canvas,{recursive:true});
+  writeFileSync(join(build,"assets","FontManifest.json"),
+    JSON.stringify([{family:"Roboto",fonts:[{asset:"fonts/fallback/Roboto-Regular.ttf"}]}]));
+  // Synthetic contract fixtures, never real font binaries in the source tree.
+  writeFileSync(join(fonts,"Roboto-Regular.ttf"),"synthetic-fixture");
+  writeFileSync(join(canvas,"canvaskit.js"),"synthetic-js-fixture");
+  writeFileSync(join(canvas,"canvaskit.wasm"),"synthetic-wasm-fixture");
   writeFileSync(javascript, "const API='"+apiBase+"'; const SHA='"+sourceSha+"';");
   return {root,index,loader,javascript};
 }
@@ -42,6 +52,10 @@ for(const [name,mutate] of [
   ["empty main JS",f=>writeFileSync(f.javascript,"")],
   ["symlinked main JS",f=>{rmSync(f.javascript);symlinkSync(f.loader,f.javascript);}],
   ["broken loader",f=>writeFileSync(f.loader,"<empty>")],
+  ["CDN loader restored",f=>writeFileSync(f.loader,'_flutter.buildConfig = {"useLocalCanvasKit":false};')],
+  ["missing local Roboto",f=>rmSync(join(f.root,"apps","patient-mobile","build","web","assets","fonts","fallback","Roboto-Regular.ttf"))],
+  ["Roboto fallback declaration removed",f=>writeFileSync(join(f.root,"apps","patient-mobile","build","web","assets","FontManifest.json"),"[]")],
+  ["missing local CanvasKit",f=>rmSync(join(f.root,"apps","patient-mobile","build","web","canvaskit","chromium","canvaskit.wasm"))],
 ]) {
   test("reject "+name,()=>{
     withFixture(f=>{mutate(f);assert.throws(()=>verify(f));});
@@ -86,6 +100,7 @@ function verifyWorkflow(yaml) {
   assert.equal(steps[i].trim(),exact,"cannot suppress or bypass bundle metadata proof");
   assert.match(steps[i-1]??"",/^name: Build V4 staging web app\n/);
   assert.match(steps[i-1]??"",/flutter build web --release/);
+  assert.match(steps[i-1]??"",/--no-web-resources-cdn/,"offline V4 web builds must not depend on external static CDNs");
   assert.doesNotMatch(steps[i-1],/--no-wasm-dry-run/,"CI retains WebAssembly diagnostic");
   assert.match(steps[i-1],/CAREPOINT_RELEASE_SHA=\$\{\{ env\.CAREPOINT_V4_SOURCE_SHA \}\}/);
 }
@@ -100,6 +115,7 @@ for(const [name,mutate] of [
  ["shell bypass",(s)=>s.replace("node .ci/v4-flutter-web-release-evidence.mjs ${{ matrix.app }}","node .ci/v4-flutter-web-release-evidence.mjs ${{ matrix.app }} || true")],
  ["patient missing",(s)=>s.replace("          - patient-mobile\n","")],
  ["removed release SHA",(s)=>s.replace("--dart-define=CAREPOINT_RELEASE_SHA=${{ env.CAREPOINT_V4_SOURCE_SHA }}","")],
+ ["CDN unexpectedly enabled",(s)=>s.replace("flutter build web --release --no-web-resources-cdn","flutter build web --release")],
  ["disabled WASM dry run",(s)=>s.replace("flutter build web --release","flutter build web --release --no-wasm-dry-run")],
  ["duplicate evidence",(s)=>s.replace("      - "+exact,"      - "+exact+"\n      - "+exact)],
 ]) {
@@ -110,3 +126,25 @@ for(const [name,mutate] of [
     assert.throws(()=>verifyWorkflow(mutated));
   });
 }
+
+const dockerfile = readFileSync(new URL("../ops/test-v4/Dockerfile.flutter-web",import.meta.url),"utf8");
+function assertOfflineDockerBuild(contents) {
+  assert.match(contents,/flutter build web --release --no-web-resources-cdn/,
+    "V4 Docker frontend builds must include bundled local web resources");
+}
+test("V4 Flutter Docker build embeds local static assets",()=>assertOfflineDockerBuild(dockerfile));
+test("reject Docker build accidentally restoring external Flutter CDN",()=>{
+  assert.throws(()=>assertOfflineDockerBuild(dockerfile.replace("--no-web-resources-cdn","")));
+});
+
+const v4Compose = readFileSync(new URL("../ops/test-v4/compose.yaml",import.meta.url),"utf8");
+test("all four V4 mobile web apps use the V4-only offline Dockerfile",()=>{
+  const matches=v4Compose.match(/dockerfile: ops\/test-v4\/Dockerfile\.flutter-web/g)||[];
+  assert.equal(matches.length,4);
+  assert.doesNotMatch(v4Compose,/dockerfile: ops\/test-v2\/Dockerfile\.flutter-web/);
+});
+const legacyDocker = readFileSync(new URL("../ops/test-v2/Dockerfile.flutter-web",import.meta.url),"utf8");
+test("legacy V2/V3 shared Flutter Dockerfile remains unchanged",()=>{
+  assert.match(legacyDocker,/flutter build web --release/);
+  assert.doesNotMatch(legacyDocker,/--no-web-resources-cdn/);
+});

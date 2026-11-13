@@ -254,7 +254,7 @@ services:
   patient-web:
     build:
       context: ${CAREPOINT_V4_SOURCE_DIR:-../..}
-      dockerfile: ops/test-v2/Dockerfile.flutter-web
+      dockerfile: ops/test-v4/Dockerfile.flutter-web
       args:
         APP_PATH: apps/patient-mobile
         CAREPOINT_BUILD_ENV: staging
@@ -270,7 +270,7 @@ services:
   doctor-web:
     build:
       context: ${CAREPOINT_V4_SOURCE_DIR:-../..}
-      dockerfile: ops/test-v2/Dockerfile.flutter-web
+      dockerfile: ops/test-v4/Dockerfile.flutter-web
       args:
         APP_PATH: apps/doctor-mobile
         CAREPOINT_BUILD_ENV: staging
@@ -285,7 +285,7 @@ services:
   provider-web:
     build:
       context: ${CAREPOINT_V4_SOURCE_DIR:-../..}
-      dockerfile: ops/test-v2/Dockerfile.flutter-web
+      dockerfile: ops/test-v4/Dockerfile.flutter-web
       args:
         APP_PATH: apps/provider-mobile
         CAREPOINT_BUILD_ENV: staging
@@ -301,7 +301,7 @@ services:
   transport-provider-web:
     build:
       context: ${CAREPOINT_V4_SOURCE_DIR:-../..}
-      dockerfile: ops/test-v2/Dockerfile.flutter-web
+      dockerfile: ops/test-v4/Dockerfile.flutter-web
       args:
         APP_PATH: apps/transport-provider-mobile
         CAREPOINT_BUILD_ENV: staging

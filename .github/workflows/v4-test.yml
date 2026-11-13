@@ -97,7 +97,7 @@ jobs:
       - name: Build V4 staging web app
         working-directory: apps/${{ matrix.app }}
         run: >-
-          flutter build web --release
+          flutter build web --release --no-web-resources-cdn
           --dart-define=CAREPOINT_BUILD_ENV=staging
           --dart-define=CAREPOINT_API_BASE=${{ env.CAREPOINT_V4_API_BASE }}
           --dart-define=CAREPOINT_RELEASE_SHA=${{ env.CAREPOINT_V4_SOURCE_SHA }}
