@@ -7,7 +7,7 @@
 ## New reusable evidence check
 
 - `ops/test-v4/v4-uat-evidence-ledger-guard.mjs` reads and cross-checks the exact-candidate ledger, 52 selected UAT case inventory, and the 38-case negative regression inventory. It is deliberately read-only and never executes HTTP requests or modifies an application/database.
-- `.ci/v4-uat-evidence-ledger-guard.test.mjs` contains **20 mutation/positive contract tests**. Any fabricated PASS exists only in a deep-cloned **in-memory** test fixture. The persisted UAT ledger is not modified.
+- `.ci/v4-uat-evidence-ledger-guard.test.mjs` contains **23 mutation/positive contract tests**. Any fabricated PASS exists only in a deep-cloned **in-memory** test fixture. The persisted UAT ledger is not modified.
 - The test file is mandatory within `.ci/v4-source-regression-suite.mjs`; the corresponding source-regression workflow contract inventory count is updated from 35 to 36 test files.
 
 **Required before changing any case to PASS:** exact 40-character served API SHA, matching client SHA for UI cases, explicit source attestation and content-addressed evidence, authenticated tester, independent reviewer, timestamped execution and capture, the actual observed result, and immutable evidence reference. Negative cases additionally require synthetic fixture identity, tested role, environment, expected result and request correlation. A policy-dependent negative needs approved policy decision reference and decision authority.
@@ -43,7 +43,7 @@ node --test .ci/v4-uat-evidence-ledger-guard.test.mjs
 node .ci/v4-source-regression-suite.mjs
 ```
 
-These commands check the **format and provenance of evidence**; they do not generate clinical or financial outcomes. Any UAT promotion must be based on a real, authenticated, controlled exact-candidate runtime and individually reviewed evidence records.
+These commands check the **declared format and internal consistency of evidence**; they do not read independent artifact bytes, cryptographically verify human signatures or generate clinical/financial outcomes. Any supplied SHA-256 digest must be independently recalculated and verified against the immutable artifact store during actual UAT review. Any UAT promotion must be based on a real, authenticated, controlled exact-candidate runtime and individually reviewed evidence records.
 
 ## Remaining ordered operations
 

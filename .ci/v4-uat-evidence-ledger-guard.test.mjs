@@ -169,3 +169,15 @@ test("irreversible no-production-change and source/clinical separation guards ca
   const p=clone();p.ledger.guardrails.noProductionOrActiveStagingModification=false;assert.throws(()=>validateEvidenceLedger(p));
   const q=clone();q.ledger.guardrails.sourceTestPassDoesNotGrantUatPass=false;assert.throws(()=>validateEvidenceLedger(q));
 });
+test("case-specific UAT ledger cannot be silently reassigned to an older or unrelated SHA",()=>{
+  const p=clone();p.ledger.candidateSha="e8f29e5effe125c8304f76b2cb67858e4c8e0cdd";
+  assert.throws(()=>validateEvidenceLedger(p));
+});
+test("marking exact-source attested requires a timestamped content-addressed attestation",()=>{
+  const p=clone();p.ledger.guardrails.exactServedRevisionNotYetAttested=false;
+  assert.throws(()=>validateEvidenceLedger(p));
+});
+test("release acceptance alone cannot be marked before the entire UAT and negatives pass",()=>{
+  const p=clone();p.ledger.releaseAccepted=true;
+  assert.throws(()=>validateEvidenceLedger(p));
+});

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const sha40=/^[0-9a-f]{40}$/;
+const exactCandidateSha="36e92aff1e63195c8146eeabd7abab5c784ee774";
 const nonempty=(value)=>typeof value==="string" && value.trim().length>0;
 const timestamp=(value)=>nonempty(value) && Number.isFinite(Date.parse(value)) && /T.*(?:Z|[+-][0-9]{2}:[0-9]{2})$/.test(value);
 const sourceRoot=new URL("../../",import.meta.url);
@@ -47,6 +48,7 @@ export function validateEvidenceLedger({ledger,selection,negativeInventory}){
   assert.equal(ledger.schemaVersion,1);
   assert.equal(ledger.kind,"exact-candidate-UAT-evidence-ledger");
   assert.match(ledger.candidateSha||"",sha40,"exact 40-character candidate SHA required");
+  assert.equal(ledger.candidateSha,exactCandidateSha,"candidate-specific evidence ledger cannot be reassigned to another commit");
   assert.equal(ledger.selectionBaselineSha,selection.targetCandidateSha,"selection source must remain immutable");
   assert.equal(ledger.selectedTotal,52);
   assert.equal(ledger.selectedTotal,selection.selectedCount);
@@ -108,8 +110,8 @@ export function validateEvidenceLedger({ledger,selection,negativeInventory}){
     assert.equal(selectedPass,52,"complete phase requires all 52 selected cases");
     assert.equal(negativePass,38,"complete phase requires all 38 negatives");
   }
-  if(recordedPasses>0){
-    assert.equal(ledger.guardrails.exactServedRevisionNotYetAttested,false,"no PASS until actual served-source attestation");
+  if(recordedPasses>0)assert.equal(ledger.guardrails.exactServedRevisionNotYetAttested,false,"no PASS until actual served-source attestation");
+  if(!ledger.guardrails.exactServedRevisionNotYetAttested){
     const attestation=ledger.exactServedRevisionAttestation;
     assert.equal(attestation?.apiSha,ledger.candidateSha,"attested API SHA must match candidate");
     assert.ok(timestamp(attestation?.verifiedAt),"served-source attestation needs timestamp");
@@ -121,6 +123,13 @@ export function validateEvidenceLedger({ledger,selection,negativeInventory}){
   if(!ledger.clinicalUatExecuted){
     assert.equal(ledger.selectedCases.filter(c=>c.status==="PASS"&&c.domain!=="environment").length,0,
       "clinical domain PASS requires clinical UAT attestation");
+  }
+  if(ledger.releaseAccepted){
+    assert.equal(selectedPass,52,"release approval requires all selected UAT PASS");
+    assert.equal(negativePass,38,"release approval requires every negative PASS");
+    assert.ok(nonempty(ledger.releaseApproval?.reference),"release approval requires signed reference");
+    assert.ok(nonempty(ledger.releaseApproval?.approvedBy),"release approval requires named authority");
+    assert.ok(timestamp(ledger.releaseApproval?.approvedAt),"release approval requires timestamp");
   }
   if(ledger.primaryReady){
     assert.equal(selectedPass,52,"all selected UAT must pass before PRIMARY_READY");
