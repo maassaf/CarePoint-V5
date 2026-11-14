@@ -88,8 +88,8 @@ function checkProfile(source) {
   const [editIndex, profileIndex, emergencyIndex] = indices;
   assert.equal(profileIndex, editIndex + 1, "profile_questionnaire_follows_personal_information");
   assert.equal(emergencyIndex, profileIndex + 1, "profile_questionnaire_follows_personal_information");
-  assert.match(actions[profileIndex], /onPressed: openRequestedQuestionnaires,/);
-  assert.match(actions[profileIndex], /label: Text\(questionnaireRequestText\(widget\.locale, 'patientTitle'\)\),/);
+  assert.match(actions[profileIndex], /onPressed: activePatientContext\['mode'\] == 'DEPENDENT'\s*\? null\s*: openRequestedQuestionnaires,/);
+  assert.match(actions[profileIndex], /label: Text\(activePatientContext\['mode'\] == 'DEPENDENT'\s*\? patientDependentsText\(widget\.locale, 'questionnaireSelfOnly'\)\s*: questionnaireRequestText\(widget\.locale, 'patientTitle'\)\),/);
 }
 
 assert.match(main, /Future<void> openRequestedQuestionnaires\(\) async \{[\s\S]*?if \(activePatientContext\['mode'\] == 'DEPENDENT'\)[\s\S]*?questionnaireSelfOnly[\s\S]*?return;[\s\S]*?Navigator\.push<void>\(context, MaterialPageRoute/);
@@ -128,7 +128,8 @@ const mutants = {
   duplicate: main.replace(profile, `${profile}\n${profile}`),
   moved: main.replace(`${profile}\n${emergency}`, `${emergency}\n${profile}`),
   unkeyed: main.replace(profile, `${profile}\n              entry(OutlinedButton.icon(\n                onPressed: openProfile,\n                icon: const Icon(Icons.edit_outlined),\n                label: Text(patientProfileText(widget.locale, 'edit')),\n              )),`),
-  callback: main.replace(profile, profile.replace("onPressed: openRequestedQuestionnaires", "onPressed: openProfile")),
+  callback: main.replace(profile, profile.replace(": openRequestedQuestionnaires,", ": openProfile,")),
+  dependentUnsafe: main.replace(profile, profile.replace("? null", "? openRequestedQuestionnaires")),
   label: main.replace(profile, profile.replace("'patientTitle'", "'title'")),
 };
 for (const [name, mutant] of Object.entries(mutants)) {
