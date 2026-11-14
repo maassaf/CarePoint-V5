@@ -24,7 +24,8 @@ function verifyFlutterWidgetGate(yaml) {
   const pos = positions[0];
   assert.equal(steps[pos].trim(), exact, "widget test step cannot be conditioned away or bypassed");
   assert.match(steps[pos-1]??"", /^name: Analyze app\n/, "widget test requires a previous analyze");
-  assert.match(steps[pos+1]??"", /^name: Build V4 staging web app\n/, "widget test must precede build");
+  assert.match(steps[pos+1]??"", /^name: Test Patient home next-visit ordering\n/, "context widget test must precede the appointment widget test");
+  assert.match(steps[pos+2]??"", /^name: Build V4 staging web app\n/, "both patient widget gates must precede build");
 }
 
 test("patient context widget tests run in pinned Flutter CI before staging builds",()=>{
@@ -38,7 +39,7 @@ for (const [name,mutate] of [
   ["shell fallback", (s)=>s.replace("test/patient_context_switch_test.dart", "test/patient_context_switch_test.dart || true")],
   ["duplicated step", (s)=>s.replace("      - "+exact, "      - "+exact+"\n      - "+exact)],
   ["skip patient matrix", (s)=>s.replace("          - patient-mobile\n", "")],
-  ["wrong ordering", (s)=>s.replace("      - "+exact+"\n      - name: Build V4 staging web app", "      - name: Build V4 staging web app")],
+  ["wrong ordering", (s)=>s.replace("      - "+exact+"\n      - name: Test Patient home next-visit ordering", "      - name: Test Patient home next-visit ordering")],
 ]) {
   test("reject " + name + " widget CI bypass",()=>{
     verifyFlutterWidgetGate(workflow);

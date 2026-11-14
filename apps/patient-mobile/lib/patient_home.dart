@@ -6,6 +6,8 @@ import 'package:carepoint_mobile_core/patient_medication_reminders.dart';
 import 'package:carepoint_mobile_core/patient_observation_stats.dart';
 import 'package:flutter/material.dart';
 
+import 'patient_home_appointment_selection.dart';
+
 class PatientHomeDashboard extends StatefulWidget {
   const PatientHomeDashboard({
     super.key,
@@ -121,18 +123,8 @@ class _PatientHomeDashboardState extends State<PatientHomeDashboard> {
     }
   }
 
-  Map<String, dynamic>? get _nextAppointment {
-    final now = DateTime.now();
-    final candidates = appointments.where((item) {
-      final status = item['status']?.toString().toUpperCase() ?? '';
-      if (const {'CANCELLED', 'COMPLETED', 'NO_SHOW'}.contains(status)) return false;
-      final startsAt = DateTime.tryParse(item['startsAt']?.toString() ?? '')?.toLocal();
-      return startsAt != null && !startsAt.isBefore(now);
-    }).toList(growable: false)
-      ..sort((a, b) => (a['startsAt']?.toString() ?? '')
-          .compareTo(b['startsAt']?.toString() ?? ''));
-    return candidates.isEmpty ? null : candidates.first;
-  }
+  Map<String, dynamic>? get _nextAppointment =>
+      selectNextUpcomingAppointment(appointments);
 
   Map<String, dynamic>? get _selectedMetricRow {
     final code = selectedMetric;
