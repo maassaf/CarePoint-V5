@@ -112,34 +112,43 @@ function harness({ selected = context(), authorityRow = relation(), role = "PATI
   });
   return { service: new Harness(prisma, audit), state: () => saved };
 }
-test("valid dependent D context is atomically re-bound to rotated session", async () => {
+test("B1 token refresh clears dependent authority and persists a denial tombstone", async () => {
   const f = harness();
   const tokens = await f.service.refresh("synthetic-refresh");
   assert.equal(tokens.sessionId, "new-session");
-  assert.equal(f.state().migrated.length, 1, "new session must carry dependent authority");
+  assert.equal(f.state().migrated.length, 1, "dependent rotation must record a denial guard");
   const moved = f.state().migrated[0];
   assert.equal(moved.sessionId, "new-session");
   assert.equal(moved.patientId, "dependent-D");
-  assert.equal(moved.mode, "DEPENDENT");
-  assert.equal(moved.relationId, "relation-A-D");
+  assert.equal(moved.mode, "DEPENDENT_REVOKED");
+  assert.equal(moved.relationId, null, "dependent authority must never migrate to S2");
   assert.equal(moved.guardianAccountId, "guardian-A");
-  assert.equal(moved.expiresAt.toISOString(), future.toISOString());
+  assert.notEqual(moved.selectedAt.toISOString(), context().selectedAt.toISOString());
 });
+
 for (const [name, selected, valid] of [
   ["authority revoked", context(), relation({ status: "REVOKED", revokedAt: now })],
   ["authority expired", context(), relation({ validUntil: past })],
   ["context expired", context("DEPENDENT", { expiresAt: past }), relation()],
-  ["context belongs to another guardian", context("DEPENDENT", { guardianAccountId: "other-guardian" }), relation()],
-  ["context is a revocation tombstone", context("DEPENDENT_REVOKED"), relation()],
+  ["previous revocation tombstone", context("DEPENDENT_REVOKED"), relation()],
 ]) {
-  test("refresh fails closed and rolls back on " + name, async () => {
+  test("B1 refresh remains possible but requires deliberate re-selection when " + name, async () => {
     const f = harness({ selected, authorityRow: valid });
-    await assert.rejects(f.service.refresh("synthetic-refresh"), ForbiddenException);
-    assert.equal(f.state().newSessions.length, 0);
-    assert.equal(f.state().session.revokedAt, null);
-    assert.equal(f.state().migrated.length, 0);
+    await f.service.refresh("synthetic-refresh");
+    assert.equal(f.state().newSessions.length, 1);
+    assert.equal(f.state().migrated.length, 1);
+    assert.equal(f.state().migrated[0].mode, "DEPENDENT_REVOKED");
+    assert.equal(f.state().migrated[0].relationId, null);
   });
 }
+
+test("B1 refuses a selected context belonging to another guardian without rotation", async () => {
+  const f = harness({ selected: context("DEPENDENT", { guardianAccountId: "other-guardian" }) });
+  await assert.rejects(f.service.refresh("synthetic-refresh"), ForbiddenException);
+  assert.equal(f.state().newSessions.length, 0);
+  assert.equal(f.state().session.revokedAt, null);
+  assert.equal(f.state().migrated.length, 0);
+});
 test("replay of old refresh cannot rotate a second time", async () => {
   const f = harness();
   await f.service.refresh("synthetic-refresh");

@@ -328,4 +328,44 @@ void main() {
     expect(find.byType(PatientHealthOverviewPage, skipOffstage: false),
         findsOneWidget);
   });
+  testWidgets('B1 token rotation clears dependent clinical tabs until explicit context selection',
+      (tester) async {
+    final api = _ContextApi();
+    final controller = CarePointSessionUiController();
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      controller.dispose();
+    });
+    await tester.pumpWidget(MaterialApp(
+      home: PatientShell(
+        session: CarePointSession(account: const {'role': 'PATIENT'}, api: api),
+        locale: CarePointLocale.en,
+        onSignOut: () {},
+        sessionUiController: controller,
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester
+        .tap(find.byKey(const ValueKey('patient-active-context-banner')).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Test Dependent').first);
+    await tester.pumpAndSettle();
+    expect(api.dependent, isTrue);
+    expect(find.byType(PatientHealthOverviewPage, skipOffstage: false),
+        findsOneWidget);
+
+    api.onSessionRotated?.call();
+    await tester.pumpAndSettle();
+    expect(find.byType(PatientHealthOverviewPage, skipOffstage: false),
+        findsNothing);
+    expect(find.textContaining('Unable to confirm the selected patient'),
+        findsOneWidget);
+    expect(api.dependent, isTrue, reason: 'no silent SELF fallback');
+
+    await tester.tap(find.text('Switch back to myself'));
+    await tester.pumpAndSettle();
+    expect(api.dependent, isFalse);
+    expect(find.byType(PatientHealthOverviewPage, skipOffstage: false),
+        findsOneWidget);
+  });
 }
