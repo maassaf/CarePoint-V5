@@ -81,13 +81,14 @@ test("four language patient-context failure/recovery labels are present", () => 
     for (const term of ["contextUnavailable","switchToSelf","refresh"]) assert.ok(body.includes("'"+term+"'"), lang+" missing "+term);
   }
 });
-test("seven actual Flutter widget scenarios are staged but not counted as UAT", () => {
-  assert.equal((widgets.match(/testWidgets\(/g)??[]).length, 7);
+test("eight actual Flutter widget scenarios are staged but not counted as UAT", () => {
+  assert.equal((widgets.match(/testWidgets\(/g)??[]).length, 8);
   assert.match(widgets, /old clinical tab is hidden during dependent context refresh/);
   assert.match(widgets, /wrong-patient GET after dependent selection fails closed/);
   assert.match(widgets, /replacing signed-in session clears prior clinical tabs/);
   assert.match(widgets, /revoked dependent can explicitly return to SELF/);
   assert.match(widgets, /B1 token rotation clears dependent clinical tabs until explicit context selection/);
+  assert.match(widgets, /C1 Account questionnaire stays disabled for selected dependent/);
   assert.match(main, /void _onSessionRotated\(\)/);
   assert.match(main, /patientContextUnavailable = hadDependent/);
 });
