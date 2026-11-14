@@ -88,9 +88,19 @@ void main() {
     await tester.tap(find.text('Job operations'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Vehicle tracking'), 260);
+    // scrollUntilVisible can leave the widget below the 800x600 test viewport.
+    // Move it into the actual hit-test region before invoking tracking.
+    await tester.ensureVisible(find.text('Vehicle tracking'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Vehicle tracking'));
     await tester.pump();
     await tester.pump();
+    // The HTTP mock resolves asynchronously; frame pumps alone do not
+    // guarantee its callback has reached the timeline endpoint under load.
+    // Fail with a bounded timeout if tracking never requests that timeline.
+    await tester.runAsync(() async {
+      await timelineRequested.future.timeout(const Duration(seconds: 6));
+    });
     expect(timelineRequested.isCompleted, isTrue);
 
     // The transport State is disposed while its tracking GET is outstanding.

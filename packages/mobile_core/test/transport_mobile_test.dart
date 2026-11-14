@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:carepoint_mobile_core/carepoint_api.dart';
@@ -606,6 +607,7 @@ void main() {
 
   testWidgets('provider does not enable patient tracking when GPS permission is unavailable', (tester) async {
     var startCalls = 0;
+    final timelineRequested = Completer<void>();
     final client = MockClient((request) async {
       final path = request.url.path;
       if (path == '/api/v1/provider/emergency/ambulance') {
@@ -645,6 +647,7 @@ void main() {
         return http.Response('{"sharingStatus":"STOPPED","shareWithPatient":false}', 200);
       }
       if (path == '/api/v1/provider/medical-transport/tr-no-gps/timeline') {
+        if (!timelineRequested.isCompleted) timelineRequested.complete();
         return http.Response('{"items":[]}', 200);
       }
       if (path.endsWith('/tracking/start')) {
@@ -668,8 +671,19 @@ void main() {
     await tester.tap(find.text('Job operations'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Vehicle tracking'), 260);
+    // scrollUntilVisible can leave the widget below the 800x600 test viewport.
+    // Move it into the actual hit-test region before invoking tracking.
+    await tester.ensureVisible(find.text('Vehicle tracking'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Vehicle tracking'));
     await tester.pumpAndSettle();
+    // Wait for the mocked tracking/timeline request before asserting that
+    // the location-sharing dialog exists. Two UI frames are not an I/O barrier.
+    await tester.runAsync(() async {
+      await timelineRequested.future.timeout(const Duration(seconds: 6));
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Start location sharing'), findsOneWidget);
     await tester.tap(find.text('Start location sharing'));
     await tester.pumpAndSettle();
 
