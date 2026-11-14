@@ -18,6 +18,7 @@ export const sourceRegressionTests = Object.freeze([
   ".ci/v4-uat-provenance-readonly.test.mjs",
   ".ci/v4-risk-selected-52-uat-contract.test.mjs",
   ".ci/v4-uat52-exact-sha-preflight.test.mjs",
+  ".ci/v4-uat-evidence-ledger-guard.test.mjs",
   ".ci/v4-negative-regression-matrix-contract.test.mjs",
   ".ci/v4-finance-refund-policy-workflow.test.mjs",
   ".ci/v4-patient-context-remount-contract.test.mjs",
