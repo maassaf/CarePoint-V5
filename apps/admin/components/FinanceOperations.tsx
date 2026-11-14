@@ -9,14 +9,15 @@ type ProviderRef = { id: string; class: string; displayName: string; status: str
 type MoneySummary = { currency: string; count: number; amountMinor: number };
 type InvoiceItem = { invoiceId: string; number: string; provider: ProviderRef; currency: string; totalMinor: number; patientResponsibilityMinor: number; insurerResponsibilityMinor: number; amountPaidMinor: number; amountRefundedMinor: number; balanceDueMinor: number; status: string; issuedAt: string; updatedAt: string };
 type PaymentItem = { paymentIntentId: string; invoiceId: string; provider: ProviderRef; amountMinor: number; refundedMinor: number; refundableMinor: number; currency: string; status: string; failureCode: string | null; createdAt: string; updatedAt: string; succeededAt: string | null };
+type RefundReviewItem = { refundId: string; paymentIntentId: string; invoiceId: string; provider: ProviderRef; amountMinor: number; currency: string; status: string; createdAt: string; updatedAt: string; verificationRequired: boolean };
 type ClaimItem = { claimId: string; invoiceId: string; provider: ProviderRef; previousClaimId: string | null; version: number; status: string; reconciliationStatus: string; submittedAmountMinor: number; currency: string; allowedMinor: number | null; insurerPaidMinor: number | null; patientResponsibilityMinor: number | null; adjustmentMinor: number | null; denialCode: string | null; denialPublicMessage: string | null; reworkReasonCode: string | null; submittedAt: string; adjudicatedAt: string | null; paidAt: string | null };
 type PayoutItem = { payoutId: string; provider: ProviderRef; amountMinor: number; currency: string; status: string; periodStart: string | null; periodEnd: string | null; createdAt: string; updatedAt: string; paidAt: string | null };
 type PayoutCapacity = { provider: ProviderRef; currency: string; ledgerBalanceMinor: number; committedPayoutMinor: number; availableForPayoutMinor: number };
 type FinanceWorkspace = {
   generatedAt: string;
   privacy: { phiNeutral: boolean; patientIdentityExcluded: boolean; policyIdentifiersExcluded: boolean; gatewayReferencesExcluded: boolean; clinicalContentExcluded: boolean };
-  summary: { outstandingInvoices: MoneySummary[]; refundablePayments: MoneySummary[]; pendingPayouts: MoneySummary[]; claimsInFlight: number; claimsAttention: number };
-  queues: { invoices: InvoiceItem[]; paymentIntents: PaymentItem[]; claims: ClaimItem[]; payouts: PayoutItem[]; payoutCapacity: PayoutCapacity[] };
+  summary: { outstandingInvoices: MoneySummary[]; refundablePayments: MoneySummary[]; pendingPayouts: MoneySummary[]; refundsAwaitingReview: number; claimsInFlight: number; claimsAttention: number };
+  queues: { invoices: InvoiceItem[]; paymentIntents: PaymentItem[]; refundReviews: RefundReviewItem[]; claims: ClaimItem[]; payouts: PayoutItem[]; payoutCapacity: PayoutCapacity[] };
 };
 
 type Copy = {
@@ -30,6 +31,14 @@ const copy: Record<Locale, Copy> = {
   es: { live:"OPERACIONES FINANCIERAS EN VIVO",refresh:"Actualizar",refreshing:"Actualizando…",unavailable:"Las operaciones financieras no están disponibles temporalmente.",privacy:"Workspace sin PHI: se excluyen identidad del paciente, identificadores de póliza, referencias del gateway y contenido clínico.",invoices:"Facturas pendientes",payments:"Operaciones de pago",claims:"Claims y conciliación",payouts:"Payouts a proveedores",outstanding:"Pendiente",refundable:"Reembolsable",pendingPayouts:"Payouts pendientes",claimsFlight:"Claims en proceso",claimsAttention:"Claims que requieren revisión",provider:"Proveedor",amount:"Importe",balance:"Saldo pendiente",status:"Estado",issued:"Emitida",invoice:"Factura",payment:"Pago",reconciliation:"Conciliación",submitted:"Enviado",denial:"Denegación",actions:"Acciones",refreshAction:"Actualizar estado",refund:"Reembolsar…",rework:"Reprocesar…",createPayout:"Crear payout",available:"Disponible",committed:"Comprometido",payoutAmount:"Importe del payout (unidades menores)",selectCapacity:"Seleccionar proveedor / moneda",execute:"Ejecutar payout",success:"Operación financiera completada.",failed:"No se pudo completar la operación financiera.",empty:"No hay elementos que requieran intervención operativa.",reasonCodePrompt:"Código de motivo para reprocesar",refundAmountPrompt:"Importe del reembolso en unidades menores",refundReasonPrompt:"Motivo del reembolso (opcional)",invalidAmount:"Introduce un importe positivo dentro del saldo reembolsable/disponible.",confirmPayout:"¿Crear este payout al proveedor?",lastUpdated:"Última actualización" },
 };
 
+// D1: this review queue is read-only; no PSP retry or settlement is exposed.
+const refundReviewCopy: Record<Locale, { title: string; notice: string; refund: string }> = {
+  en: { title: "Refunds to verify", notice: "Review each pending refund against authenticated PSP evidence. Automatic retry and reserve release are disabled.", refund: "Refund" },
+  es: { title: "Reembolsos por verificar", notice: "Verifica cada reembolso pendiente con evidencia autenticada del PSP. El reintento y la liberación de reservas están desactivados.", refund: "Reembolso" },
+  fr: { title: "Remboursements à vérifier", notice: "Vérifiez chaque remboursement en attente avec des preuves PSP authentifiées. Nouvelle tentative et libération des réserves désactivées.", refund: "Remboursement" },
+  ar: { title: "مراجعة المبالغ المستردة", notice: "تحقق من كل استرداد معلق باستخدام دليل موثق من بوابة الدفع. إعادة المحاولة وتحرير الحجز معطلان.", refund: "استرداد" },
+};
+
 export const financePageCopy: Record<Locale, { title: string; eyebrow: string }> = {
   en: { title: "Finance & Revenue Operations", eyebrow: "REVENUE CYCLE · FINANCIAL CONTROL" },
   ar: { title: "عمليات المالية ودورة الإيرادات", eyebrow: "دورة الإيرادات · الرقابة المالية" },
@@ -37,11 +46,12 @@ export const financePageCopy: Record<Locale, { title: string; eyebrow: string }>
   es: { title: "Operaciones financieras e ingresos", eyebrow: "CICLO DE INGRESOS · CONTROL FINANCIERO" },
 };
 
-type Queue = "INVOICES" | "PAYMENTS" | "CLAIMS" | "PAYOUTS";
+type Queue = "INVOICES" | "PAYMENTS" | "REFUND_REVIEW" | "CLAIMS" | "PAYOUTS";
 
 export function FinanceOperations() {
   const { locale } = useI18n();
   const c = copy[locale];
+  const reviewText = refundReviewCopy[locale];
   const [workspace, setWorkspace] = useState<FinanceWorkspace | null>(null);
   const [queue, setQueue] = useState<Queue>("INVOICES");
   const [loading, setLoading] = useState(true);
@@ -132,6 +142,7 @@ export function FinanceOperations() {
     <nav className={styles.tabs}>
       <Tab active={queue === "INVOICES"} onClick={() => {setQueue("INVOICES");setPage(1);}} label={c.invoices} count={workspace?.queues.invoices.length ?? 0} />
       <Tab active={queue === "PAYMENTS"} onClick={() => {setQueue("PAYMENTS");setPage(1);}} label={c.payments} count={workspace?.queues.paymentIntents.length ?? 0} />
+      <Tab active={queue === "REFUND_REVIEW"} onClick={() => {setQueue("REFUND_REVIEW");setPage(1);}} label={reviewText.title} count={workspace?.summary.refundsAwaitingReview ?? 0} />
       <Tab active={queue === "CLAIMS"} onClick={() => {setQueue("CLAIMS");setPage(1);}} label={c.claims} count={workspace?.queues.claims.length ?? 0} />
       <Tab active={queue === "PAYOUTS"} onClick={() => {setQueue("PAYOUTS");setPage(1);}} label={c.payouts} count={workspace?.queues.payouts.length ?? 0} />
     </nav>
@@ -139,6 +150,14 @@ export function FinanceOperations() {
     {queue === "INVOICES" ? <div className={styles.tableWrap}><table><thead><tr><th>{c.invoice}</th><th>{c.provider}</th><th>{c.status}</th><th>{c.amount}</th><th>{c.balance}</th><th>{c.issued}</th></tr></thead><tbody>{paginateItems(workspace?.queues.invoices ?? [],page,pageSize).map((item) => <tr key={item.invoiceId}><td><strong>{item.number}</strong><small>{shortId(item.invoiceId)}</small></td><td>{item.provider.displayName}</td><td><Status value={item.status} /></td><td>{money(item.totalMinor, item.currency, locale)}</td><td>{money(item.balanceDueMinor, item.currency, locale)}</td><td>{dateTime(item.issuedAt, locale)}</td></tr>)}</tbody></table>{workspace && workspace.queues.invoices.length === 0 ? <Empty text={c.empty} /> : null}</div> : null}
 
     {queue === "PAYMENTS" ? <div className={styles.tableWrap}><table><thead><tr><th>{c.payment}</th><th>{c.provider}</th><th>{c.status}</th><th>{c.amount}</th><th>{c.refundable}</th><th>{c.actions}</th></tr></thead><tbody>{paginateItems(workspace?.queues.paymentIntents ?? [],page,pageSize).map((item) => <tr key={item.paymentIntentId}><td><strong>{shortId(item.paymentIntentId)}</strong><small>{c.invoice}: {shortId(item.invoiceId)}</small></td><td>{item.provider.displayName}</td><td><Status value={item.status} />{item.failureCode ? <small>{item.failureCode}</small> : null}</td><td>{money(item.amountMinor, item.currency, locale)}</td><td>{money(item.refundableMinor, item.currency, locale)}</td><td className={styles.actions}>{item.status === "PROCESSING" || item.status === "REQUIRES_ACTION" ? <button disabled={mutating} onClick={() => void action({ action: "REFRESH_PAYMENT", resourceId: item.paymentIntentId })}>{c.refreshAction}</button> : null}{item.refundableMinor > 0 ? <button disabled={mutating} onClick={() => void refund(item)}>{c.refund}</button> : null}</td></tr>)}</tbody></table>{workspace && workspace.queues.paymentIntents.length === 0 ? <Empty text={c.empty} /> : null}</div> : null}
+
+    {queue === "REFUND_REVIEW" ? <section>
+      <p className={styles.privacy}>{reviewText.notice}</p>
+      <div className={styles.tableWrap}><table><thead><tr><th>{reviewText.refund}</th><th>{c.provider}</th><th>{c.status}</th><th>{c.amount}</th><th>{c.issued}</th></tr></thead><tbody>
+        {paginateItems(workspace?.queues.refundReviews ?? [], page, pageSize).map((item) =>
+          <tr key={item.refundId}><td><strong>{shortId(item.refundId)}</strong><small>{c.payment}: {shortId(item.paymentIntentId)}</small></td><td>{item.provider.displayName}</td><td><Status value={item.status} /></td><td>{money(item.amountMinor, item.currency, locale)}</td><td>{dateTime(item.createdAt, locale)}</td></tr>)}
+      </tbody></table>{workspace && workspace.queues.refundReviews.length === 0 ? <Empty text={c.empty} /> : null}</div>
+    </section> : null}
 
     {queue === "CLAIMS" ? <div className={styles.tableWrap}><table><thead><tr><th>Claim</th><th>{c.provider}</th><th>{c.status}</th><th>{c.reconciliation}</th><th>{c.amount}</th><th>{c.denial}</th><th>{c.actions}</th></tr></thead><tbody>{paginateItems(workspace?.queues.claims ?? [],page,pageSize).map((item) => <tr key={item.claimId}><td><strong>{shortId(item.claimId)} · v{item.version}</strong><small>{c.invoice}: {shortId(item.invoiceId)} · {c.submitted}: {dateTime(item.submittedAt, locale)}</small></td><td>{item.provider.displayName}</td><td><Status value={item.status} /></td><td><Status value={item.reconciliationStatus} /></td><td>{money(item.submittedAmountMinor, item.currency, locale)}</td><td>{item.denialCode ?? "—"}<small>{item.denialPublicMessage ?? ""}</small></td><td className={styles.actions}>{item.status === "DENIED" ? <button disabled={mutating} onClick={() => void rework(item)}>{c.rework}</button> : <button disabled={mutating} onClick={() => void action({ action: "REFRESH_CLAIM", resourceId: item.claimId })}>{c.refreshAction}</button>}</td></tr>)}</tbody></table>{workspace && workspace.queues.claims.length === 0 ? <Empty text={c.empty} /> : null}</div> : null}
 
@@ -149,7 +168,7 @@ export function FinanceOperations() {
     <AdminPagination
       page={page}
       pageSize={pageSize}
-      total={queue==="INVOICES"?(workspace?.queues.invoices.length??0):queue==="PAYMENTS"?(workspace?.queues.paymentIntents.length??0):queue==="CLAIMS"?(workspace?.queues.claims.length??0):(workspace?.queues.payouts.length??0)}
+      total={queue==="INVOICES"?(workspace?.queues.invoices.length??0):queue==="PAYMENTS"?(workspace?.queues.paymentIntents.length??0):queue==="REFUND_REVIEW"?(workspace?.queues.refundReviews.length??0):queue==="CLAIMS"?(workspace?.queues.claims.length??0):(workspace?.queues.payouts.length??0)}
       onPageChange={setPage}
       onPageSizeChange={(size)=>{setPageSize(size);setPage(1);}}
     />

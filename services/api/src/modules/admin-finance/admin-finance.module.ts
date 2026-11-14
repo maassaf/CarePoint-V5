@@ -54,7 +54,7 @@ class AdminFinanceService {
     this.requireAdmin(principal);
     const generatedAt = new Date();
 
-    const [invoices, paymentIntents, refunds, claims, payouts, activePayouts, ledgerBalances] = await Promise.all([
+    const [invoices, paymentIntents, refundTotals, pendingRefunds, pendingRefundCount, claims, payouts, activePayouts, ledgerBalances] = await Promise.all([
       this.prisma.invoice.findMany({
         where: { status: { in: [...OUTSTANDING_INVOICE_STATUSES] }, balanceDueMinor: { gt: 0 } },
         orderBy: [{ issuedAt: "asc" }, { id: "asc" }],
@@ -92,12 +92,26 @@ class AdminFinanceService {
           succeededAt: true,
         },
       }),
-      this.prisma.paymentRefund.findMany({
-        where: { status: "SUCCEEDED" },
-        orderBy: { createdAt: "desc" },
-        take: 2000,
-        select: { paymentIntentId: true, amountMinor: true },
+      // D1: a PENDING refund reserves capture capacity just like a settled
+      // one. Aggregate every matching row: a bounded history slice can
+      // otherwise incorrectly advertise already-reserved money as refundable.
+      this.prisma.paymentRefund.groupBy({
+        by: ["paymentIntentId"],
+        where: { status: { in: ["PENDING", "SUCCEEDED"] } },
+        _sum: { amountMinor: true },
       }),
+      // PHI-neutral, read-only manual review queue, oldest reservation first.
+      this.prisma.paymentRefund.findMany({
+        where: { status: "PENDING" },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        take: MAX_QUEUE,
+        select: {
+          id: true, paymentIntentId: true, invoiceId: true, providerId: true,
+          amountMinor: true, currency: true, status: true,
+          createdAt: true, updatedAt: true,
+        },
+      }),
+      this.prisma.paymentRefund.count({ where: { status: "PENDING" } }),
       this.prisma.insuranceClaim.findMany({
         where: {
           OR: [
@@ -158,6 +172,7 @@ class AdminFinanceService {
     const providerIds = new Set<string>();
     for (const row of invoices) providerIds.add(row.providerId);
     for (const row of paymentIntents) providerIds.add(row.providerId);
+    for (const row of pendingRefunds) providerIds.add(row.providerId);
     for (const row of claims) providerIds.add(row.providerId);
     for (const row of payouts) providerIds.add(row.providerId);
     for (const row of ledgerBalances) providerIds.add(row.providerId);
@@ -169,7 +184,9 @@ class AdminFinanceService {
     const providerMap = new Map(providers.map((provider) => [provider.id, provider]));
 
     const refundedByIntent = new Map<string, number>();
-    for (const refund of refunds) refundedByIntent.set(refund.paymentIntentId, (refundedByIntent.get(refund.paymentIntentId) ?? 0) + refund.amountMinor);
+    for (const refund of refundTotals) {
+      refundedByIntent.set(refund.paymentIntentId, refund._sum.amountMinor ?? 0);
+    }
     const committedPayoutByProviderCurrency = new Map<string, number>();
     for (const payout of activePayouts) {
       const key = `${payout.providerId}:${payout.currency}`;
@@ -221,6 +238,7 @@ class AdminFinanceService {
       summary: {
         outstandingInvoices: this.moneySummary(invoices.map((item) => ({ currency: item.currency, amountMinor: item.balanceDueMinor }))),
         refundablePayments: this.moneySummary(paymentItems.filter((item) => item.refundableMinor > 0).map((item) => ({ currency: item.currency, amountMinor: item.refundableMinor }))),
+        refundsAwaitingReview: pendingRefundCount,
         pendingPayouts: this.moneySummary(activePayouts.map((item) => ({ currency: item.currency, amountMinor: item.amountMinor }))),
         claimsInFlight: claims.filter((claim) => claim.status !== "DENIED").length,
         claimsAttention: claims.filter((claim) => claim.status === "DENIED" || claim.reconciliationStatus === "REVIEW_REQUIRED").length,
@@ -242,6 +260,19 @@ class AdminFinanceService {
           updatedAt: invoice.updatedAt.toISOString(),
         })),
         paymentIntents: paymentItems,
+        refundReviews: pendingRefunds.map((refund) => ({
+          refundId: refund.id,
+          paymentIntentId: refund.paymentIntentId,
+          invoiceId: refund.invoiceId,
+          provider: this.provider(providerMap, refund.providerId),
+          amountMinor: refund.amountMinor,
+          currency: refund.currency,
+          status: refund.status,
+          createdAt: refund.createdAt.toISOString(),
+          updatedAt: refund.updatedAt.toISOString(),
+          // No gateway reference, patient identity, or reissue action.
+          verificationRequired: true,
+        })),
         claims: claims.map((claim) => ({
           claimId: claim.id,
           invoiceId: claim.invoiceId,

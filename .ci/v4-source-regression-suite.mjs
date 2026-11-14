@@ -40,6 +40,8 @@ export const sourceRegressionTests = Object.freeze([
   "services/api/scripts/v4-dependent-refresh-context.test.mjs",
   "services/api/scripts/v4-questionnaire-dependent-self-only.test.mjs",
   "services/api/scripts/finance-refund-reconciliation-policy-smoke.mjs",
+  "services/api/scripts/v4-d1-durable-refund-reservation.test.mjs",
+  "services/api/scripts/v4-d1-finance-review-workspace.test.mjs",
   "packages/identity/test/doctor-facility-policy.test.mjs",
   "ops/transport/transport_dispose_contract.test.mjs",
 ]);
