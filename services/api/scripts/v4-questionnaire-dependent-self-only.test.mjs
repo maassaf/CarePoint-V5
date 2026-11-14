@@ -70,6 +70,17 @@ test("all patient questionnaire entry paths share centralized guarded resolver",
  assert.match(module,/DependentsModule/);
  assert.match(service,/private readonly contexts: PatientContextService/);
 });
+test("C1 Account questionnaire entry is non-interactive in dependent context",()=>{
+ const marker="key: const ValueKey('patient-profile-questionnaire-entry')";
+ const start=mobile.indexOf(marker);
+ assert.ok(start>0,"Account questionnaire button required");
+ const snippet=mobile.slice(start,start+750);
+ assert.match(snippet,/onPressed: activePatientContext\['mode'\] == 'DEPENDENT'/);
+ assert.match(snippet,/\? null\s*: openRequestedQuestionnaires/);
+ assert.match(snippet,/label: Text\(activePatientContext\['mode'\] == 'DEPENDENT'/);
+ assert.match(snippet,/patientDependentsText\(widget\.locale, 'questionnaireSelfOnly'\)/);
+});
+
 test("Patient health shell never mounts questionnaire status card in dependent context",()=>{
  assert.match(mobile,/activePatientContext\['mode'\] == 'DEPENDENT'/);
  assert.match(mobile,/questionnaireSelfOnly/);

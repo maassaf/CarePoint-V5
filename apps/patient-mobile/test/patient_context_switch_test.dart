@@ -328,4 +328,36 @@ void main() {
     expect(find.byType(PatientHealthOverviewPage, skipOffstage: false),
         findsOneWidget);
   });
+  testWidgets('C1 Account questionnaire stays disabled for selected dependent',
+      (tester) async {
+    final api = _ContextApi();
+    final controller = CarePointSessionUiController();
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      controller.dispose();
+    });
+    await tester.pumpWidget(MaterialApp(
+      home: PatientShell(
+        session: CarePointSession(account: const {'role': 'PATIENT'}, api: api),
+        locale: CarePointLocale.en,
+        onSignOut: () {},
+        sessionUiController: controller,
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final button = find.byKey(
+      const ValueKey('patient-profile-questionnaire-entry'),
+      skipOffstage: false,
+    );
+    expect(button, findsOneWidget);
+    expect(tester.widget<OutlinedButton>(button).onPressed, isNotNull);
+    await tester
+        .tap(find.byKey(const ValueKey('patient-active-context-banner')).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Test Dependent').first);
+    await tester.pumpAndSettle();
+    expect(api.dependent, isTrue);
+    expect(button, findsOneWidget);
+    expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
+  });
 }

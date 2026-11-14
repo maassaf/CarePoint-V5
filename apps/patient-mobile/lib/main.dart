@@ -549,9 +549,14 @@ class _PatientShellState extends State<PatientShell> {
               )),
               entry(OutlinedButton.icon(
                 key: const ValueKey('patient-profile-questionnaire-entry'),
-                onPressed: openRequestedQuestionnaires,
+                // C1: no questionnaire authoring while viewing a dependent.
+                onPressed: activePatientContext['mode'] == 'DEPENDENT'
+                    ? null
+                    : openRequestedQuestionnaires,
                 icon: const Icon(Icons.fact_check_outlined),
-                label: Text(questionnaireRequestText(widget.locale, 'patientTitle')),
+                label: Text(activePatientContext['mode'] == 'DEPENDENT'
+                    ? patientDependentsText(widget.locale, 'questionnaireSelfOnly')
+                    : questionnaireRequestText(widget.locale, 'patientTitle')),
               )),
               entry(OutlinedButton.icon(
                 key: const ValueKey('patient-emergency-contacts-entry'),
