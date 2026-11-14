@@ -25,6 +25,7 @@ export const sourceRegressionTests = Object.freeze([
   ".ci/v4-postgres-runtime-workflow.test.mjs",
   ".ci/v4-node-build-order-workflow.test.mjs",
   ".ci/v4-api-domain-runtime-workflow.test.mjs",
+  ".ci/v4-complete-api-contract-workflow.test.mjs",
   ".ci/v4-flutter-web-release-evidence.test.mjs",
   ".ci/v4-forgejo-pr-preflight.test.mjs",
   "apps/admin/scripts/v4-clinical-logout-revocation.test.mjs",

@@ -49,6 +49,10 @@ jobs:
           npm run build --workspace @carepoint/identity
           npm run build --workspace @carepoint/security
       - run: npm run build
+      - name: Verify complete API contract regression suite
+        env:
+          NODE_ENV: test
+        run: npm --workspace @carepoint/api test
       - name: Verify compiled API domain engines
         run: |
           node services/api/scripts/v2-dependents-smoke.mjs

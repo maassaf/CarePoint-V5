@@ -35,7 +35,7 @@ for(const [name,edit] of [
  ["ignored errors",(s)=>s.replace(bootstrap,bootstrap+"\n        continue-on-error: true")],
  ["disabled step",(s)=>s.replace(bootstrap,bootstrap+"\n        if: false")],
  ["ignored shell failure",(s)=>s.replace("npm run build --workspace @carepoint/security","npm run build --workspace @carepoint/security || true")],
- ["removed aggregate build",(s)=>s.replace("      - run: npm run build\n      - name: Verify compiled API domain engines","      - name: Verify compiled API domain engines")],
+ ["removed aggregate build",(s)=>s.replace("      - run: npm run build\n      - name: Verify complete API contract regression suite","      - name: Verify complete API contract regression suite")],
  ["duplicated prebuild",(s)=>s.replace("      - "+bootstrap+"\n","      - "+bootstrap+"\n      - "+bootstrap+"\n")],
 ]) {
   test("reject "+name+" in Node CI",()=>{
