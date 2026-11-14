@@ -256,3 +256,64 @@ test("four-locale discovery wording exists and client can render missing broad z
   assert.match(dart, /request\['pickupArea'\] \?\? transportText\(widget\.locale, 'areaUnavailable'\)/);
   assert.match(dart, /request\['destinationArea'\] \?\? transportText\(widget\.locale, 'areaUnavailable'\)/);
 });
+
+test("A1 discovery and self-accept reject inactive or uncredentialed responders BEFORE reading requests", async () => {
+  const method = section("  private async requireTransportResponder(", "\n  private async requireEligibleProviderById(");
+  assert.match(method, /provider\.user\?\.status !== "ACTIVE"/);
+  assert.match(method, /category\?\.active !== true/);
+  assert.match(method, /missingCurrentCredentialTypes\(required, verified\)/);
+  const script = `class ResponderHarness {
+    constructor(prisma) { this.prisma = prisma; }
+    ${method}
+  }`;
+  const compiled = ts.transpileModule(script, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+    reportDiagnostics: true,
+  });
+  assert.equal((compiled.diagnostics ?? []).filter((item) => item.category === ts.DiagnosticCategory.Error).length, 0);
+  class ForbiddenException extends Error {}
+  const Service = vm.runInNewContext(compiled.outputText + "\nResponderHarness", {
+    ForbiddenException,
+    jsonStringArray: (items) => Array.isArray(items) ? items : [],
+    missingCurrentCredentialTypes: (required, verified) =>
+      required.filter((code) => !verified.some((cred) =>
+        cred.type === code && Date.parse(cred.expiresAt) > Date.now())),
+    Date, Promise,
+  });
+  const valid = {
+    id: "provider-A", class: "OTHER_PROVIDER", status: "ACTIVE", user: { status: "ACTIVE" },
+    credentials: [{type: "LICENCE", status: "VALID", expiresAt: "2099-01-01T00:00:00Z"}],
+    otherProviderProfile: { category: { family: "MEDICAL_TRANSPORT_GROUND", active: true, requiredCredentialTypes: ["LICENCE"] } },
+  };
+  for (const [label, changes, permitted] of [
+    ["eligible GROUND", {}, true],
+    ["eligible AIR", { otherProviderProfile: { category: { family: "MEDICAL_TRANSPORT_AIR", active: true, requiredCredentialTypes: ["LICENCE"] } } }, true],
+    ["suspended account", { user: {status: "SUSPENDED"} }, false],
+    ["inactive provider", { status: "SUSPENDED" }, false],
+    ["inactive category", { otherProviderProfile: { category: { family: "MEDICAL_TRANSPORT_GROUND", active: false, requiredCredentialTypes: ["LICENCE"] } } }, false],
+    ["wrong provider class", { class: "DOCTOR" }, false],
+    ["unlicensed provider", { credentials: [] }, false],
+    ["expired licence", { credentials: [{type:"LICENCE",status:"VALID",expiresAt:"2020-01-01T00:00:00Z"}] }, false],
+    ["invalid licence", { credentials: [{type:"LICENCE",status:"REJECTED",expiresAt:"2099-01-01T00:00:00Z"}] }, false],
+  ]) {
+    const seen = [];
+    const row = {...valid, ...changes};
+    const service = new Service({
+      provider: { findUnique: async ({where,include}) => {
+        seen.push({where,include});
+        return row;
+      }},
+      medicalTransportRequest: { findMany: async () => { throw Error("patient request must not be read on eligibility denial"); } },
+    });
+    if (permitted) {
+      const result = await service.requireTransportResponder("account-A");
+      assert.equal(result.mode, label === "eligible AIR" ? "AIR" : "GROUND");
+    } else {
+      await assert.rejects(service.requireTransportResponder("account-A"), ForbiddenException, label);
+    }
+    assert.equal(seen.length, 1, label);
+    assert.equal(seen[0].where.userId, "account-A");
+    assert.equal(seen[0].include.user.select.status, true);
+    assert.equal(seen[0].include.credentials, true);
+  }
+});

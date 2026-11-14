@@ -420,10 +420,25 @@ export class MedicalTransportService {
   }
 
   private async requireTransportResponder(accountId: string) {
-    const provider = await this.prisma.provider.findUnique({ where: { userId: accountId }, include: { otherProviderProfile: { include: { category: true } } } });
-    const family = provider?.otherProviderProfile?.category.family;
-    if (!provider || provider.class !== "OTHER_PROVIDER" || provider.status !== "ACTIVE" || (family !== "MEDICAL_TRANSPORT_GROUND" && family !== "MEDICAL_TRANSPORT_AIR")) {
+    // A1: check the LIVE responder identity before revealing even a minimized
+    // request card. A suspended account, inactive category or expired licence
+    // must not be allowed to enumerate unassigned medical transports.
+    const provider = await this.prisma.provider.findUnique({
+      where: { userId: accountId },
+      include: { user: { select: { status: true } }, credentials: true, otherProviderProfile: { include: { category: true } } },
+    });
+    const category = provider?.otherProviderProfile?.category;
+    const family = category?.family;
+    if (!provider || provider.class !== "OTHER_PROVIDER" || provider.status !== "ACTIVE" ||
+        provider.user?.status !== "ACTIVE" || category?.active !== true ||
+        (family !== "MEDICAL_TRANSPORT_GROUND" && family !== "MEDICAL_TRANSPORT_AIR")) {
       throw new ForbiddenException("This Other Provider account is not authorized for scheduled medical transport.");
+    }
+    const required = jsonStringArray(category.requiredCredentialTypes);
+    const verified = provider.credentials.filter((credential) =>
+      credential.status === "VALID" || credential.status === "VERIFIED");
+    if (missingCurrentCredentialTypes(required, verified).length > 0) {
+      throw new ForbiddenException("Current transport provider credentials are required.");
     }
     return { id: provider.id, userId: accountId, mode: family === "MEDICAL_TRANSPORT_AIR" ? "AIR" as const : "GROUND" as const };
   }
