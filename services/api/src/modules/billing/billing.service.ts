@@ -19,6 +19,7 @@ import { roleHasPermission, type AuthPrincipal } from "@carepoint/identity";
 import { PrismaService } from "../../infrastructure/prisma/prisma.module";
 import { DatabaseAuditService } from "../../infrastructure/audit/audit.service";
 import { PaymentGatewayService } from "./payment-gateway.service";
+import { reserveCapturedRefund } from "./refund-reservation";
 import { InsuranceGatewayService } from "./insurance-gateway.service";
 
 const FINANCIAL_RETRIES = 3;
@@ -121,30 +122,38 @@ export class BillingService {
     if (!intent || intent.status !== "SUCCEEDED" || !intent.gatewayIntentRef) throw new ConflictException("Only a settled payment can be refunded.");
     await this.requireRefundAuthority(principal, intent.providerId);
     const idempotencyKey = this.idempotencyKey(input.idempotencyKey);
-    const duplicate = await this.prisma.paymentRefund.findUnique({ where: { idempotencyKey } });
-    if (duplicate) {
-      if (duplicate.paymentIntentId !== intent.id) throw new ConflictException("idempotencyKey is already in use.");
-      return duplicate;
+    if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) {
+      throw new BadRequestException("amountMinor must be a positive integer.");
     }
-    if (!Number.isInteger(input.amountMinor) || input.amountMinor <= 0) throw new BadRequestException("amountMinor must be a positive integer.");
-    const successful = await this.prisma.paymentRefund.findMany({ where: { paymentIntentId: intent.id, status: "SUCCEEDED" }, select: { amountMinor: true } });
-    const refunded = successful.reduce((sum, item) => sum + item.amountMinor, 0);
-    if (input.amountMinor > intent.amountMinor - refunded) throw new ConflictException("Refund exceeds the remaining refundable payment amount.");
     const reason = input.reason?.trim();
     if (reason && reason.length > 500) throw new BadRequestException("reason cannot exceed 500 characters.");
 
-    const refund = await this.prisma.paymentRefund.create({
-      data: {
-        invoiceId: intent.invoiceId,
-        paymentIntentId: intent.id,
-        providerId: intent.providerId,
-        amountMinor: input.amountMinor,
-        currency: intent.currency,
-        ...(reason ? { reason } : {}),
-        idempotencyKey,
-        status: "PENDING",
-      },
+    // D1: commit an idempotent, capture-wide PENDING reservation BEFORE the
+    // PSP call. Concurrent refund issuers cannot exceed captured capacity.
+    const reservation = await reserveCapturedRefund(this.prisma, {
+      paymentIntentId: intent.id,
+      idempotencyKey,
+      amountMinor: input.amountMinor,
+      currency: intent.currency,
+      ...(reason ? { reason } : {}),
+    }).catch((error: unknown) => {
+      const code = error instanceof Error ? error.message : "";
+      if (code === "REFUND_EXCEEDS_CAPTURE") {
+        throw new ConflictException("Refund exceeds the remaining refundable payment amount.");
+      }
+      if (code === "REFUND_IDEMPOTENCY_CONFLICT") {
+        throw new ConflictException("idempotencyKey is already in use.");
+      }
+      if (code === "INVALID_PAYMENT_SOURCE" || code === "REFUND_CURRENCY_MISMATCH" ||
+          code === "REFUND_RESERVATION_CONFLICT") {
+        throw new ConflictException("Payment state changed while reserving the refund.");
+      }
+      throw error;
     });
+    const { refund, createdOrReopened } = reservation;
+    // A timeout or crash may mean the PSP already executed the prior key.
+    // Never issue a second provider request for an existing reservation.
+    if (!createdOrReopened) return refund;
     const gateway = await this.payments.refund({
       idempotencyKey,
       paymentReference: intent.gatewayIntentRef,
@@ -152,13 +161,19 @@ export class BillingService {
       currency: refund.currency,
       ...(reason ? { reason } : {}),
     });
-    if (gateway.status === "SUCCEEDED") {
+    // Only the explicitly simulated PSP is currently attested. For external
+    // gateways the provider-specific authenticated status and settlement
+    // contract remains unverified: retain PENDING and reserved capacity for
+    // operator review regardless of claimed SUCCESS or FAILURE.
+    if (gateway.gateway === "MOCK_PSP" && gateway.status === "SUCCEEDED") {
       const settled = await this.settleSuccessfulRefund(refund.id, gateway.reference);
       await this.audit.write({ actorId: principal.accountId, action: "PAYMENT_REFUNDED", objectType: "PAYMENT_REFUND", objectId: refund.id, result: "SUCCESS", metadata: { paymentIntentId: intent.id, amountMinor: refund.amountMinor } });
       return settled;
     }
-    const updated = await this.prisma.paymentRefund.update({ where: { id: refund.id }, data: { gatewayRefundRef: gateway.reference, status: gateway.status } });
-    return updated;
+    return this.prisma.paymentRefund.update({
+      where: { id: refund.id },
+      data: { gatewayRefundRef: gateway.reference, status: "PENDING" },
+    });
   }
 
   async providerSummary(principal: AuthPrincipal) {
@@ -440,7 +455,18 @@ export class BillingService {
       if (claim.count !== 1) return tx.paymentRefund.findUniqueOrThrow({ where: { id: refund.id } });
       const invoice = await tx.invoice.findUniqueOrThrow({ where: { id: refund.invoiceId } });
       const amountRefundedMinor = invoice.amountRefundedMinor + refund.amountMinor;
-      await tx.invoice.update({ where: { id: invoice.id }, data: { amountRefundedMinor, status: "REFUNDED" } });
+      if (invoice.amountPaidMinor <= 0 || amountRefundedMinor > invoice.amountPaidMinor) {
+        throw new ConflictException("Refund exceeds the invoice's captured amount.");
+      }
+      // Partial refunds preserve the paid invoice's history; only a fully
+      // returned captured amount changes the invoice to REFUNDED.
+      await tx.invoice.update({
+        where: { id: invoice.id },
+        data: {
+          amountRefundedMinor,
+          status: amountRefundedMinor === invoice.amountPaidMinor ? "REFUNDED" : invoice.status,
+        },
+      });
       await tx.providerLedgerEntry.create({
         data: {
           providerId: refund.providerId,
