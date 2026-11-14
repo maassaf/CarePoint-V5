@@ -15,14 +15,18 @@
 | UAT 52-case selection, provenance and SHA preflight contracts | 21 PASS / 0 FAIL | Direct Node contract run, 2026-11-14 |
 | Flutter offline web bundle and transport disposal source contracts | 40 PASS / 0 FAIL | Direct Node contract run, 2026-11-14 |
 | Full source regression (34 source-test files, Node 22.23.3) | **478 PASS / 0 FAIL** | `/opt/carepoint-v4/validation/v4-source-regression-node22-36e92aff-20261114-r2.log` |
-| Tracked-file repository security pattern scan | **PASS, 1,996 files** | `/opt/carepoint-v4/validation/v4-repository-security-scan-36e92aff-20261114.log` |
+| Tracked-file repository security pattern scan | **PASS, 1,997 files** | `/opt/carepoint-v4/validation/v4-repository-security-scan-36e92aff-20261114-r2.log` |
+| Synthetic identity package build and unit tests (Node 22) | **32 PASS / 0 FAIL** | `/opt/carepoint-v4/validation/v4-identity-node22-synthetic-36e92aff-20261114.log` |
+| Synthetic PHI envelope-encryption package build and unit test (Node 22) | **1 PASS / 0 FAIL** | `/opt/carepoint-v4/validation/v4-security-node22-synthetic-36e92aff-20261114.log` |
 | Read-only deployed API exact-SHA preflight | **BLOCKED / fail-closed** | Expected `36e92aff1e63195c8146eeabd7abab5c784ee774`; observed `e8f29e5effe125c8304f76b2cb67858e4c8e0cdd` |
 | Forgejo official CI for exactly `36e92aff` | **NO MATCHING RUN FOUND** | Read-only `action_run` lookup, 2026-11-14 |
 | Older Forgejo CI candidate `fc2ed0eb` | One `v4-test.yml` row with stored status code `1` | This run must not be attributed to `36e92aff` |
 
 The 21- and 40-case contract checks overlap the full 478-case suite and must not be added to the full count.
 
-The first local regression attempt used Node 18 without required project dependencies and had 11 module-loading failures. A second Node 22 attempt had a single missing `js-yaml` dependency. The third execution, using the exact dependency versions from the lockfile, passed all 478 source tests. Test-only dependencies are isolated in `/opt/carepoint-v4/validation/v4-tsdeps-20261114`: TypeScript 5.9.3, js-yaml 4.3.2 and minimatch 3.1.5. No `.env` or credential was copied into the test container.
+The 32 identity and one PHI-encryption unit tests were separately built and executed in isolated package copies using Node 22, network-disabled containers and synthetic data. They provide additional library-level coverage, not evidence of a deployed Patient sign-in or real clinical-data workflow.
+
+The first local regression attempt used Node 18 without required project dependencies and had 11 module-loading failures. A second Node 22 attempt had a single missing `js-yaml` dependency. The third execution, using the exact dependency versions from the lockfile, passed all 478 source tests. Test-only dependencies are isolated in `/opt/carepoint-v4/validation/v4-tsdeps-20261114`: TypeScript 5.9.3, js-yaml 4.3.2, minimatch 3.1.5, @types/node 24.13.3 and undici-types 7.18.2. No `.env` or credential was copied into the test container.
 
 ## Acceptance state — not yet satisfied
 
