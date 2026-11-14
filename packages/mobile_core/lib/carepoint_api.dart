@@ -49,6 +49,8 @@ class CarePointApi {
   String? accessToken;
   String? refreshToken;
   void Function()? onSessionInvalidated;
+  // B1: notify the patient shell when a token rotates, before the 401 retry.
+  void Function()? onSessionRotated;
 
   bool get isAuthenticated => accessToken != null;
 
@@ -1049,6 +1051,15 @@ class CarePointApi {
       if (retryAuth && refreshToken != null) {
         final refreshed = await _refresh();
         if (refreshed) {
+          // B1: an expired dependent mutation must never be transparently
+          // replayed against a newly rotated session or the SELF context.
+          // The user must explicitly reconfirm patient identity first.
+          if (method != 'GET' && onSessionRotated != null) {
+            throw const CarePointApiException(
+              'Session renewed. Confirm the selected patient before retrying this action.',
+              statusCode: 409,
+            );
+          }
           return _send(method, path, query: query, body: body, authenticated: authenticated, retryAuth: false);
         }
       }
@@ -1090,6 +1101,7 @@ class CarePointApi {
     try {
       final result = _decode(await _raw('POST', '/iam/sessions/refresh', body: {'refreshToken': token}, authenticated: false));
       await _captureTokens(_asMap(result));
+      try { onSessionRotated?.call(); } catch (_) { /* A UI callback must not roll back successful token rotation. */ }
       return true;
     } catch (_) {
       accessToken = null;

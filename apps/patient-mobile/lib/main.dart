@@ -108,14 +108,41 @@ class _PatientShellState extends State<PatientShell> {
   @override
   void initState() {
     super.initState();
+    widget.session.api.onSessionRotated = _onSessionRotated;
     _finishPatientContextSwitch();
     WidgetsBinding.instance.addPostFrameCallback((_) => _syncPersistentNavigation());
+  }
+
+  void _onSessionRotated() {
+    if (!mounted) return;
+    final hadDependent = activePatientContext['mode'] == 'DEPENDENT' ||
+        expectedPatientMode == 'DEPENDENT';
+    // B1: retire old clinical widgets and pending response generations.
+    // Never substitute SELF for a previously selected dependent.
+    contextRequestEpoch++;
+    contextRefreshEpoch++;
+    setState(() {
+      contextVersion++;
+      visitsVersion++;
+      activePatientContext = const {};
+      expectedPatientId = null;
+      expectedPatientMode = null;
+      patientContextUnavailable = hadDependent;
+      refreshingPatientContext = !hadDependent;
+    });
+    if (!hadDependent) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _finishPatientContextSwitch();
+      });
+    }
   }
 
   @override
   void didUpdateWidget(covariant PatientShell oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.session, widget.session)) {
+      oldWidget.session.api.onSessionRotated = null;
+      widget.session.api.onSessionRotated = _onSessionRotated;
       // A new authenticated account must never inherit the prior patient's tabs.
       contextRequestEpoch++;
       contextRefreshEpoch++;
@@ -138,6 +165,7 @@ class _PatientShellState extends State<PatientShell> {
 
   @override
   void dispose() {
+    widget.session.api.onSessionRotated = null;
     widget.sessionUiController.clearNavigation();
     super.dispose();
   }

@@ -699,35 +699,29 @@ export class PersistentAuthService {
         data: { revokedAt: now, replacedBySessionId: material.tokens.sessionId },
       });
       if (rotated.count !== 1) return false;
-      // A dependent selection is session-keyed. Rotation must carry its
-      // authority forward, or reject the entire transaction rather than
-      // silently retry a dependent write in SELF context.
+      // B1: a token refresh never carries a selected dependent into S2.
+      // Persist an explicit denial tombstone in the new session. Without it,
+      // current() would default to SELF and an automatic 401 retry could write
+      // to the wrong patient. The user must explicitly reselect SELF or a
+      // newly authorized dependent after the client clears its clinical tabs.
       const selection = current.user.role === "PATIENT"
         ? await tx.patientContextSession.findUnique({ where: { sessionId: current.id } })
         : null;
-      if (selection && selection.mode !== "SELF") {
-        if (selection.mode !== "DEPENDENT" || selection.guardianAccountId !== current.userId ||
-            selection.expiresAt.getTime() <= now.getTime() || !selection.relationId) {
-          throw new ForbiddenException("Dependent context is no longer authorized. Select SELF explicitly.");
-        }
-        const relation = await tx.dependentRelation.findUnique({ where: { id: selection.relationId } });
-        if (!relation || relation.guardianAccountId !== current.userId ||
-            relation.dependentPatientId !== selection.patientId || !authorityIsEffective(relation, now)) {
-          throw new ForbiddenException("Dependent authority changed. Select SELF explicitly.");
-        }
-        const dependent = await tx.patientProfile.findUnique({ where: { id: selection.patientId }, select: { id: true } });
-        if (!dependent) throw new ForbiddenException("Dependent patient is no longer available.");
+      if (selection && selection.mode !== "SELF" &&
+          (selection.guardianAccountId !== current.userId ||
+           (selection.mode !== "DEPENDENT" && selection.mode !== "DEPENDENT_REVOKED"))) {
+        throw new ForbiddenException("Patient context is invalid. Select SELF explicitly.");
       }
       await tx.authSession.create({ data: material.data });
-      if (selection?.mode === "DEPENDENT") {
+      if (selection && selection.mode !== "SELF") {
         await tx.patientContextSession.create({
           data: {
             sessionId: material.tokens.sessionId,
             guardianAccountId: selection.guardianAccountId,
             patientId: selection.patientId,
-            relationId: selection.relationId,
-            mode: "DEPENDENT",
-            selectedAt: selection.selectedAt,
+            relationId: null,
+            mode: "DEPENDENT_REVOKED",
+            selectedAt: now,
             expiresAt: selection.expiresAt,
           },
         });

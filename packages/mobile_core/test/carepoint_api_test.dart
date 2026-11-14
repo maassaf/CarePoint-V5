@@ -34,6 +34,7 @@ void main() {
   test('401 rotates refresh token, persists rotation and retries once', () async {
     var appointmentCalls = 0;
     var refreshCalls = 0;
+    var rotationsObserved = 0;
     final store = MemoryCarePointTokenStore();
     await store.writeTokens(accessToken: 'expired-access', refreshToken: 'refresh-old');
     final client = MockClient((request) async {
@@ -56,11 +57,13 @@ void main() {
     });
     final api = CarePointApi(baseUrl: 'https://carepoint.test/api/v1', client: client, tokenStore: store)
       ..accessToken = 'expired-access'
-      ..refreshToken = 'refresh-old';
+      ..refreshToken = 'refresh-old'
+      ..onSessionRotated = () { rotationsObserved++; };
     final appointments = await api.myAppointments();
     expect(appointments, isEmpty);
     expect(appointmentCalls, 2);
     expect(refreshCalls, 1);
+    expect(rotationsObserved, 1, reason: 'B1 client must observe S2 rotation');
     expect(api.refreshToken, 'refresh-new');
     expect(store.accessToken, 'fresh-access');
     expect(store.refreshToken, 'refresh-new');
@@ -176,5 +179,44 @@ void main() {
     final finalized = await api.finalizeClinicalEncounter('appt1');
     expect(finalized['finalized'], true);
     expect(paths, containsAll(['/api/v1/clinical/timeline', '/api/v1/clinical/appointments/appt1/records', '/api/v1/clinical/appointments/appt1/finalize']));
+  });
+  test('B1 does not replay a dependent mutation after session rotation', () async {
+    var bookingRequests = 0;
+    var refreshRequests = 0;
+    var rotationEvents = 0;
+    final store = MemoryCarePointTokenStore();
+    final client = MockClient((request) async {
+      if (request.url.path.endsWith('/bookings') && request.method == 'POST') {
+        bookingRequests++;
+        return http.Response(jsonEncode({'message': 'expired session'}), 401);
+      }
+      if (request.url.path.endsWith('/iam/sessions/refresh')) {
+        refreshRequests++;
+        return http.Response(
+          jsonEncode({'sessionId': 's2', 'accessToken': 'access-s2',
+            'refreshToken': 'refresh-s2'}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      return http.Response('{}', 404);
+    });
+    final api = CarePointApi(
+      baseUrl: 'https://carepoint.test/api/v1',
+      client: client,
+      tokenStore: store,
+    )
+      ..accessToken = 'expired-s1'
+      ..refreshToken = 'refresh-s1'
+      ..onSessionRotated = () { rotationEvents++; };
+    await expectLater(
+      api.book(slotId: 'synthetic-slot', idempotencyKey: 'synthetic-key'),
+      throwsA(isA<CarePointApiException>()
+          .having((error) => error.statusCode, 'statusCode', 409)),
+    );
+    expect(refreshRequests, 1);
+    expect(rotationEvents, 1);
+    expect(bookingRequests, 1, reason: 'never replay the mutation as SELF');
+    expect(api.accessToken, 'access-s2');
   });
 }
