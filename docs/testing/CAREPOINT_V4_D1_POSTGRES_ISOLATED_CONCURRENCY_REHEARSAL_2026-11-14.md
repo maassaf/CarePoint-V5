@@ -33,12 +33,14 @@ The tests create only synthetic users, providers, patients, appointments, invoic
 
 These environment markers **do not prove** isolation by themselves. Before running migrations, the authorized isolated CI runner must independently attest a fresh job-owned **internal Docker/Podman network**, a fresh PostgreSQL 16 service, no exposed host ports, no host/shared database mount, no reused service volumes, a resource-limited worker, and a source SHA bound to the checked-out branch.
 
-No .env files, external payment credentials or live patient data may be passed. Only disposable CI credentials may be injected by the isolated runner at execution time; do not store them in Git or reports. Use locked dependencies and the repository's migrations only against the fresh disposable database.
+No .env files, external payment credentials or live patient data may be passed. The job uses only a public, disposable synthetic database fixture credential (not a live secret); no production password, payment credential or private secret is stored in Git or any report. Use locked dependencies and the repository's migrations only against the fresh disposable database.
 
 ## Verified checks on this branch
 
 - **16/16** source guard acceptance/denial tests PASS, covering missing markers, real-host addresses, wrong DB/port/role/schema and malformed connections.
-- **553/553** mandatory Node 22 source regression tests PASS, **40** files, no skips and no clinical UAT inferred. VPS log: `/opt/carepoint-v4/validation/v4-d1-pg-preflight-source40-20261114.log`.
+- **567/567** mandatory Node 22 source regression tests PASS, **41** files, no skips and no clinical UAT inferred. VPS log: `/opt/carepoint-v4/validation/v4-d1-isolated-postgres-workflow-source41-20261114.log`.
+- **30/30** combined guard and workflow contract tests PASS: 16 DB target guard checks and 14 manual-only runner/workflow mutation checks. VPS log: `/opt/carepoint-v4/validation/v4-d1-isolated-workflow-and-guard-20261114.log`.
+- The new workflow passed a real YAML parser check: seven mandatory steps, repo-scoped `cpv4-finance-isolated` runner, one PostgreSQL 16 service, no automatic trigger.
 - Syntax verification for all two imported test and guard modules PASS.
 - No active V3/V4 deployment, mainline modification, .env, or production money operation was performed.
 
@@ -47,6 +49,14 @@ No .env files, external payment credentials or live patient data may be passed. 
 A fresh PostgreSQL 16 container and private internal network were created with bounded resources and **zero published host ports**. The remote-execution security control blocked the attempted Prisma migration, so no real-DB test was executed. Both ephemeral resources were then stopped and removed, with absence confirmed.
 
 **Do not work around the blocked remote-execution control.** A future integration run requires the user's already-authorized isolated CI execution environment or an approved privileged test workflow. The resulting PostgreSQL test logs, source SHA, database identity attestation and test execution evidence must be reviewed before any PG negative scenario can be marked PASS.
+
+## Explicit manual Forgejo execution path (prepared, NOT_RUN)
+
+The dedicated, **manual-only** workflow is `.github/workflows/v4-d1-isolated-postgres.yml`, named **V4 D1 Isolated PostgreSQL Acceptance**. It has **only** `workflow_dispatch`, with no `push` or `pull_request` event and no production deployment. A read-only database inspection identified a live repository-scoped runner, `cpv4-finance-isolated-r2` (runner ID 12, repo ID 39), advertising label `cpv4-finance-isolated`. The corresponding systemd service advertises rootless Podman; the job's actual host/socket/network separation still needs **runtime proof**.
+
+When an authorized Forgejo user manually dispatches the workflow on this exact branch/commit, the job must: verify SHA and repository identity, reject host Docker socket and any .env file, run 30 fail-closed workflow/DB guard tests, install locked dependencies, compile source, migrate **only the disposable job-owned database**, run the seven real PostgreSQL tests, and verify the tracked lockfile is unchanged.
+
+The workflow is **not** evidence of database tests having run. Verify the exact workflow run ID, runner, source SHA, migration log, seven actual database subtest outcomes, resource boundaries and isolation evidence before marking the PostgreSQL gate PASS.
 
 ## Release decision
 
