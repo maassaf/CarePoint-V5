@@ -66,10 +66,18 @@ jobs:
           node .ci/verify-npm-lock.mjs
           node .ci/release-uat-evidence-contract.mjs --self-test
           node .ci/release-uat-evidence-contract.mjs --validate-template ops/release-1/uat-evidence.example.json
-          node --test .ci/v4-npm-advisory-patch-contract.test.mjs
-          if [ "$V4_PROFILE" = nest12 ]; then
-            node --test .ci/v4-nest12-toolchain-contract.test.mjs
-          fi
+          case "$V4_PROFILE" in
+            minimal)
+              node --test .ci/v4-npm-advisory-patch-contract.test.mjs
+              ;;
+            nest12)
+              node --test .ci/v4-nest12-toolchain-contract.test.mjs
+              ;;
+            *)
+              echo "UNKNOWN_SECURITY_PROFILE" >&2
+              exit 75
+              ;;
+          esac
       - name: Install exact locked dependency graph
         shell: bash
         run: |
