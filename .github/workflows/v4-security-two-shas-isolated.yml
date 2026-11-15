@@ -1,0 +1,111 @@
+# Dedicated source-only dependency verification, restricted to this CI branch.
+# This does not run clinical UAT, PSP calls, database migrations, or deployments.
+name: CarePoint V4 Isolated npm Security Exact SHA
+
+on:
+  push:
+    branches: [ci/v4-npm-verify-two-sources-20261116]
+    paths:
+      - .github/workflows/v4-security-two-shas-isolated.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v4-npm-two-sources-20261116
+  cancel-in-progress: false
+
+jobs:
+  exact-sha-dependency-validation:
+    name: Node22 source-only ${{ matrix.profile }} ${{ matrix.source_sha }}
+    runs-on: v4-ci-isolated
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - profile: minimal
+            source_sha: 323ca680669e8bc38f5d5a2e3f97797eb026abfb
+            expected_advisories: 5
+          - profile: nest12
+            source_sha: 7308fdf2008c9216a6af240441fcffa2dd5af2df
+            expected_advisories: 0
+    container:
+      image: node:22-bookworm
+    env:
+      V4_SOURCE_SHA: ${{ matrix.source_sha }}
+      V4_EXPECTED_ADVISORIES: ${{ matrix.expected_advisories }}
+      V4_PROFILE: ${{ matrix.profile }}
+      NEXT_TELEMETRY_DISABLED: "1"
+      NODE_OPTIONS: --max-old-space-size=2500
+    steps:
+      - name: Checkout verified exact source SHA without stored Git credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ matrix.source_sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify Forgejo identity, source commit and isolated Node runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${FORGEJO_REPOSITORY:-${GITHUB_REPOSITORY:-}}" = "netctc/CarePoint-V4"
+          test "$(git rev-parse HEAD)" = "$V4_SOURCE_SHA"
+          test "$(node -p 'process.versions.node.split(".")[0]')" = "22"
+          test ! -e .env
+          test ! -e services/api/.env
+          test ! -S /var/run/docker.sock
+          echo "EXACT_SOURCE_SHA_VERIFIED profile=$V4_PROFILE sha=$V4_SOURCE_SHA"
+      - name: Verify repository security, canonical dependency graph and UAT evidence fail-closed
+        shell: bash
+        run: |
+          set -euo pipefail
+          node .ci/repository-security-scan.mjs --self-test
+          node .ci/repository-security-scan.mjs
+          node .ci/verify-npm-lock.mjs
+          node .ci/release-uat-evidence-contract.mjs --self-test
+          node .ci/release-uat-evidence-contract.mjs --validate-template ops/release-1/uat-evidence.example.json
+          node --test .ci/v4-npm-advisory-patch-contract.test.mjs
+          if [ "$V4_PROFILE" = nest12 ]; then
+            node --test .ci/v4-nest12-toolchain-contract.test.mjs
+          fi
+      - name: Install exact locked dependency graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund --fetch-retries=1
+      - name: Validate source security advisory counts without suppressing failures
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          npm audit --json --omit=optional > /tmp/v4-npm-audit.json
+          AUDIT_STATUS=$?
+          set -e
+          test "$AUDIT_STATUS" -eq 0 -o "$AUDIT_STATUS" -eq 1
+          node - <<'NODE'
+          const fs = require("node:fs");
+          const audit = JSON.parse(fs.readFileSync("/tmp/v4-npm-audit.json", "utf8"));
+          const metrics = audit.metadata?.vulnerabilities;
+          if (!metrics) throw new Error("AUDIT_METADATA_UNAVAILABLE");
+          if (metrics.critical !== 0 || metrics.high !== 0) {
+            throw new Error("HIGH_OR_CRITICAL_NPM_ADVISORY");
+          }
+          if (metrics.total !== Number(process.env.V4_EXPECTED_ADVISORIES)) {
+            throw new Error("ADVISORY_TOTAL_CHANGED: " + metrics.total);
+          }
+          console.log("NPM_AUDIT_VERIFIED: total=" + metrics.total +
+            " high=0 critical=0 profile=" + process.env.V4_PROFILE);
+          NODE
+      - name: Build Next.js Admin, NestJS API, Prisma and shared workspaces
+        run: npm run build
+      - name: Execute complete offline workspace regression tests
+        run: npm run test --workspaces --if-present
+      - name: Report source-only completion without clinical or deployment claims
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$V4_SOURCE_SHA"
+          echo "CAREV4_NPM_EXACT_SHA_SOURCE_CI_PASS profile=$V4_PROFILE sourceSha=$V4_SOURCE_SHA"
+          echo "CLINICAL_UAT=NOT_RUN POSTGRES_D1=NOT_RUN PSP_D2=NOT_RUN DEPLOYMENT=NOT_PERFORMED PRIMARY_READY=false"
