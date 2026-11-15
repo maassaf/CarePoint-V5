@@ -1,0 +1,68 @@
+# Minimum viable protected-main review gate for the current main baseline.
+# This intentionally does not restore historical tests absent from main.
+# Keep the exact workflow/job display names: protected_branch requires this context.
+name: CarePoint V4 Forgejo Lightweight Gates
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v4-main-lightweight-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: false
+
+env:
+  CAREPOINT_V4_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+  CAREPOINT_V4_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+
+jobs:
+  v4-lightweight:
+    name: Security, lockfile and UAT evidence contracts
+    runs-on: v4-ci-isolated
+    timeout-minutes: 12
+    container:
+      image: node:22-bookworm
+    steps:
+      - name: Checkout exact Forgejo candidate without stored Git credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.CAREPOINT_V4_EXPECTED_SHA }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Fail closed on incorrect commit, repository, or unexpected runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${FORGEJO_REPOSITORY:-${GITHUB_REPOSITORY:-}}" = "netctc/CarePoint-V4"
+          test "$CAREPOINT_V4_HEAD_REPO" = "${FORGEJO_REPOSITORY:-${GITHUB_REPOSITORY:-}}"
+          test -n "$CAREPOINT_V4_EXPECTED_SHA"
+          test "$(git rev-parse HEAD)" = "$CAREPOINT_V4_EXPECTED_SHA"
+          test "$(node -p 'process.versions.node.split(".")[0]')" = "22"
+          test ! -e .env
+          test ! -e services/api/.env
+          test ! -S /var/run/docker.sock
+          echo "V4_MAIN_LIGHTWEIGHT_SOURCE_PROVENANCE_PASS"
+      - name: Verify minimal protected-main gate cannot be silently weakened
+        run: node --test .ci/v4-lightweight-main-protection-contract.test.mjs
+      - name: Run repository security scanner self-test
+        run: node .ci/repository-security-scan.mjs --self-test
+      - name: Scan tracked files for secrets and unsafe material
+        run: node .ci/repository-security-scan.mjs
+      - name: Verify committed npm lockfile graph and drift guard
+        run: node .ci/verify-npm-lock.mjs
+      - name: Run UAT evidence fail-closed contract self-test
+        run: node .ci/release-uat-evidence-contract.mjs --self-test
+      - name: Validate UAT template without granting clinical PASS
+        run: node .ci/release-uat-evidence-contract.mjs --validate-template ops/release-1/uat-evidence.example.json
+      - name: Keep clinical UAT and live deployment outside this gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f .github/workflows/v4-d1-isolated-postgres.yml
+          grep -q 'workflow_dispatch:' .github/workflows/v4-d1-isolated-postgres.yml
+          ! grep -Eq '^  (push|pull_request|schedule):' .github/workflows/v4-d1-isolated-postgres.yml
+          echo "V4_MAIN_LIGHTWEIGHT_SOURCE_ONLY_NOT_CLINICAL_UAT"
