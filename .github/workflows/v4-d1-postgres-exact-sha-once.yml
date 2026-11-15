@@ -1,0 +1,108 @@
+# Manual-only isolated D1 finance PostgreSQL acceptance.
+# No pull_request or push trigger: never fan out onto shared VPS runners.
+name: V4 D1 Disposable PostgreSQL Exact SHA Acceptance
+
+on:
+  push:
+    branches: [ci/v4-d1-disposable-db-exact-20261116]
+    paths:
+      - .github/workflows/v4-d1-postgres-exact-sha-once.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: carepoint-v4-d1-exact-sha-f2640-20261116
+  cancel-in-progress: false
+
+jobs:
+  d1-real-postgres:
+    runs-on: cpv4-finance-isolated
+    timeout-minutes: 25
+    container:
+      image: node:22-bookworm
+      options: --memory=3200m --memory-swap=3200m --cpus=1.2 --pids-limit=260
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: profacc
+          POSTGRES_PASSWORD: profacc_disposable_only
+          POSTGRES_DB: profacc_synthetic
+        options: >-
+          --memory=512m --memory-swap=512m --cpus=0.45 --pids-limit=100
+          --health-cmd "pg_isready -U profacc -d profacc_synthetic"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 25
+    env:
+      CI: 'true'
+      NODE_ENV: test
+      D1_POSTGRES_ISOLATED_ONLY: 'true'
+      PROFACC_SYNTHETIC_DB_DISPOSABLE: profacc_synthetic
+      DATABASE_URL: postgresql://profacc:profacc_disposable_only@postgres:5432/profacc_synthetic?schema=public
+      EXPECTED_SOURCE_SHA: f2640cecafc9f75a9760d68bc94a400447a8d35d
+      SOURCE_REPOSITORY: ${{ github.repository }}
+    steps:
+      - name: Check out exact D1 branch source without persisted credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.EXPECTED_SOURCE_SHA }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Fail closed on wrong source, host socket, or non-disposable database
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+          test "$SOURCE_REPOSITORY" = 'netctc/CarePoint-V4'
+          test ! -S /var/run/docker.sock
+          test ! -e .env
+          test ! -e services/api/.env
+          test ! -e services/api/prisma/.env
+          node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import { assertDisposableProfessionalAcceptanceDatabase as guard }
+              from "./services/api/test/professional-decision-disposable-db.guard.mjs";
+            assert.equal(process.versions.node.split(".")[0], "22");
+            guard(process.env);
+            console.log("D1_DISPOSABLE_DATABASE_PREFLIGHT_PASS");
+          '
+          node --experimental-strip-types -e 'console.log("NODE22_TS_STRIPPING_SUPPORTED")'
+      - name: Verify locked dependencies and install isolated workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          node .ci/verify-npm-lock.mjs
+          npm ci
+      - name: Verify D1 fail-closed guard and baseline source tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test .ci/v4-d1-disposable-postgres-guard.test.mjs
+          node .ci/v4-source-regression-suite.mjs
+      - name: Compile source and generate the isolated Prisma client
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build --workspace @carepoint/contracts
+          npm run build --workspace @carepoint/identity
+          npm run build --workspace @carepoint/security
+          npm run build --workspace @carepoint/api
+      - name: Apply migrations exclusively to disposable PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module -e '
+            import { assertDisposableProfessionalAcceptanceDatabase as guard }
+              from "./services/api/test/professional-decision-disposable-db.guard.mjs";
+            guard(process.env);
+          '
+          npm run db:deploy --workspace @carepoint/api
+      - name: Execute seven real PostgreSQL D1 refund reservation cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types --test services/api/test/refund-reservation.postgres.integration.mjs
+          git diff --exit-code -- package-lock.json
+          echo "D1_POSTGRES_INTEGRATION_TESTS_PASS_SOURCE_SHA=$EXPECTED_SOURCE_SHA"
