@@ -7,6 +7,7 @@ const root = new URL("../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf8");
 const fixture = () => ({
   rootPackage: JSON.parse(read("package.json")),
+  apiPackage: JSON.parse(read("services/api/package.json")),
   adminPackage: JSON.parse(read("apps/admin/package.json")),
   lock: JSON.parse(read("package-lock.json")),
   expectedDigest: read(".ci/npm-package-lock.canonical.sha256").trim().split(/\s+/)[0],
@@ -25,7 +26,7 @@ function findVersions(lock, name) {
       location.endsWith(`/node_modules/${name}`))
     .map(([, pkg]) => pkg.version);
 }
-export function checkSecurityPatch({ rootPackage, adminPackage, lock, expectedDigest }) {
+export function checkSecurityPatch({ rootPackage, apiPackage, adminPackage, lock, expectedDigest }) {
   assert.equal(rootPackage.engines.node, ">=22.11.0 <25");
   assert.equal(rootPackage.engines.npm, ">=10");
   assert.equal(adminPackage.dependencies.next, "16.4.6");
@@ -46,8 +47,16 @@ export function checkSecurityPatch({ rootPackage, adminPackage, lock, expectedDi
   }
   assert.deepEqual(findVersions(lock, "next"), ["16.4.6"]);
   assert.equal(rootPackage.overrides["deepmerge-ts"], "^8.0.1");
-  assert.deepEqual(findVersions(lock, "@nestjs/cli"), ["11.0.24"],
-    "major Nest CLI upgrade must be evaluated in a separate branch");
+  const approvedCli = apiPackage.devDependencies?.["@nestjs/cli"];
+  const expectedCli = approvedCli === "12.0.13" ? "12.0.13" :
+    approvedCli === ">=11 <12" ? "11.0.24" : null;
+  assert.ok(expectedCli, "Nest CLI must be one explicitly reviewed exact toolchain");
+  assert.deepEqual(findVersions(lock, "@nestjs/cli"), [expectedCli],
+    "Nest CLI installed graph must match its reviewed manifest");
+  if (expectedCli === "12.0.13") {
+    assert.equal(lock.packages["node_modules/typescript"]?.version, "5.9.3");
+    assert.equal(lock.packages["node_modules/@nestjs/cli/node_modules/typescript"]?.version, "6.0.3");
+  }
   const calculatedDigest = createHash("sha256")
     .update(JSON.stringify(canonicalize(lock))).digest("hex");
   assert.match(expectedDigest, /^[a-f0-9]{64}$/);
@@ -56,14 +65,15 @@ export function checkSecurityPatch({ rootPackage, adminPackage, lock, expectedDi
     status: "NPM_SECURITY_PATCH_GRAPH_CONTRACT_PASS_SOURCE_ONLY",
     resolvedPackages: Object.keys(lock.packages).length,
     criticalHighFixedDependencyFamilies: 5,
-    remainingDevelopmentToolAdvisoriesNotProvenFixed: true,
+    remainingDevelopmentToolAdvisoriesNotProvenFixed: expectedCli === "11.0.24",
     liveProductionTestsExecuted: false,
   });
 }
 test("exact security patch versions and canonical lockfile digest", () => {
   const result = checkSecurityPatch(fixture());
   assert.equal(result.criticalHighFixedDependencyFamilies, 5);
-  assert.equal(result.resolvedPackages, 492);
+  assert.equal(result.resolvedPackages,
+    result.remainingDevelopmentToolAdvisoriesNotProvenFixed ? 492 : 381);
   assert.equal(result.liveProductionTestsExecuted, false);
 });
 
@@ -76,7 +86,8 @@ for (const [name, mutate] of [
   ["Body-parser override rollback", (d) => { d.rootPackage.overrides["body-parser"] = "2.3.0"; }],
   ["Fast-uri installed downgrade", (d) => { d.lock.packages["node_modules/fast-uri"].version = "3.1.8"; }],
   ["QS override rollback", (d) => { d.rootPackage.overrides.qs = "6.16.0"; }],
-  ["silently breaking Nest toolchain", (d) => { d.lock.packages["node_modules/@nestjs/cli"].version = "12.0.13"; }],
+  ["silently breaking Nest toolchain", (d) => { d.lock.packages["node_modules/@nestjs/cli"].version = "13.0.0"; }],
+  ["unreviewed Nest CLI manifest range", (d) => { d.apiPackage.devDependencies["@nestjs/cli"] = "^12.0.0"; }],
   ["canonical lockfile tampering", (d) => { d.expectedDigest = "0".repeat(64); }],
   ["wrong Node baseline", (d) => { d.rootPackage.engines.node = ">=18"; }],
 ]) {
