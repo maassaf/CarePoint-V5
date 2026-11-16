@@ -1,0 +1,93 @@
+# Manually isolated promotion candidate, exact SHA and source-only validation.
+# The workflow itself has only one push trigger on its unique CI branch.
+name: CarePoint V4 Integrated Exact Source CI
+
+on:
+  push:
+    branches: [ci/v4-integrated-security-validation-20261116]
+    paths:
+      - .github/workflows/v4-integrated-exact-source-ci.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: carepoint-v4-integrated-exact-78765221-20261116
+  cancel-in-progress: false
+
+jobs:
+  integrated-source-node22:
+    name: Approved A1 B1 C1 D1 security and 38 negative source contracts
+    runs-on: v4-ci-isolated
+    timeout-minutes: 85
+    container:
+      image: node:22-bookworm
+    env:
+      V4_INTEGRATED_SOURCE_SHA: 787652215762770125f333161438d9deffa9c5c4
+      V4_INTEGRATION_PROFILE: policies-security-negative38
+      NEXT_TELEMETRY_DISABLED: "1"
+      NODE_OPTIONS: --max-old-space-size=2600
+    steps:
+      - name: Checkout exact integrated candidate SHA without persistent credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.V4_INTEGRATED_SOURCE_SHA }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Reject wrong commit, shared Docker socket or accidental secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${FORGEJO_REPOSITORY:-${GITHUB_REPOSITORY:-}}" = 'netctc/CarePoint-V4'
+          test "$(git rev-parse HEAD)" = "$V4_INTEGRATED_SOURCE_SHA"
+          test "$(node -p 'process.versions.node.split(".")[0]')" = "22"
+          test ! -S /var/run/docker.sock
+          test ! -e .env
+          test ! -e services/api/.env
+          test ! -e services/api/prisma/.env
+          echo "EXACT_INTEGRATED_SOURCE_PROVENANCE_PASS $V4_INTEGRATED_SOURCE_SHA"
+      - name: Verify lock, provenance, security scanner, and UAT evidence fail-closed
+        shell: bash
+        run: |
+          set -euo pipefail
+          node .ci/verify-npm-lock.mjs
+          node .ci/repository-security-scan.mjs --self-test
+          node .ci/repository-security-scan.mjs
+          node .ci/release-uat-evidence-contract.mjs --self-test
+          node .ci/release-uat-evidence-contract.mjs --validate-template ops/release-1/uat-evidence.example.json
+          node ops/test-v4/v4-uat-evidence-ledger-guard.mjs
+          node ops/test-v4/v4-policy15-uat-readiness.mjs
+          node ops/test-v4/v4-negative23-evidence-intake.mjs
+      - name: Install exact lockfile on Node 22
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-fund --no-audit --fetch-retries=1
+      - name: Run all 44 integrated source regression test files
+        shell: bash
+        run: |
+          set -euo pipefail
+          node .ci/v4-source-regression-suite.mjs
+      - name: Verify zero npm advisories with official registry
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm audit --audit-level=low --omit=optional
+      - name: Build all workspaces including Prisma API Nest and Next Admin
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build
+      - name: Run all available workspace functional tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run test --workspaces --if-present
+      - name: Finish exact SHA source verification without clinical claims
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$V4_INTEGRATED_SOURCE_SHA"
+          echo "INTEGRATED_SOURCE_NODE22_CI_PASS sha=$V4_INTEGRATED_SOURCE_SHA"
+          echo "REAL_POSTGRES_D1_SEPARATELY_AT_F2640 UAT_NEGATIVE38=NOT_RUN UAT_CLINICAL52=NOT_RUN PSP_D2=UNVERIFIED"
+          echo "PROTECTED_MAIN=UNCHANGED DEPLOYMENT=NOT_PERFORMED PRIMARY_READY=false"
