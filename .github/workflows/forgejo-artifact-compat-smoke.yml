@@ -1,0 +1,46 @@
+name: Forgejo artifact compatibility smoke
+
+on:
+  push:
+    branches:
+      - work/v4-forgejo-ci-artifact-compat-20261117
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-artifact-roundtrip:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Generate a non-sensitive synthetic artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ci-smoke
+          printf 'CarePoint-V4 Forgejo artifact compatibility fixture\n' > ci-smoke/payload.txt
+          (cd ci-smoke && sha256sum payload.txt > manifest.sha256)
+          test -s ci-smoke/manifest.sha256
+
+      - name: Upload using Forgejo-patched action
+        uses: https://code.forgejo.org/forgejo/upload-artifact@16871d9e8cfcf27ff31822cac382bbb5450f1e1e
+        with:
+          name: cpv4-synthetic-artifact-compat
+          path: ci-smoke/
+          if-no-files-found: error
+
+      - name: Download using Forgejo-patched action
+        uses: https://code.forgejo.org/forgejo/download-artifact@d8d0a99033603453ad2255e58720b460a0555e1e
+        with:
+          name: cpv4-synthetic-artifact-compat
+          path: ci-artifact-verify
+
+      - name: Verify SHA-256 of downloaded artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          manifest="$(find ci-artifact-verify -name manifest.sha256 -type f -print -quit)"
+          test -n "$manifest"
+          (cd "$(dirname "$manifest")" && sha256sum -c manifest.sha256)
+          echo 'FORGEJO_ARTIFACT_COMPAT_INTEGRITY_PASS'
