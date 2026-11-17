@@ -130,6 +130,7 @@ class _OtherProviderAccessGateState extends State<OtherProviderAccessGate> {
         title: Text(_t('credentialing')),
         actions: [
           IconButton(onPressed: _openAccount, tooltip: _t('accountSecurity'), icon: const Icon(Icons.manage_accounts_outlined)),
+          IconButton(onPressed: widget.onSignOut, tooltip: 'Sign out', icon: const Icon(Icons.logout_rounded)),
           IconButton(onPressed: refresh, tooltip: _t('refresh'), icon: const Icon(Icons.refresh_rounded)),
         ],
       ),
@@ -380,6 +381,7 @@ class _OtherProviderAccessGateState extends State<OtherProviderAccessGate> {
                     return;
                   }
                   final picked = await pickCarePointCredentialPdfs(maxFiles: remaining);
+                  if (!context.mounted) return;
                   if (picked.isNotEmpty) {
                     setModalState(() => selectedPdfs = [...selectedPdfs, ...picked]);
                   }
@@ -420,7 +422,7 @@ class _OtherProviderAccessGateState extends State<OtherProviderAccessGate> {
       )),
     );
 
-    if (accepted != true) {
+    if (accepted != true || !mounted) {
       number.dispose(); issuer.dispose(); validUntil.dispose();
       return;
     }
@@ -480,7 +482,7 @@ class _OtherProviderAccessGateState extends State<OtherProviderAccessGate> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
     await _run(() => api.submitProviderOnboarding(id), success: _t('submittedSuccess'));
   }
 
@@ -488,6 +490,7 @@ class _OtherProviderAccessGateState extends State<OtherProviderAccessGate> {
     setState(() => busy = true);
     try {
       await operation();
+      if (!mounted) return;
       _snack(success);
       await refresh();
     } catch (value) {
