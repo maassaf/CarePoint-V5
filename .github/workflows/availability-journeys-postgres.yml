@@ -29,7 +29,7 @@ jobs:
           --health-interval=5s --health-timeout=5s --health-retries=10
     env:
       NODE_ENV: test
-      DATABASE_URL: postgresql://carepoint:carepoint@127.0.0.1:5432/carepoint_f3_test?schema=public
+      DATABASE_URL: ${{ github.server_url == 'https://github.com' && 'postgresql://carepoint:carepoint@127.0.0.1:5432/carepoint_f3_test?schema=public' || 'postgresql://carepoint:carepoint@postgres:5432/carepoint_f3_test?schema=public' }}
       CAREPOINT_JOURNEYS_DB_ACCEPTANCE: 'true'
       SIEM_EXPORT_ENABLED: 'true'
       RELEASE1_TEST_STRICT_VISIT_CONTEXT: 'true'
