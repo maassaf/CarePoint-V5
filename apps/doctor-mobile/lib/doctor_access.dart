@@ -96,7 +96,7 @@ class _DoctorAccessGateState extends State<DoctorAccessGate> {
       appBar: AppBar(
         title: Text(_t('credentialing')),
         actions: [
-          IconButton(onPressed: widget.onSignOut, tooltip: 'Sign out', icon: const Icon(Icons.logout_rounded)),
+          IconButton(onPressed: widget.onSignOut, tooltip: _t('signOut'), icon: const Icon(Icons.logout_rounded)),
           IconButton(onPressed: refresh, tooltip: _t('refresh'), icon: const Icon(Icons.refresh_rounded)),
         ],
       ),
@@ -564,7 +564,7 @@ List<Map<String, dynamic>> _list(dynamic value) {
 
 const Map<String, Map<String, String>> _doctorAccessText = {
   'en': {
-    'credentialing': 'Doctor credentialing', 'title': 'Professional access', 'subtitle': 'Complete and track your doctor verification before clinical access is enabled.', 'refresh': 'Refresh',
+    'credentialing': 'Doctor credentialing', 'title': 'Professional access', 'subtitle': 'Complete and track your doctor verification before clinical access is enabled.', 'refresh': 'Refresh', 'signOut': 'Sign out',
     'accessStatus': 'Access status', 'providerStatus': 'Provider status', 'applicationStatus': 'Application status', 'notCreated': 'Not created', 'notStarted': 'Not started', 'submitted': 'Submitted', 'reviewed': 'Reviewed',
     'startApplication': 'Start doctor application', 'startHint': 'Select your medical specialty. Doctor and Other Provider onboarding remain strictly separated.', 'specialty': 'Medical specialty', 'noSpecialties': 'No active medical specialties are available.', 'applicationStarted': 'Doctor application started.',
     'credentials': 'Credentials', 'noCredentials': 'Add your medical license before submitting.', 'addLicense': 'Add medical license', 'medicalLicense': 'Medical license', 'credential': 'Credential', 'licenseNumber': 'License number', 'issuer': 'Issuer', 'issuerOptional': 'Issuer (optional)', 'validUntil': 'Valid until', 'validUntilOptional': 'Valid until (optional)', 'reviewState': 'Review state', 'reviewNote': 'Review note', 'licenseRequired': 'A medical license number is required.', 'licenseAdded': 'Medical license added.', 'attachPdfs': 'Attach PDF documents (optional)', 'pdfUploadHint': 'Up to 10 PDF files, 8 MB each.', 'pdfLimitReached': 'The maximum of 10 PDF documents has been reached.', 'pdfDocuments': 'PDF documents', 'viewPdfs': 'View attached PDFs', 'viewPdf': 'View PDF', 'close': 'Close',
@@ -573,7 +573,7 @@ const Map<String, Map<String, String>> _doctorAccessText = {
     'cancel': 'Cancel', 'save': 'Save',
   },
   'ar': {
-    'credentialing': 'اعتماد الطبيب', 'title': 'الوصول المهني', 'subtitle': 'أكمل وتابع التحقق المهني قبل تفعيل الوصول السريري.', 'refresh': 'تحديث',
+    'credentialing': 'اعتماد الطبيب', 'title': 'الوصول المهني', 'subtitle': 'أكمل وتابع التحقق المهني قبل تفعيل الوصول السريري.', 'refresh': 'تحديث', 'signOut': 'تسجيل الخروج',
     'accessStatus': 'حالة الوصول', 'providerStatus': 'حالة مقدم الخدمة', 'applicationStatus': 'حالة الطلب', 'notCreated': 'غير منشأ', 'notStarted': 'لم يبدأ', 'submitted': 'تم الإرسال', 'reviewed': 'تمت المراجعة',
     'startApplication': 'بدء طلب طبيب', 'startHint': 'اختر تخصصك الطبي. يبقى مسار الأطباء منفصلاً تماماً عن مقدمي الخدمات الآخرين.', 'specialty': 'التخصص الطبي', 'noSpecialties': 'لا توجد تخصصات طبية نشطة.', 'applicationStarted': 'تم بدء طلب الطبيب.',
     'credentials': 'الاعتمادات', 'noCredentials': 'أضف الترخيص الطبي قبل الإرسال.', 'addLicense': 'إضافة ترخيص طبي', 'medicalLicense': 'الترخيص الطبي', 'credential': 'اعتماد', 'licenseNumber': 'رقم الترخيص', 'issuer': 'جهة الإصدار', 'issuerOptional': 'جهة الإصدار (اختياري)', 'validUntil': 'صالح حتى', 'validUntilOptional': 'صالح حتى (اختياري)', 'reviewState': 'حالة المراجعة', 'reviewNote': 'ملاحظة المراجعة', 'licenseRequired': 'رقم الترخيص الطبي مطلوب.', 'licenseAdded': 'تمت إضافة الترخيص الطبي.', 'attachPdfs': 'إرفاق مستندات PDF (اختياري)', 'pdfUploadHint': 'حتى 10 ملفات PDF، بحد أقصى 8 ميغابايت لكل ملف.', 'pdfLimitReached': 'تم الوصول إلى الحد الأقصى وهو 10 مستندات PDF.', 'pdfDocuments': 'مستندات PDF', 'viewPdfs': 'عرض ملفات PDF المرفقة', 'viewPdf': 'عرض PDF', 'close': 'إغلاق',
@@ -582,7 +582,7 @@ const Map<String, Map<String, String>> _doctorAccessText = {
     'cancel': 'إلغاء', 'save': 'حفظ',
   },
   'fr': {
-    'credentialing': 'Accréditation médecin', 'title': 'Accès professionnel', 'subtitle': 'Complétez et suivez votre vérification avant l’activation de l’accès clinique.', 'refresh': 'Actualiser',
+    'credentialing': 'Accréditation médecin', 'title': 'Accès professionnel', 'subtitle': 'Complétez et suivez votre vérification avant l’activation de l’accès clinique.', 'refresh': 'Actualiser', 'signOut': 'Se déconnecter',
     'accessStatus': 'État d’accès', 'providerStatus': 'Statut fournisseur', 'applicationStatus': 'Statut du dossier', 'notCreated': 'Non créé', 'notStarted': 'Non démarré', 'submitted': 'Soumis', 'reviewed': 'Révisé',
     'startApplication': 'Démarrer le dossier médecin', 'startHint': 'Choisissez votre spécialité médicale. Les parcours médecin et autre fournisseur restent strictement séparés.', 'specialty': 'Spécialité médicale', 'noSpecialties': 'Aucune spécialité active disponible.', 'applicationStarted': 'Dossier médecin démarré.',
     'credentials': 'Justificatifs', 'noCredentials': 'Ajoutez votre licence médicale avant de soumettre.', 'addLicense': 'Ajouter la licence médicale', 'medicalLicense': 'Licence médicale', 'credential': 'Justificatif', 'licenseNumber': 'Numéro de licence', 'issuer': 'Émetteur', 'issuerOptional': 'Émetteur (facultatif)', 'validUntil': 'Valide jusqu’au', 'validUntilOptional': 'Valide jusqu’au (facultatif)', 'reviewState': 'État de revue', 'reviewNote': 'Note de revue', 'licenseRequired': 'Le numéro de licence médicale est obligatoire.', 'licenseAdded': 'Licence médicale ajoutée.', 'attachPdfs': 'Joindre des PDF (optionnel)', 'pdfUploadHint': 'Jusqu’à 10 fichiers PDF de 8 Mo chacun.', 'pdfLimitReached': 'La limite de 10 documents PDF est atteinte.', 'pdfDocuments': 'Documents PDF', 'viewPdfs': 'Voir les PDF joints', 'viewPdf': 'Voir le PDF', 'close': 'Fermer',
@@ -591,7 +591,7 @@ const Map<String, Map<String, String>> _doctorAccessText = {
     'cancel': 'Annuler', 'save': 'Enregistrer',
   },
   'es': {
-    'credentialing': 'Acreditación médica', 'title': 'Acceso profesional', 'subtitle': 'Completa y sigue la verificación del médico antes de habilitar el acceso clínico.', 'refresh': 'Actualizar',
+    'credentialing': 'Acreditación médica', 'title': 'Acceso profesional', 'subtitle': 'Completa y sigue la verificación del médico antes de habilitar el acceso clínico.', 'refresh': 'Actualizar', 'signOut': 'Cerrar sesión',
     'accessStatus': 'Estado de acceso', 'providerStatus': 'Estado del proveedor', 'applicationStatus': 'Estado de la solicitud', 'notCreated': 'No creado', 'notStarted': 'No iniciada', 'submitted': 'Enviada', 'reviewed': 'Revisada',
     'startApplication': 'Iniciar solicitud de médico', 'startHint': 'Selecciona tu especialidad médica. Los flujos de Doctor y Other Provider permanecen estrictamente separados.', 'specialty': 'Especialidad médica', 'noSpecialties': 'No hay especialidades médicas activas.', 'applicationStarted': 'Solicitud de médico iniciada.',
     'credentials': 'Credenciales', 'noCredentials': 'Añade tu licencia médica antes de enviar.', 'addLicense': 'Añadir licencia médica', 'medicalLicense': 'Licencia médica', 'credential': 'Credencial', 'licenseNumber': 'Número de licencia', 'issuer': 'Entidad emisora', 'issuerOptional': 'Entidad emisora (opcional)', 'validUntil': 'Válida hasta', 'validUntilOptional': 'Válida hasta (opcional)', 'reviewState': 'Estado de revisión', 'reviewNote': 'Nota de revisión', 'licenseRequired': 'El número de licencia médica es obligatorio.', 'licenseAdded': 'Licencia médica añadida.', 'attachPdfs': 'Adjuntar documentos PDF (opcional)', 'pdfUploadHint': 'Hasta 10 PDF de 8 MB cada uno.', 'pdfLimitReached': 'Se ha alcanzado el máximo de 10 documentos PDF.', 'pdfDocuments': 'Documentos PDF', 'viewPdfs': 'Ver PDF adjuntos', 'viewPdf': 'Ver PDF', 'close': 'Cerrar',
