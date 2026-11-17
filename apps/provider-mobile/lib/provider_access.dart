@@ -95,7 +95,7 @@ class _OtherProviderAccessGateState extends State<OtherProviderAccessGate> {
         appBar: AppBar(
           title: const Text('Transport Provider'),
           actions: [
-            IconButton(onPressed: widget.onSignOut, tooltip: 'Sign out', icon: const Icon(Icons.logout_rounded)),
+            IconButton(onPressed: widget.onSignOut, tooltip: _t('signOut'), icon: const Icon(Icons.logout_rounded)),
           ],
         ),
         body: const Center(
@@ -130,7 +130,7 @@ class _OtherProviderAccessGateState extends State<OtherProviderAccessGate> {
         title: Text(_t('credentialing')),
         actions: [
           IconButton(onPressed: _openAccount, tooltip: _t('accountSecurity'), icon: const Icon(Icons.manage_accounts_outlined)),
-          IconButton(onPressed: widget.onSignOut, tooltip: 'Sign out', icon: const Icon(Icons.logout_rounded)),
+          IconButton(onPressed: widget.onSignOut, tooltip: _t('signOut'), icon: const Icon(Icons.logout_rounded)),
           IconButton(onPressed: refresh, tooltip: _t('refresh'), icon: const Icon(Icons.refresh_rounded)),
         ],
       ),
@@ -685,7 +685,7 @@ bool _isTransportFamily(String? family) => const {
 
 const Map<String, Map<String, String>> _providerAccessText = {
   'en': {
-    'credentialing': 'Provider credentialing', 'title': 'Professional access', 'subtitle': 'Complete your category-specific credentials before CarePoint enables operational access.', 'refresh': 'Refresh', 'accountSecurity': 'Account & security',
+    'credentialing': 'Provider credentialing', 'title': 'Professional access', 'subtitle': 'Complete your category-specific credentials before CarePoint enables operational access.', 'refresh': 'Refresh', 'signOut': 'Sign out', 'accountSecurity': 'Account & security',
     'accessStatus': 'Access status', 'providerStatus': 'Provider status', 'applicationStatus': 'Application status', 'notCreated': 'Not created', 'notStarted': 'Not started', 'submitted': 'Submitted', 'reviewed': 'Reviewed',
     'startApplication': 'Start provider application', 'startHint': 'Select the category that matches your regulated activity. Doctor onboarding remains separate.', 'category': 'Provider category', 'noCategories': 'No active Other Provider categories are available.', 'applicationStarted': 'Provider application started.',
     'professionalCategory': 'Professional category', 'family': 'Provider family', 'requiredCredentials': 'Required credentials', 'modalities': 'Enabled modalities', 'atLeastOneCredential': 'At least one credential', 'notApplicable': 'Not applicable',
@@ -695,7 +695,7 @@ const Map<String, Map<String, String>> _providerAccessText = {
     'cancel': 'Cancel', 'save': 'Save',
   },
   'ar': {
-    'credentialing': 'اعتماد مقدم الخدمة', 'title': 'الوصول المهني', 'subtitle': 'أكمل الاعتمادات المطلوبة لفئتك قبل تفعيل الوصول التشغيلي.', 'refresh': 'تحديث', 'accountSecurity': 'الحساب والأمان',
+    'credentialing': 'اعتماد مقدم الخدمة', 'title': 'الوصول المهني', 'subtitle': 'أكمل الاعتمادات المطلوبة لفئتك قبل تفعيل الوصول التشغيلي.', 'refresh': 'تحديث', 'signOut': 'تسجيل الخروج', 'accountSecurity': 'الحساب والأمان',
     'accessStatus': 'حالة الوصول', 'providerStatus': 'حالة مقدم الخدمة', 'applicationStatus': 'حالة الطلب', 'notCreated': 'غير منشأ', 'notStarted': 'لم يبدأ', 'submitted': 'تم الإرسال', 'reviewed': 'تمت المراجعة',
     'startApplication': 'بدء طلب مقدم خدمة', 'startHint': 'اختر الفئة المطابقة لنشاطك المنظم. يبقى اعتماد الأطباء في مسار منفصل.', 'category': 'فئة مقدم الخدمة', 'noCategories': 'لا توجد فئات نشطة لمقدمي الخدمات الآخرين.', 'applicationStarted': 'تم بدء الطلب.',
     'professionalCategory': 'الفئة المهنية', 'family': 'عائلة مقدم الخدمة', 'requiredCredentials': 'الاعتمادات المطلوبة', 'modalities': 'أنماط الخدمة المفعلة', 'atLeastOneCredential': 'اعتماد واحد على الأقل', 'notApplicable': 'غير مطبق',
@@ -705,7 +705,7 @@ const Map<String, Map<String, String>> _providerAccessText = {
     'cancel': 'إلغاء', 'save': 'حفظ',
   },
   'fr': {
-    'credentialing': 'Accréditation fournisseur', 'title': 'Accès professionnel', 'subtitle': 'Complétez les justificatifs propres à votre catégorie avant l’activation de l’accès opérationnel.', 'refresh': 'Actualiser', 'accountSecurity': 'Compte et sécurité',
+    'credentialing': 'Accréditation fournisseur', 'title': 'Accès professionnel', 'subtitle': 'Complétez les justificatifs propres à votre catégorie avant l’activation de l’accès opérationnel.', 'refresh': 'Actualiser', 'signOut': 'Se déconnecter', 'accountSecurity': 'Compte et sécurité',
     'accessStatus': 'État d’accès', 'providerStatus': 'Statut fournisseur', 'applicationStatus': 'Statut du dossier', 'notCreated': 'Non créé', 'notStarted': 'Non démarré', 'submitted': 'Soumis', 'reviewed': 'Révisé',
     'startApplication': 'Démarrer le dossier fournisseur', 'startHint': 'Choisissez la catégorie correspondant à votre activité réglementée. Le parcours médecin reste séparé.', 'category': 'Catégorie fournisseur', 'noCategories': 'Aucune catégorie active disponible.', 'applicationStarted': 'Dossier fournisseur démarré.',
     'professionalCategory': 'Catégorie professionnelle', 'family': 'Famille fournisseur', 'requiredCredentials': 'Justificatifs requis', 'modalities': 'Modalités activées', 'atLeastOneCredential': 'Au moins un justificatif', 'notApplicable': 'Non applicable',
@@ -715,7 +715,7 @@ const Map<String, Map<String, String>> _providerAccessText = {
     'cancel': 'Annuler', 'save': 'Enregistrer',
   },
   'es': {
-    'credentialing': 'Acreditación de proveedor', 'title': 'Acceso profesional', 'subtitle': 'Completa las credenciales específicas de tu categoría antes de habilitar el acceso operativo.', 'refresh': 'Actualizar', 'accountSecurity': 'Cuenta y seguridad',
+    'credentialing': 'Acreditación de proveedor', 'title': 'Acceso profesional', 'subtitle': 'Completa las credenciales específicas de tu categoría antes de habilitar el acceso operativo.', 'refresh': 'Actualizar', 'signOut': 'Cerrar sesión', 'accountSecurity': 'Cuenta y seguridad',
     'accessStatus': 'Estado de acceso', 'providerStatus': 'Estado del proveedor', 'applicationStatus': 'Estado de la solicitud', 'notCreated': 'No creado', 'notStarted': 'No iniciada', 'submitted': 'Enviada', 'reviewed': 'Revisada',
     'startApplication': 'Iniciar solicitud de proveedor', 'startHint': 'Selecciona la categoría que corresponde a tu actividad regulada. El onboarding de Doctor permanece separado.', 'category': 'Categoría de proveedor', 'noCategories': 'No hay categorías Other Provider activas.', 'applicationStarted': 'Solicitud de proveedor iniciada.',
     'professionalCategory': 'Categoría profesional', 'family': 'Familia de proveedor', 'requiredCredentials': 'Credenciales requeridas', 'modalities': 'Modalidades habilitadas', 'atLeastOneCredential': 'Al menos una credencial', 'notApplicable': 'No aplica',
