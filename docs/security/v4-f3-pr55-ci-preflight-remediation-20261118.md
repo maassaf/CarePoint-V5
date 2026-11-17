@@ -30,9 +30,15 @@
 - Corrected independent import check: PASS. Evidence SHA-256: `eb77b23ae5c10cfd75957820dc9daa769864082165243cba7d4bb6e7ac38e9b0`.
 - Canonical npm lock now records `4b874a3f5a69d2b1fef96717704d44d42073e3d06fa57d6c4cd51853271366a3`.
 
+## Additional completed validation
+
+- Full V4 source-only regression suite: **478/478 PASS**, with zero failures. Retained log SHA-256: `713d58eb2bcb7934113c15037ab3d45059f13a78a30e30f35655840d1da30233`.
+- Committed Phase C2 dependency graph: **PASS**, 301 packages; canonical SHA-256 `4b874a3f5a69d2b1fef96717704d44d42073e3d06fa57d6c4cd51853271366a3`.
+- The exact fix branch has zero statically matched automatic `push` workflows, so publication does not intentionally launch another large PR run.
+
 ## Remaining gates
 
-- Run the full V4 source regression suite and the committed Phase C2 gate on this exact fix commit.
+- Repeat the source regression suite and Phase C2 after any merge or dependency change, then perform a bounded real-PostgreSQL CI integration on a disposable database before approving the fix.
 - Independently review and integrate the fix with the combined candidate, then run **bounded, explicitly approved** Forgejo CI. Never infer authorization from a green synthetic smoke test or a draft PR.
 - Attest runner resource limits and the absence of unintended publishing effects before reopening a PR that triggers the full workflow fanout.
 - The original canonical clinical UAT acceptance remains **0/52 independently verified PASS** and `PRIMARY_READY=false`.
