@@ -3,6 +3,7 @@ import { after } from 'node:test';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { assertF3SyntheticDatabaseTarget } from './f2-f3-db-target-check.mjs';
 const require = createRequire(import.meta.url);
 const { DatabaseAuditService } = require('../dist/infrastructure/audit/audit.service.js');
 const { SiemAuditOutboxStoreService } = require('../dist/infrastructure/siem/siem-audit-outbox-store.service.js');
@@ -12,11 +13,7 @@ const { Release1ContextualBookingService } = require('../dist/modules/scheduling
 
 // Synthetic, non-production fixtures only. Never truncate, remove history,
 // disable triggers, contact a gateway, or clear audit data.
-const url = new URL(process.env.DATABASE_URL || 'postgresql://invalid/invalid');
-assert.equal(process.env.NODE_ENV, 'test');
-assert.equal(process.env.CAREPOINT_JOURNEYS_DB_ACCEPTANCE, 'true');
-assert.ok(['127.0.0.1', 'localhost'].includes(url.hostname));
-assert.equal(url.pathname, '/carepoint_f3_test');
+assertF3SyntheticDatabaseTarget();
 export const db = new PrismaClient();
 after(async () => { await db.$disconnect(); });
 export const audit = new DatabaseAuditService(db, new SiemAuditOutboxStoreService(db), { wake() {} });

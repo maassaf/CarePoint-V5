@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 // Read-only, conservative upper bound. Never triggers CI or creates a PR.
 const require = createRequire(import.meta.url);
 const yaml = require("js-yaml");
-const minimatch = require("minimatch");
+const { minimatch } = require("minimatch");
 
 function branchEligible(config, branch) {
   if (!config || typeof config !== "object" || Array.isArray(config)) return true;

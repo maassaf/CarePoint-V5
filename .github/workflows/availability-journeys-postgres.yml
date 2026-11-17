@@ -31,6 +31,7 @@ jobs:
       NODE_ENV: test
       DATABASE_URL: ${{ github.server_url == 'https://github.com' && 'postgresql://carepoint:carepoint@127.0.0.1:5432/carepoint_f3_test?schema=public' || 'postgresql://carepoint:carepoint@postgres:5432/carepoint_f3_test?schema=public' }}
       CAREPOINT_JOURNEYS_DB_ACCEPTANCE: 'true'
+      CAREPOINT_JOURNEYS_DISPOSABLE_DB_CONFIRM: 'ISOLATED_F3_SYNTHETIC_ONLY'
       SIEM_EXPORT_ENABLED: 'true'
       RELEASE1_TEST_STRICT_VISIT_CONTEXT: 'true'
       AVAILABILITY_NOTIFICATION_WORKER_ENABLED: 'true'
@@ -58,6 +59,8 @@ jobs:
           npm audit --audit-level=high
       - run: npm run build
       - run: npm run db:deploy
+      - name: Verify isolated F3 database target guard
+        run: node --test services/api/scripts/f2-f3-db-target-check.test.mjs
       - name: Real PostgreSQL F2 and F3 acceptance
         run: node --test services/api/scripts/f2-f3-postgres-acceptance.mjs services/api/scripts/f3-availability-boundaries-postgres.mjs
       - name: Real PostgreSQL F4 automatic in-app availability acceptance
