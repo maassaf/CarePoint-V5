@@ -31,7 +31,7 @@ jobs:
       NODE_ENV: test
       REGISTRATION_OTP_DELIVERY_MODE: display
       REGISTRATION_OTP_PEPPER: carepoint-ci-registration-otp-pepper-v1-2026
-      DATABASE_URL: postgresql://carepoint:carepoint@127.0.0.1:5432/carepoint_f7_test?schema=public
+      DATABASE_URL: ${{ github.server_url == 'https://github.com' && 'postgresql://carepoint:carepoint@127.0.0.1:5432/carepoint_f7_test?schema=public' || 'postgresql://carepoint:carepoint@postgres:5432/carepoint_f7_test?schema=public' }}
     steps:
       - name: Check out exact candidate
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
