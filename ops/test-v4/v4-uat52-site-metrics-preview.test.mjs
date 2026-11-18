@@ -76,6 +76,18 @@ test('draft definition is anchored to its content hash', () => {
   assert.equal(digest,manifest.definitionSha);
 });
 
+test('approved definitions alone do not credit any current UAT acceptance', () => {
+  const approved = JSON.parse(readFileSync(join(here, 'v4-uat52-canonical-approved-20261118.json'), 'utf8'));
+  const state = structuredClone(seed);
+  state.canonical52 = approved;
+  const metrics = logic.metrics(state);
+  assert.equal(metrics.canonicalApproved, true);
+  assert.equal(metrics.canonicalPassed, 0);
+  assert.equal(metrics.uat.PASS, 0);
+  assert.ok(logic.releaseEligibility(state).reasons.includes('LIVE_52_NOT_ACCEPTED'));
+  assert.equal(logic.releaseEligibility(state).primaryReady, false);
+});
+
 test('synthetic 52/52 never creates release approval or clinical results in persisted seed', () => {
   const simulated=acceptedFixture();
   assert.equal(logic.releaseEligibility(simulated).primaryReady,false);

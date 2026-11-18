@@ -9,7 +9,7 @@
  }
  ALL_AUDIT = "auditLog"
  LOCK = threading.RLock()
-@@ -471,9 +471,53 @@
+@@ -471,9 +471,55 @@
              raise StoreError("Invalid served SHA")
          if row.get("primaryReady")=="APPROVED":
              raise StoreError("PRIMARY_READY is not available for automated approval",403)
@@ -17,6 +17,8 @@
 -        if len(row.get("cases",[]))!=52 or not row.get("approvalReference") or not row.get("approvedBy"):
 -            raise StoreError("Canonical case approval requires 52 definitions and external reference",422)
 +    if collection=="canonical52":
++        if prior and prior.get("approved") and not row.get("approved"):
++            raise StoreError("Approved canonical definitions cannot be silently downgraded",422)
 +        cases = row.get("cases")
 +        if not isinstance(cases,list) or len(cases) not in {0,52}:
 +            raise StoreError("Canonical definition must be empty or contain exactly 52 cases",422)
