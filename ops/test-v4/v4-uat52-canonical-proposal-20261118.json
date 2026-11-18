@@ -1,0 +1,483 @@
+{
+  "schema": "carepoint-v4-canonical52-proposal-v1",
+  "status": "PROPOSED_AWAITING_APPROVAL",
+  "approved": false,
+  "approvalReference": "",
+  "candidateApiSha": "36e92aff1e63195c8146eeabd7abab5c784ee774",
+  "definitionSha": "49d44a1c8f47d00d474982b01c1829786ac68838ff36816d2ccc627e45c7fec6",
+  "sourceSha256": {
+    "crosswalk": "2125093ba4253b4ef3d72934809aa34ab43d4e8f27e5bad2f118420edb887640",
+    "execution": "fd40175d7c8bf536e5a5b907771bf6ca944d4565400daf5f50e9d265a98c55d4",
+    "siteSeed": "9ea678c1ea9206c0fd1b3bc2b82cdf021330da8a01987b32aa31ce14cb9f22c9"
+  },
+  "cases": [
+    {
+      "id": "UAT-0002",
+      "label": "V4 release identity",
+      "mappedCaseIds": [
+        "UAT-0002"
+      ],
+      "route": "environmentChecks",
+      "expected": "API reports the deployed runtime SHA; control/data source SHAs are recorded above"
+    },
+    {
+      "id": "UAT-0004",
+      "label": "V3 no-touch evidence",
+      "mappedCaseIds": [
+        "UAT-0004"
+      ],
+      "route": "environmentChecks",
+      "expected": "V3 Git HEAD and running container identities match the protected snapshot"
+    },
+    {
+      "id": "UAT-0001",
+      "label": "V4 API local health",
+      "mappedCaseIds": [
+        "UAT-0001"
+      ],
+      "route": "environmentChecks",
+      "expected": "`/api/v1/health` and `/api/v1/health/ready` respond successfully on port 4400"
+    },
+    {
+      "id": "UAT-0003",
+      "label": "V4 public HTTPS",
+      "mappedCaseIds": [
+        "UAT-0003"
+      ],
+      "route": "environmentChecks",
+      "expected": "six V4 domains respond over HTTPS"
+    },
+    {
+      "id": "ADM-UAT-001",
+      "label": "Login",
+      "mappedCaseIds": [
+        "ADM-UAT-001"
+      ],
+      "route": "uatCases",
+      "expected": "valid/invalid credentials, session creation, logout"
+    },
+    {
+      "id": "DOC-UAT-001",
+      "label": "Login",
+      "mappedCaseIds": [
+        "DOC-UAT-001"
+      ],
+      "route": "uatCases",
+      "expected": "valid/invalid login, session, logout"
+    },
+    {
+      "id": "PAT-UAT-001",
+      "label": "Login / OTP",
+      "mappedCaseIds": [
+        "PAT-UAT-001"
+      ],
+      "route": "uatCases",
+      "expected": "login, displayed test OTP where applicable, logout"
+    },
+    {
+      "id": "PRV-UAT-001",
+      "label": "Login",
+      "mappedCaseIds": [
+        "PRV-UAT-001"
+      ],
+      "route": "uatCases",
+      "expected": "valid/invalid login, session, logout"
+    },
+    {
+      "id": "TRN-UAT-001",
+      "label": "Login",
+      "mappedCaseIds": [
+        "TRN-UAT-001"
+      ],
+      "route": "uatCases",
+      "expected": "transport provider authentication and logout"
+    },
+    {
+      "id": "ADM-UAT-007",
+      "label": "Credential Review Queue",
+      "mappedCaseIds": [
+        "ADM-UAT-007"
+      ],
+      "route": "uatCases",
+      "expected": "actions visible; processed items leave queue; documents remain in profile"
+    },
+    {
+      "id": "ADM-UAT-008",
+      "label": "Admin Center / credential governance",
+      "mappedCaseIds": [
+        "ADM-UAT-008"
+      ],
+      "route": "uatCases",
+      "expected": "VALID, EXPIRING_SOON, EXPIRED, REJECTED, REVOKED behavior"
+    },
+    {
+      "id": "ADM-UAT-011",
+      "label": "Measurement units",
+      "mappedCaseIds": [
+        "ADM-UAT-011"
+      ],
+      "route": "uatCases",
+      "expected": "CRUD and validation"
+    },
+    {
+      "id": "ADM-UAT-012",
+      "label": "Observation types",
+      "mappedCaseIds": [
+        "ADM-UAT-012"
+      ],
+      "route": "uatCases",
+      "expected": "CRUD/version visibility and validation"
+    },
+    {
+      "id": "ADM-UAT-014",
+      "label": "Security Audit Stream",
+      "mappedCaseIds": [
+        "ADM-UAT-014"
+      ],
+      "route": "uatCases",
+      "expected": "records visible, filters, 10-item pagination"
+    },
+    {
+      "id": "ADM-UAT-016",
+      "label": "Payments / refunds",
+      "mappedCaseIds": [
+        "ADM-UAT-016"
+      ],
+      "route": "uatCases",
+      "expected": "synthetic gateway state, no real payment attempt"
+    },
+    {
+      "id": "DOC-UAT-005",
+      "label": "Patient Summary",
+      "mappedCaseIds": [
+        "DOC-UAT-005"
+      ],
+      "route": "uatCases",
+      "expected": "snapshot loads only for authorized treatment relationship"
+    },
+    {
+      "id": "DOC-UAT-006",
+      "label": "Clinical Chart",
+      "mappedCaseIds": [
+        "DOC-UAT-006"
+      ],
+      "route": "uatCases",
+      "expected": "read/write/sign/finalize boundaries preserved"
+    },
+    {
+      "id": "DOC-UAT-009",
+      "label": "Prescription",
+      "mappedCaseIds": [
+        "DOC-UAT-009"
+      ],
+      "route": "uatCases",
+      "expected": "create/send synthetic prescription"
+    },
+    {
+      "id": "DOC-UAT-010",
+      "label": "Lab / diagnostic request",
+      "mappedCaseIds": [
+        "DOC-UAT-010"
+      ],
+      "route": "uatCases",
+      "expected": "create order and patient visibility"
+    },
+    {
+      "id": "DOC-UAT-012",
+      "label": "Billing / compensation view",
+      "mappedCaseIds": [
+        "DOC-UAT-012"
+      ],
+      "route": "uatCases",
+      "expected": "synthetic financial state only"
+    },
+    {
+      "id": "PAT-UAT-007",
+      "label": "Health Record / Health Overview",
+      "mappedCaseIds": [
+        "PAT-UAT-007"
+      ],
+      "route": "uatCases",
+      "expected": "ACTION_REQUIRED priority, EMPTY vs RESTRICTED, navigation callbacks"
+    },
+    {
+      "id": "PAT-UAT-009",
+      "label": "Measurements / vitals",
+      "mappedCaseIds": [
+        "PAT-UAT-009"
+      ],
+      "route": "uatCases",
+      "expected": "add/view Temp, HR, RR, BP, SpO2, glucose, pain where supported"
+    },
+    {
+      "id": "PAT-UAT-011",
+      "label": "Questionnaires",
+      "mappedCaseIds": [
+        "PAT-UAT-011"
+      ],
+      "route": "uatCases",
+      "expected": "requested questionnaire, completion and status"
+    },
+    {
+      "id": "PAT-UAT-014",
+      "label": "Dependents / family context",
+      "mappedCaseIds": [
+        "PAT-UAT-014"
+      ],
+      "route": "uatCases",
+      "expected": "switch SELF/DEPENDENT; backend-selected patient context"
+    },
+    {
+      "id": "PAT-UAT-016",
+      "label": "Account & Security",
+      "mappedCaseIds": [
+        "PAT-UAT-016"
+      ],
+      "route": "uatCases",
+      "expected": "reorganized actions, password/session/security flows"
+    },
+    {
+      "id": "PRV-UAT-004",
+      "label": "Patient Snapshot",
+      "mappedCaseIds": [
+        "PRV-UAT-004"
+      ],
+      "route": "uatCases",
+      "expected": "aggregate-first workspace loads with appointment context"
+    },
+    {
+      "id": "PRV-UAT-005",
+      "label": "Capability restriction",
+      "mappedCaseIds": [
+        "PRV-UAT-005"
+      ],
+      "route": "uatCases",
+      "expected": "CAPABILITY_NOT_GRANTED shown without hidden counts"
+    },
+    {
+      "id": "PRV-UAT-006",
+      "label": "Consent restriction",
+      "mappedCaseIds": [
+        "PRV-UAT-006"
+      ],
+      "route": "uatCases",
+      "expected": "CONSENT_REQUIRED shown without leaking restricted data"
+    },
+    {
+      "id": "PRV-UAT-008",
+      "label": "Questionnaire summary",
+      "mappedCaseIds": [
+        "PRV-UAT-008"
+      ],
+      "route": "uatCases",
+      "expected": "lazy-load and no raw-answer leakage"
+    },
+    {
+      "id": "TRN-UAT-003",
+      "label": "Job Operations",
+      "mappedCaseIds": [
+        "TRN-UAT-003"
+      ],
+      "route": "uatCases",
+      "expected": "lifecycle/readiness loads; patient privacy boundary preserved"
+    },
+    {
+      "id": "TRN-UAT-016",
+      "label": "Lifecycle skip attempt — server rejection required",
+      "mappedCaseIds": [
+        "TRN-UAT-016"
+      ],
+      "route": "uatCases",
+      "expected": "server rejects illegal state skip"
+    },
+    {
+      "id": "TRN-UAT-019",
+      "label": "Emergency Ambulance regression",
+      "mappedCaseIds": [
+        "TRN-UAT-019"
+      ],
+      "route": "uatCases",
+      "expected": "remains a separate state machine/workflow"
+    },
+    {
+      "id": "ADM-UAT-003",
+      "label": "Users / Patients",
+      "mappedCaseIds": [
+        "ADM-UAT-003"
+      ],
+      "route": "uatCases",
+      "expected": "list, search, filters, pagination, open/edit allowed fields"
+    },
+    {
+      "id": "ADM-UAT-004",
+      "label": "Doctors",
+      "mappedCaseIds": [
+        "ADM-UAT-004"
+      ],
+      "route": "uatCases",
+      "expected": "list, search, profile, state, specialty/credential visibility"
+    },
+    {
+      "id": "ADM-UAT-005",
+      "label": "Other Providers",
+      "mappedCaseIds": [
+        "ADM-UAT-005"
+      ],
+      "route": "uatCases",
+      "expected": "list, category, profile, state, credential visibility"
+    },
+    {
+      "id": "ADM-UAT-010",
+      "label": "Provider categories",
+      "mappedCaseIds": [
+        "ADM-UAT-010"
+      ],
+      "route": "uatCases",
+      "expected": "CRUD, family/capability data, active/inactive behavior"
+    },
+    {
+      "id": "ADM-UAT-020",
+      "label": "Dispatch Board",
+      "mappedCaseIds": [
+        "ADM-UAT-020"
+      ],
+      "route": "uatCases",
+      "expected": "scheduled transport state and assignments"
+    },
+    {
+      "id": "DOC-UAT-004",
+      "label": "Appointment detail",
+      "mappedCaseIds": [
+        "DOC-UAT-004"
+      ],
+      "route": "uatCases",
+      "expected": "patient context, modality, status, allowed actions"
+    },
+    {
+      "id": "DOC-UAT-008",
+      "label": "Telemedicine consultation",
+      "mappedCaseIds": [
+        "DOC-UAT-008"
+      ],
+      "route": "uatCases",
+      "expected": "join/start/end synthetic session"
+    },
+    {
+      "id": "PAT-UAT-002",
+      "label": "Home",
+      "mappedCaseIds": [
+        "PAT-UAT-002"
+      ],
+      "route": "uatCases",
+      "expected": "earliest appointment reminder, medication reminder, vital graph, add measurement"
+    },
+    {
+      "id": "PAT-UAT-003",
+      "label": "Find Care",
+      "mappedCaseIds": [
+        "PAT-UAT-003"
+      ],
+      "route": "uatCases",
+      "expected": "search/filter care options and open provider/service details"
+    },
+    {
+      "id": "PAT-UAT-004",
+      "label": "Schedule",
+      "mappedCaseIds": [
+        "PAT-UAT-004"
+      ],
+      "route": "uatCases",
+      "expected": "availability, modality, date/time selection, booking validation"
+    },
+    {
+      "id": "PAT-UAT-010",
+      "label": "Medications / refills",
+      "mappedCaseIds": [
+        "PAT-UAT-010"
+      ],
+      "route": "uatCases",
+      "expected": "list, refill status/count, allowed actions"
+    },
+    {
+      "id": "PAT-UAT-015",
+      "label": "Profile / Medical profile",
+      "mappedCaseIds": [
+        "PAT-UAT-015"
+      ],
+      "route": "uatCases",
+      "expected": "personal/clinical data sections and safe edit boundaries"
+    },
+    {
+      "id": "PAT-UAT-018",
+      "label": "Scheduled Transport",
+      "mappedCaseIds": [
+        "PAT-UAT-018"
+      ],
+      "route": "uatCases",
+      "expected": "request/details/status where feature enabled"
+    },
+    {
+      "id": "PAT-UAT-019",
+      "label": "Emergency Ambulance",
+      "mappedCaseIds": [
+        "PAT-UAT-019"
+      ],
+      "route": "uatCases",
+      "expected": "emergency flow remains separate from scheduled transport"
+    },
+    {
+      "id": "PRV-UAT-012",
+      "label": "Service completion",
+      "mappedCaseIds": [
+        "PRV-UAT-012"
+      ],
+      "route": "uatCases",
+      "expected": "completion/signature boundaries"
+    },
+    {
+      "id": "TRN-UAT-002",
+      "label": "Job list / workspace",
+      "mappedCaseIds": [
+        "TRN-UAT-002"
+      ],
+      "route": "uatCases",
+      "expected": "scheduled jobs only; emergency remains separate"
+    },
+    {
+      "id": "TRN-UAT-004",
+      "label": "Crew / Unit readiness",
+      "mappedCaseIds": [
+        "TRN-UAT-004"
+      ],
+      "route": "uatCases",
+      "expected": "assigned resources and readiness"
+    },
+    {
+      "id": "TRN-UAT-007",
+      "label": "Route Revision",
+      "mappedCaseIds": [
+        "TRN-UAT-007"
+      ],
+      "route": "uatCases",
+      "expected": "reason + ETA update and idempotency behavior"
+    },
+    {
+      "id": "TRN-UAT-008",
+      "label": "Tracking",
+      "mappedCaseIds": [
+        "TRN-UAT-008"
+      ],
+      "route": "uatCases",
+      "expected": "telemetry/tracking state without unauthorized exposure"
+    },
+    {
+      "id": "TRN-UAT-018",
+      "label": "Air transport",
+      "mappedCaseIds": [
+        "TRN-UAT-018"
+      ],
+      "route": "uatCases",
+      "expected": "air-specific provider/unit/equipment constraints"
+    }
+  ]
+}
