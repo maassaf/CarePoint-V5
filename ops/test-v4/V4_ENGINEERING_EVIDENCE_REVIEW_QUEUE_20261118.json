@@ -1,0 +1,129 @@
+{
+  "schema": "carepoint-v4-technical-evidence-review-queue-v1",
+  "status": "DRAFT_QUEUE_NO_AUTOMATED_APPROVAL",
+  "observedAtUtc": "2026-11-18T02:55:49.657Z",
+  "canonicalDefinitionSha256": "49d44a1c8f47d00d474982b01c1829786ac68838ff36816d2ccc627e45c7fec6",
+  "selectedPrivateF3Sha": "f3c9194308d1c6efeb0d3fdfeb07c2f0a8bb241e",
+  "sourceSha256": {
+    "regression": "61e6b99fe20f424bc489d9bff10a2d715bfefffeec1bed3d1f0c8c17d8b6c731",
+    "closeout": "b07de3fe6dc591c9503190a86b984e7907dd4c1d6c56e92ca7fbd2a609d190e0",
+    "f3": "61901d48f2cbbd8bd5e30aca709780e02082554aecf312b4e0f27dd2144d5b4c",
+    "worksheet": "eb9ef819a9348ea65afc4ca861d6250ac5a685861a87f39f15f4cf67b9a620fe"
+  },
+  "counts": {
+    "technicalSources": 4,
+    "reviewPending": 4,
+    "alreadyAcceptedClinicalPass": 0,
+    "allowedAutomaticProgressChanges": 0
+  },
+  "constraints": {
+    "externalSourceMustBeHashVerified": true,
+    "sourceProvenanceRequired": true,
+    "reviewerMustBeIndependent": true,
+    "clinicalCasePassMustBeReviewedSeparately": true,
+    "autoUploadEnabled": false,
+    "autoVerifyEnabled": false,
+    "autoReleaseEnabled": false
+  },
+  "items": [
+    {
+      "id": "QUEUE-REGRESSION",
+      "source": "regression",
+      "sourceSha256": "61e6b99fe20f424bc489d9bff10a2d715bfefffeec1bed3d1f0c8c17d8b6c731",
+      "sourceSchema": "carepoint-v4-engineering-regression-evidence-v1",
+      "targetSubtaskId": "backend:BAC-07.02",
+      "targetTitle": "Regresión / CI de backport",
+      "purpose": "Regression and CI technical evidence",
+      "evidenceType": "ENGINEERING_TEST_PASS_UNREVIEWED",
+      "reviewState": "PENDING_INDEPENDENT_REVIEW",
+      "reviewer": null,
+      "relatedEnvironment": "CLOSEOUT_SITE_SYNTHETIC",
+      "sourceReportedPass": 85,
+      "acceptedClinicalUatPass": 0,
+      "updateProposal": {
+        "attachEvidenceAfterHashVerification": true,
+        "setVerified": false,
+        "setComplete": false,
+        "changeProgress": false,
+        "changeUatStatus": false,
+        "setPrimaryReady": false
+      }
+    },
+    {
+      "id": "QUEUE-CLOSEOUT",
+      "source": "closeout",
+      "sourceSha256": "b07de3fe6dc591c9503190a86b984e7907dd4c1d6c56e92ca7fbd2a609d190e0",
+      "sourceSchema": "cpv4-site-v20-owner-authorized-deployment-attestation-v1",
+      "targetSubtaskId": "docs:DOC-03.02",
+      "targetTitle": "Runbooks release/rollback y seguridad",
+      "purpose": "Site deployment and rollback evidence",
+      "evidenceType": "OPERATIONAL_PROOF_UNREVIEWED",
+      "reviewState": "PENDING_INDEPENDENT_REVIEW",
+      "reviewer": null,
+      "relatedEnvironment": "CLOSEOUT_SITE_V20",
+      "sourceReportedPass": 0,
+      "acceptedClinicalUatPass": 0,
+      "updateProposal": {
+        "attachEvidenceAfterHashVerification": true,
+        "setVerified": false,
+        "setComplete": false,
+        "changeProgress": false,
+        "changeUatStatus": false,
+        "setPrimaryReady": false
+      }
+    },
+    {
+      "id": "QUEUE-F3",
+      "source": "f3",
+      "sourceSha256": "61901d48f2cbbd8bd5e30aca709780e02082554aecf312b4e0f27dd2144d5b4c",
+      "sourceSchema": "carepoint-v4-selected-f3-private-readonly-preflight-v1",
+      "targetSubtaskId": "backend:BAC-07.01",
+      "targetTitle": "Paridad rama y runtime desplegado",
+      "purpose": "Selected F3 private runtime API preflight",
+      "evidenceType": "PRIVATE_API_PREFLIGHT_UNREVIEWED",
+      "reviewState": "PENDING_INDEPENDENT_REVIEW",
+      "reviewer": null,
+      "relatedEnvironment": "F3_PRIVATE_LOOPBACK",
+      "sourceReportedPass": 7,
+      "acceptedClinicalUatPass": 0,
+      "updateProposal": {
+        "attachEvidenceAfterHashVerification": true,
+        "setVerified": false,
+        "setComplete": false,
+        "changeProgress": false,
+        "changeUatStatus": false,
+        "setPrimaryReady": false
+      }
+    },
+    {
+      "id": "QUEUE-WORKSHEET",
+      "source": "worksheet",
+      "sourceSha256": "eb9ef819a9348ea65afc4ca861d6250ac5a685861a87f39f15f4cf67b9a620fe",
+      "sourceSchema": "carepoint-v4-f3-uat52-execution-worksheet-v1",
+      "targetSubtaskId": "uat-agent:AGE-05.02",
+      "targetTitle": "Gate UAT final + criterios de salida",
+      "purpose": "Unexecuted 52-case UAT planning worksheet",
+      "evidenceType": "PLANNING_NO_TEST_RUN",
+      "reviewState": "PENDING_INDEPENDENT_REVIEW",
+      "reviewer": null,
+      "relatedEnvironment": "F3_PRIVATE_LOOPBACK",
+      "sourceReportedPass": 0,
+      "acceptedClinicalUatPass": 0,
+      "updateProposal": {
+        "attachEvidenceAfterHashVerification": true,
+        "setVerified": false,
+        "setComplete": false,
+        "changeProgress": false,
+        "changeUatStatus": false,
+        "setPrimaryReady": false
+      }
+    }
+  ],
+  "seedSha256": "9ea678c1ea9206c0fd1b3bc2b82cdf021330da8a01987b32aa31ce14cb9f22c9",
+  "sourceFiles": {
+    "regression": "SITE_ENGINEERING_REGRESSION_20261118.json",
+    "closeout": "SITE_CLOSEOUT_V20_DEPLOYMENT_20261118.json",
+    "f3": "F3_PRIVATE_READONLY_PREFLIGHT_20261118.json",
+    "worksheet": "F3_UAT52_EXECUTION_WORKSHEET_20261118.json"
+  }
+}
