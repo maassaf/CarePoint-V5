@@ -9,6 +9,13 @@ import {basename} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 const sha256=bytes=>createHash('sha256').update(bytes).digest('hex');
+export const TRUSTED_SOURCE_SHA256=Object.freeze({
+  regression:'61e6b99fe20f424bc489d9bff10a2d715bfefffeec1bed3d1f0c8c17d8b6c731',
+  closeout:'b07de3fe6dc591c9503190a86b984e7907dd4c1d6c56e92ca7fbd2a609d190e0',
+  f3:'61901d48f2cbbd8bd5e30aca709780e02082554aecf312b4e0f27dd2144d5b4c',
+  worksheet:'eb9ef819a9348ea65afc4ca861d6250ac5a685861a87f39f15f4cf67b9a620fe',
+});
+export const TRUSTED_SITE_SEED_SHA256='9ea678c1ea9206c0fd1b3bc2b82cdf021330da8a01987b32aa31ce14cb9f22c9';
 const DEFINITION='49d44a1c8f47d00d474982b01c1829786ac68838ff36816d2ccc627e45c7fec6';
 const F3='f3c9194308d1c6efeb0d3fdfeb07c2f0a8bb241e';
 const SOURCE_TARGETS=Object.freeze({
@@ -88,6 +95,7 @@ export function buildEvidenceQueue({seed,reports,inputSha256={},observedAtUtc}){
     assert.notEqual(subtask.status,'COMPLETE');
     assert.equal(typeof inputSha256[name],'string');
     assert.match(inputSha256[name],/^[0-9a-f]{64}$/);
+    assert.equal(inputSha256[name],TRUSTED_SOURCE_SHA256[name],'Unreviewed input source digest: '+name);
     const report=reports[name];
     const evidenceType=name==='worksheet'?'PLANNING_NO_TEST_RUN':
       name==='closeout'?'OPERATIONAL_PROOF_UNREVIEWED':
@@ -151,6 +159,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
     try {
       const names={regression:regressionPath,closeout:closeoutPath,f3:f3Path,worksheet:worksheetPath};
       const seedBytes=readFileSync(seedPath);
+      assert.equal(sha256(seedBytes),TRUSTED_SITE_SEED_SHA256,'Site seed source drift requires renewed review');
       const inputBytes=Object.fromEntries(Object.entries(names).map(([name,path])=>[name,readFileSync(path)]));
       const inputSha256=Object.fromEntries(Object.entries(inputBytes).map(([name,bytes])=>[name,sha256(bytes)]));
       const reports=Object.fromEntries(Object.entries(inputBytes).map(([name,bytes])=>[name,JSON.parse(bytes)]));

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
-import {buildEvidenceQueue,parseSiteSeed} from './v4-engineering-evidence-queue.mjs';
+import {buildEvidenceQueue,parseSiteSeed,TRUSTED_SOURCE_SHA256} from './v4-engineering-evidence-queue.mjs';
 
 const c='/opt/carepoint-v4/worktrees/v4-canonical52-focused-20261118/ops/test-v4/';
 const d='/opt/carepoint-v4/worktrees/v4-d002-selected-f3-20261118/ops/test-v4/';
@@ -15,7 +15,7 @@ const reports={
 const data={
   seed,
   reports,
-  inputSha256:{regression:'a'.repeat(64),closeout:'b'.repeat(64),f3:'c'.repeat(64),worksheet:'d'.repeat(64)},
+  inputSha256:{...TRUSTED_SOURCE_SHA256},
   observedAtUtc:'2026-11-18T03:50:00.000Z',
 };
 const copy=()=>structuredClone(data);
@@ -65,6 +65,10 @@ test('stale or unknown Site subtask IDs are rejected',()=>{
 test('private preflight must have seven valid response content hashes',()=>{
   const f=copy();f.reports.f3.checks[2].responseSha256='bad';
   assert.throws(()=>buildEvidenceQueue(f));
+});
+test('an unreviewed source digest cannot be auto-ingested even when fields match',()=>{
+  const f=copy();f.inputSha256.regression='a'.repeat(64);
+  assert.throws(()=>buildEvidenceQueue(f),/Unreviewed input source digest/);
 });
 test('seed parser must have expected shape',()=>{
   assert.throws(()=>parseSiteSeed('bad'),{name:'AssertionError'});

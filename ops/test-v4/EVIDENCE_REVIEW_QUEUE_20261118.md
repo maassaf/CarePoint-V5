@@ -20,7 +20,7 @@ four pending review entries:
 | Private selected F3 preflight, 7/7 HTTP | backend:BAC-07.01 | PRIVATE_API_PREFLIGHT_UNREVIEWED |
 | Canonical F3 52-case worksheet | uat-agent:AGE-05.02 | PLANNING_NO_TEST_RUN |
 
-Each input has a recorded SHA-256, schema, purpose and exact target subtask.
+Each input has a recorded SHA-256, schema, purpose and exact target subtask. The 2026-11-18 generator also pins all four trusted input file SHA-256 digests and the exact Site seed SHA-256. Any changed input is rejected until a fresh, independently reviewed source generation is defined.
 The generator checks known source types and the Site's inventory. It rejects
 tampered served identities, fabricated clinical PASS, missing Site targets,
 unreviewed source claiming a reviewer, or production cutover claims.
