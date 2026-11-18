@@ -53,13 +53,16 @@ Read-only checks through the existing Nginx HTTPS entry point, resolving each ho
 
 The similarly named api-test/admin-test/patient-test/doctor-test/provider-test routes belong to a legacy Nginx configuration named carepoint-v2-test and must not be interpreted as V4 health checks. V3 local API and Admin entry endpoints also responded without any V3 change, but that is not a complete protected-snapshot SHA attestation.
 
-Actual V4 public API release identity from local /api/v1/health and /api/v1/health/ready:
+Release-identity reconciliation after checking the original D002 Option A user decision and the private selected-F3 attestation:
 
-- Selected UAT candidate: 36e92aff1e63195c8146eeabd7abab5c784ee774
-- Served release SHA: e8f29e5effe125c8304f76b2cb67858e4c8e0cdd
-- Separately integrated technical candidate: afb3c8fac2b21a2c766f6de000c9de77a8fa7d8c (not approved as selected live replacement)
+- Original Option B *planning source* candidate SHA: 36e92aff1e63195c8146eeabd7abab5c784ee774. This is still embedded in the approved definition source provenance, but **was superseded for isolated execution targeting** and is not the user-selected D002 candidate.
+- User-selected D002 Option A private-isolated candidate: f3c9194308d1c6efeb0d3fdfeb07c2f0a8bb241e. Independent read-only local HTTP health queries returned status 200 and the exact same served release SHA from ports 18780 and 18786.
+- Served public V4 release SHA: e8f29e5effe125c8304f76b2cb67858e4c8e0cdd.
+- Separately integrated later technical candidate: afb3c8fac2b21a2c766f6de000c9de77a8fa7d8c. A private API is accessible on 18788; this candidate has **not** been approved to replace the selected F3.
+- User-selected F3 private environment: API 18780, Admin 18781, Patient 18782, Doctor 18783, Provider 18784, Transport Provider 18785; all services responded to read-only HTTP entry checks. The selected candidate is bound to loopback, not a public clinical release.
+- The preceding private technical observation reported 37/37 HTTP integration checks. These results were not rerun as a clinical UAT journey in this change and do not count as accepted clinical PASS.
 
-Therefore D002 still fails the exact-candidate identity gate even though the V4 HTTP/TLS availability checks were successful. None of these read-only probes is credited as a current accepted UAT PASS.
+Therefore exact selected-candidate identity is **verified for the F3 private test environment**, but remains mismatched on the public V4 runtime. The approved 52 definitions are unchanged. The *execution target addendum* must pin F3 independently of the initial Option B planning SHA; no automatic change of approved definitions, UAT results, public cutover, or PRIMARY_READY is allowed.
 
 ## Engineering verification and remaining acceptance
 
