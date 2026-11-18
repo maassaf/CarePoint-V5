@@ -52,11 +52,28 @@ An **unpublished**, independent Site candidate at /srv/cpv4-closeout/releases/20
 
 It also distinguishes CONNECTING, CONNECTED, FAILED and STALE, supports retry, disables editing while stale, and limits optional read-only endpoint requests to four concurrent operations. The public Site symlink remains on release 20261118-integrated-review-v19.
 
+## Backend import integrity correction (isolated)
+
+A separate, reproducible blocker was demonstrated in the active backend: importing a new proposal through the Site would produce HTTP 403 (Read-only field: definitionSha). The production whitelist excludes the definition digest even though the browser importer must submit it.
+
+An **unpublished** backend candidate at /srv/cpv4-closeout/cpv4_backend_canonical52_candidate.py includes:
+
+- Editable definitionSha for the administrator-only canonical52 collection
+- Server-side SHA-256 recomputation over the five canonical case fields in a stable order
+- Exactly 52 definitions, unique case IDs, valid source mappings across application and environment collections, and nonempty expected outcomes
+- Duplicate mappings and tampered digests rejected with 422, non-admin edits rejected with 403, and stale revisions rejected with 409
+- Mandatory separate approver and external reference for approving the definitions
+- An external approval reference must change if already-approved definitions are modified
+
+The changes are supplied as cpv4-backend-canonical52-definition.patch and verified using an isolated, synthetic SQLite fixture and hash-chain audit checks. **The running backend has not been restarted or replaced.**
+
 ## Reproduction
 
 Run from the repository root:
 
     node --test ops/test-v4/v4-uat52-canonical-draft.test.mjs ops/test-v4/v4-uat52-site-crosswalk.test.mjs ops/test-v4/v4-uat52-site-metrics-preview.test.mjs
+
+Run the isolated backend acceptance suite with: python3 ops/test-v4/v4-uat52-backend-canonical-preview.test.py -v
 
 CPV4_SITE_PREVIEW_DIR is an optional test-only environment variable to override the candidate path. No .env file is needed, created or committed.
 
