@@ -38,4 +38,24 @@ The runner refuses to overwrite an existing report.
 - Public V4 API and isolated D002 F3 selected candidate have distinct SHAs.
 - Engineering evidence is not permission to promote a branch, upgrade production services or bypass residual risks.
 
-An evidence attachment can increase the number of traceability artifacts shown by the Site, but must not increase the evidence-accredited progress score until an independent reviewer validates it.
+## Site evidence linkage verified
+
+At Site workspace revision **5**, the exact report was uploaded to the nonclinical
+Site as text evidence and linked to the technical subtask backend:BAC-07.02:
+
+- Evidence ID: EV-b2ea26755821462c226519286c2ec245
+- SHA-256: 61e6b99fe20f424bc489d9bff10a2d715bfefffeec1bed3d1f0c8c17d8b6c731
+- Audit events after linking: 8
+- Evidence files after linking: 2
+- Technical subtask verification remains HISTORICAL_ONLY
+- Technical subtask historical progress remains 92.0%
+- Current clinical UAT acceptance: 0/52
+- Backup of revision 5 with two evidence files verified by isolated extraction and SQLite integrity check
+
+The upload was performed by a named owner-authorized maintenance actor, not a
+clinical tester or independent reviewer. The procedure is idempotent. No
+subtask was marked VERIFIED and no release gate was promoted.
+
+An evidence attachment can increase traceability artifacts in the Site, but
+must not increase evidence-accredited progress until an independent reviewer
+validates the evidence.
