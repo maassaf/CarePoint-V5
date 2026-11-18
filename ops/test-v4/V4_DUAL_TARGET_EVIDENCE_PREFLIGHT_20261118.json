@@ -1,0 +1,140 @@
+{
+  "schema": "carepoint-v4-dual-target-readonly-evidence-preflight-v1",
+  "status": "ENGINEERING_OBSERVATIONS_ONLY_AWAITING_INDEPENDENT_REVIEW",
+  "observedAtUtc": "2026-11-18T04:14:52.168811+00:00",
+  "decisionReference": "CAREPOINT-V4-OWNER-20261118-UAT-SCOPE-OPTION-A",
+  "canonicalDefinitionSha256": "49d44a1c8f47d00d474982b01c1829786ac68838ff36816d2ccc627e45c7fec6",
+  "environmentCheckBinding": {
+    "UAT-0001": {
+      "approvedExpected": "API health and readiness respond on public port 4400",
+      "publicApi": {
+        "port": 4400,
+        "expectedSha": "e8f29e5effe125c8304f76b2cb67858e4c8e0cdd",
+        "checks": {
+          "/api/v1/health": {
+            "status": 200,
+            "responseSha256": "ad8d9d7a5f87ef28b8967b35cf478650ad5f3b37c9b13ee96f8b1d612dd78823",
+            "servedApiSha": "e8f29e5effe125c8304f76b2cb67858e4c8e0cdd"
+          },
+          "/api/v1/health/ready": {
+            "status": 200,
+            "responseSha256": "66d036bc73b1d9b43417347bbfdd1babef3d7540008658a4a3bf55600b2a2830"
+          }
+        }
+      },
+      "selectedPrivateF3Api": {
+        "port": 18780,
+        "expectedSha": "f3c9194308d1c6efeb0d3fdfeb07c2f0a8bb241e",
+        "checks": {
+          "/api/v1/health": {
+            "status": 200,
+            "responseSha256": "18325368e24fcf1ebd359997da2d6511f0f08e531824d9f7cf1aaf4736647aab",
+            "servedApiSha": "f3c9194308d1c6efeb0d3fdfeb07c2f0a8bb241e"
+          },
+          "/api/v1/health/ready": {
+            "status": 200,
+            "responseSha256": "69590df55f11d092177970ae3d6e106f1eb05e9a3c5209d72c8709535649bef2"
+          }
+        }
+      },
+      "evidenceInterpretation": "Separate technical observations; both targets remain bound to exact served SHA"
+    },
+    "UAT-0003": {
+      "approvedExpected": "Six public V4 domains respond over HTTPS",
+      "publicHttps": {
+        "apiv4": {
+          "hostname": "apiv4.167.86.92.207.nip.io",
+          "httpStatus": 404,
+          "tlsVerified": true,
+          "remoteIp": "127.0.0.1"
+        },
+        "adminv4": {
+          "hostname": "adminv4.167.86.92.207.nip.io",
+          "httpStatus": 307,
+          "tlsVerified": true,
+          "remoteIp": "127.0.0.1"
+        },
+        "patientv4": {
+          "hostname": "patientv4.167.86.92.207.nip.io",
+          "httpStatus": 200,
+          "tlsVerified": true,
+          "remoteIp": "127.0.0.1"
+        },
+        "doctorv4": {
+          "hostname": "doctorv4.167.86.92.207.nip.io",
+          "httpStatus": 200,
+          "tlsVerified": true,
+          "remoteIp": "127.0.0.1"
+        },
+        "providerv4": {
+          "hostname": "providerv4.167.86.92.207.nip.io",
+          "httpStatus": 200,
+          "tlsVerified": true,
+          "remoteIp": "127.0.0.1"
+        },
+        "transportproviderv4": {
+          "hostname": "transportproviderv4.167.86.92.207.nip.io",
+          "httpStatus": 200,
+          "tlsVerified": true,
+          "remoteIp": "127.0.0.1"
+        }
+      },
+      "selectedPrivateF3Frontends": {
+        "admin": {
+          "port": 18781,
+          "httpStatus": 307,
+          "tlsVerified": null,
+          "remoteIp": "127.0.0.1"
+        },
+        "patient": {
+          "port": 18782,
+          "httpStatus": 200,
+          "tlsVerified": null,
+          "remoteIp": "127.0.0.1"
+        },
+        "doctor": {
+          "port": 18783,
+          "httpStatus": 200,
+          "tlsVerified": null,
+          "remoteIp": "127.0.0.1"
+        },
+        "provider": {
+          "port": 18784,
+          "httpStatus": 200,
+          "tlsVerified": null,
+          "remoteIp": "127.0.0.1"
+        },
+        "transport": {
+          "port": 18785,
+          "httpStatus": 200,
+          "tlsVerified": null,
+          "remoteIp": "127.0.0.1"
+        }
+      },
+      "selectedPrivateF3AdminBuildIdentity": {
+        "buildId": "6xuj3caBSu6VJagzQCOGq",
+        "buildIdSha256": "6655d51617053c1f25bb480d62beb41f65ba3ce7cf719066e0d9d48591f5e00b",
+        "source": "installed private F3 Admin Next.js BUILD_ID",
+        "isCommitIdentity": false
+      },
+      "evidenceInterpretation": "VPS-local Nginx TLS checks plus private HTTP preflight; no claim of private F3 public TLS"
+    }
+  },
+  "observationalLimitations": {
+    "vpsLocalOnly": true,
+    "independentExternalReachabilityVerified": false,
+    "independentTester": null,
+    "independentReviewer": null,
+    "authenticatedBrowserUatCompleted": false,
+    "frontendCommitShaAttested": false,
+    "clinicalUatPassAccepted": 0,
+    "siteRecordVerificationChanged": false,
+    "publicAccessRestrictionsChanged": false,
+    "productionDeploymentAuthorized": false,
+    "primaryReady": false
+  },
+  "siteWorkspaceStateBeforeAndAfter": {
+    "revision": 7,
+    "digest": "cd9c3cf36594253c79776bf816c3d3532187de5e7c62c66390d829e878ab3aed"
+  }
+}

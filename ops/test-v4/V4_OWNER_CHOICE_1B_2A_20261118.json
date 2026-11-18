@@ -1,0 +1,36 @@
+{
+  "schema": "carepoint-v4-owner-choice-1b-2a-v1",
+  "project": "CarePoint-V4",
+  "receivedDate": "2026-11-18",
+  "authorizedBy": "Release owner, conversation approval",
+  "choices": {
+    "publicAdminSecurity": "B",
+    "dualEnvironmentUat": "A"
+  },
+  "detail": {
+    "publicAdminSecurity": {
+      "intent": "Maintain current public V4 Admin access during isolated patch preparation; do not change firewall, Nginx routes, or published services",
+      "knownUnmitigatedRisk": "Public V4 Admin and selected private F3 Admin use Next.js 16.3.8. Dependency audit reported 1 critical, 3 high and 1 moderate findings; exploitability is not established",
+      "patchPreparation": "Isolated dependency resolution and security testing with candidate Next.js 16.4.6",
+      "boundaries": "No permission to deploy, merge, accept perpetual risk or declare security complete"
+    },
+    "dualEnvironmentUat": {
+      "intent": "Retain approved original 52-case definitions and allow separate public V4 and selected private F3 evidence for UAT-0001 and UAT-0003",
+      "UAT_0001": "Public API local 4400 health plus private F3 local 18780 health are distinct observations, with exact served SHA",
+      "UAT_0003": "Six public V4 HTTPS domains plus separate private F3 served-frontend and authenticated client evidence, not a claim that F3 has public TLS",
+      "independentReview": "Tester and reviewer distinct; stable run ID, timestamps, actual environment, exact SHA, evidence digests required",
+      "boundaries": "No clinical PASS, no amended canonical definition, no automatic PRIMARY_READY"
+    }
+  },
+  "sourceSha256": {
+    "f3UatWorksheet": "eb9ef819a9348ea65afc4ca861d6250ac5a685861a87f39f15f4cf67b9a620fe",
+    "publicAdminRisk": "83f19511aa5e6edddfc8779dd4b2455e6c8299a12d708668ee37f7c06a18cbbe"
+  },
+  "previouslyApprovedCanonicalSha256": "49d44a1c8f47d00d474982b01c1829786ac68838ff36816d2ccc627e45c7fec6",
+  "selectedPrivateF3ApiSha": "f3c9194308d1c6efeb0d3fdfeb07c2f0a8bb241e",
+  "publicV4ApiSha": "e8f29e5effe125c8304f76b2cb67858e4c8e0cdd",
+  "publicAccessChangeAuthorized": false,
+  "productionPatchDeploymentAuthorized": false,
+  "acceptedClinicalUatPass": 0,
+  "primaryReady": false
+}
