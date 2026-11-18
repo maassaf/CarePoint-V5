@@ -1,0 +1,20 @@
+--- a/assets/logic.js
++++ b/assets/logic.js
+@@ -26,7 +26,7 @@
+   const stats={};for(const status of ['PASS','FAIL','TEST_BLOCKED','NOT_VERIFIED'])stats[status]=state.uatCases.filter(c=>c.status===status).length;
+   const canon=state.canonical52||{cases:[],approved:false};
+   const mapped=canon.cases||[];
+-  const canonicalPassed=canon.approved?mapped.filter(c=>c.mappedCaseIds?.length&&c.mappedCaseIds.every(id=>{const row=byId(state.uatCases,id);return !!row&&passAccepted(state,row)})).length:null;
++  const canonicalPassed=canon.approved?mapped.filter(c=>c.mappedCaseIds?.length&&c.mappedCaseIds.every(id=>{const row=byId(state.uatCases,id)||byId(state.environmentChecks,id);return !!row&&passAccepted(state,row)})).length:null;
+   return {areas,global,verified,weightProblems:weightProblems(state),uat:stats,totalCases:state.uatCases.length,canonicalPassed,canonicalTotal:52,canonicalApproved:!!canon.approved,openCriticalRisks:state.risks.filter(r=>r.status!=='MITIGATED'&&r.severity==='CRITICAL').length};
+  };
+  const passAccepted=(state,c)=>c.status==='PASS'&&validSha(c.sha)&&c.sha===state.release.servedSha&&!!(c.runId&&c.tester&&c.reviewer&&c.environment&&c.testedAt)&&c.evidenceIds?.some(id=>evidenceOk(state,id));
+@@ -70,7 +70,7 @@
+  };
+  const parseCanonical=(data,state)=>{
+    if(!data||!Array.isArray(data.cases)||data.cases.length!==52||!unique(data.cases.map(c=>c.id)))throw Error('Manifest must contain exactly 52 distinct case IDs');
+-   const ids=new Set(state.uatCases.map(x=>x.id));
++   const ids=new Set(state.uatCases.concat(state.environmentChecks).map(x=>x.id));
+    const cases=data.cases.map(c=>{if(typeof c.id!=='string'||!c.id.trim()||typeof c.label!=='string'||!c.label.trim()||!Array.isArray(c.mappedCaseIds))throw Error('Invalid canonical case fields');
+     if(!unique(c.mappedCaseIds)||c.mappedCaseIds.some(id=>!ids.has(id)))throw Error('Invalid mapping for '+c.id);
+     return {id:c.id.slice(0,120),label:c.label.slice(0,300),mappedCaseIds:c.mappedCaseIds,route:String(c.route||'').slice(0,300),expected:String(c.expected||'').slice(0,1000)};

@@ -1,0 +1,110 @@
+{
+  "schema": "carepoint-v4-canonical52-label-review-v1",
+  "status": "PREPARED_NOT_APPROVED",
+  "scopeDecision": "OPTION_B_52_ONLY_FOR_UAT_CLOSURE",
+  "candidateApiSha": "36e92aff1e63195c8146eeabd7abab5c784ee774",
+  "definitionSha": "49d44a1c8f47d00d474982b01c1829786ac68838ff36816d2ccc627e45c7fec6",
+  "counts": {
+    "totalInventory": 90,
+    "selectedCases": 52,
+    "retainedBacklog": 38,
+    "selectedEnvironment": 4,
+    "selectedApplication": 48,
+    "selectedLabelDifferences": 3,
+    "retainedLabelDifferences": 5,
+    "currentVerifiedUatPass": 0
+  },
+  "sourceSha256": {
+    "crosswalk": "2125093ba4253b4ef3d72934809aa34ab43d4e8f27e5bad2f118420edb887640",
+    "execution": "fd40175d7c8bf536e5a5b907771bf6ca944d4565400daf5f50e9d265a98c55d4",
+    "siteSeed": "9ea678c1ea9206c0fd1b3bc2b82cdf021330da8a01987b32aa31ce14cb9f22c9"
+  },
+  "differences": [
+    {
+      "id": "UAT-0002",
+      "scope": "SELECTED_CANDIDATE",
+      "sourceLabel": "V4 release identity",
+      "siteLabel": "Release identity",
+      "suggestedCanonicalLabel": "V4 release identity",
+      "expected": "API reports the deployed runtime SHA; control/data source SHAs are recorded above",
+      "existingTestStatus": "NOT_RUN",
+      "resolution": "CLARIFY_LABEL_KEEP_EXPECTED_BEHAVIOR"
+    },
+    {
+      "id": "UAT-0003",
+      "scope": "SELECTED_CANDIDATE",
+      "sourceLabel": "V4 public HTTPS",
+      "siteLabel": "Public HTTPS",
+      "suggestedCanonicalLabel": "V4 public HTTPS",
+      "expected": "six V4 domains respond over HTTPS",
+      "existingTestStatus": "NOT_RUN",
+      "resolution": "CLARIFY_LABEL_KEEP_EXPECTED_BEHAVIOR"
+    },
+    {
+      "id": "TRN-UAT-016",
+      "scope": "SELECTED_CANDIDATE",
+      "sourceLabel": "Lifecycle skip attempt",
+      "siteLabel": "Lifecycle skip rejection",
+      "suggestedCanonicalLabel": "Lifecycle skip attempt — server rejection required",
+      "expected": "server rejects illegal state skip",
+      "existingTestStatus": "NOT_RUN",
+      "resolution": "CLARIFY_LABEL_KEEP_EXPECTED_BEHAVIOR"
+    },
+    {
+      "id": "UAT-0006",
+      "scope": "RETAINED_BACKLOG",
+      "sourceLabel": "Admin login",
+      "siteLabel": "Admin login/MFA",
+      "suggestedCanonicalLabel": "Admin login / expected MFA challenge",
+      "expected": "`admin@carepoint.test` authenticates or produces the expected MFA challenge",
+      "existingTestStatus": "DEFERRED",
+      "resolution": "RETAIN_BACKLOG_RECOMMEND_ONLY"
+    },
+    {
+      "id": "TRN-UAT-012",
+      "scope": "RETAINED_BACKLOG",
+      "sourceLabel": "Lifecycle ASSIGNED → EN_ROUTE",
+      "siteLabel": "ASSIGNED → EN_ROUTE",
+      "suggestedCanonicalLabel": "Lifecycle ASSIGNED → EN_ROUTE",
+      "expected": "exact next action only",
+      "existingTestStatus": "DEFERRED",
+      "resolution": "RETAIN_BACKLOG_RECOMMEND_ONLY"
+    },
+    {
+      "id": "TRN-UAT-013",
+      "scope": "RETAINED_BACKLOG",
+      "sourceLabel": "Lifecycle EN_ROUTE → ARRIVED",
+      "siteLabel": "EN_ROUTE → ARRIVED",
+      "suggestedCanonicalLabel": "Lifecycle EN_ROUTE → ARRIVED",
+      "expected": "exact next action only",
+      "existingTestStatus": "DEFERRED",
+      "resolution": "RETAIN_BACKLOG_RECOMMEND_ONLY"
+    },
+    {
+      "id": "TRN-UAT-014",
+      "scope": "RETAINED_BACKLOG",
+      "sourceLabel": "Lifecycle ARRIVED → TRANSPORTING",
+      "siteLabel": "ARRIVED → TRANSPORTING",
+      "suggestedCanonicalLabel": "Lifecycle ARRIVED → TRANSPORTING",
+      "expected": "exact next action only",
+      "existingTestStatus": "DEFERRED",
+      "resolution": "RETAIN_BACKLOG_RECOMMEND_ONLY"
+    },
+    {
+      "id": "TRN-UAT-015",
+      "scope": "RETAINED_BACKLOG",
+      "sourceLabel": "Lifecycle TRANSPORTING → COMPLETED",
+      "siteLabel": "TRANSPORTING → COMPLETED",
+      "suggestedCanonicalLabel": "Lifecycle TRANSPORTING → COMPLETED",
+      "expected": "exact next action only",
+      "existingTestStatus": "DEFERRED",
+      "resolution": "RETAIN_BACKLOG_RECOMMEND_ONLY"
+    }
+  ],
+  "gates": {
+    "canonicalDefinitionsApproved": false,
+    "actualUatExecuted": false,
+    "primaryReady": false,
+    "releasePromotionAuthorized": false
+  }
+}
