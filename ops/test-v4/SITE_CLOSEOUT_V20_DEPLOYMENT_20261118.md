@@ -49,6 +49,7 @@ No independent encrypted off-VPS backup was established by this operation; that 
 - 10/10 Python tests of the isolated candidate backend's validation, permissions, integrity, concurrency and audit.
 - 6/6 Python tests for the approved manifest imported into a disposable SQLite workspace.
 - 21/21 synthetic authenticated HTTP integration tests using the deployed backend and current V20 frontend assets (login, secure cookies, admin/viewer role checks, CSRF header and revision conflicts, protected assets, audit).
+- 23/23 role-aware SQLite backend regression checks executed using a **separate adapted copy** of the older test-backend.py. The previous historical script lacked the newly required add_evidence role argument; it was not modified in place. The corrected test fixture is versioned as cpv4-backend-regression-modernized.test.py.
 - Public Site HTTPS health 200; login 200; anonymous root 303; anonymous state and audit APIs 401; TLS certificates verified.
 - Live SQLite PRAGMA quick_check and backend audit hash chain PASS after the owner-authorized import.
 - A repeat import reports ALREADY_APPROVED without incrementing the revision or appending duplicate audit events.
