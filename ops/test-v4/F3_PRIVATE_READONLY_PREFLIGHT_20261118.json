@@ -1,0 +1,64 @@
+{
+  "schema": "carepoint-v4-selected-f3-private-readonly-preflight-v1",
+  "result": "INFRASTRUCTURE_PRECHECK_PASS_NOT_CLINICAL_UAT",
+  "observedAtUtc": "2026-11-18T01:46:11.163Z",
+  "selectedPrivateSha": "f3c9194308d1c6efeb0d3fdfeb07c2f0a8bb241e",
+  "canonicalDefinitionSha256": "49d44a1c8f47d00d474982b01c1829786ac68838ff36816d2ccc627e45c7fec6",
+  "sourceTargetSha256": "66c0b707f7ef4bf8d3f2a19561115142833a920d0d1b008b7e205be0c1a397f7",
+  "checksPassed": 7,
+  "checksTotal": 7,
+  "checks": [
+    {
+      "service": "api",
+      "path": "/api/v1/health",
+      "httpStatus": 200,
+      "responseSha256": "61b73798da8442ba548f208fbe77c037c65046d0ede091eccc20a0c13b5a7944",
+      "servedSha": "f3c9194308d1c6efeb0d3fdfeb07c2f0a8bb241e"
+    },
+    {
+      "service": "api",
+      "path": "/api/v1/health/ready",
+      "httpStatus": 200,
+      "responseSha256": "564dfcbef3e364091f6c20261fb445e7dc0d65dc1279a30a99aba766433cb9ee"
+    },
+    {
+      "service": "admin",
+      "path": "/login",
+      "httpStatus": 200,
+      "responseSha256": "1cfad8dfc9eba725960218124c4c841fc0336c39c73396c8cb339954a9738e92"
+    },
+    {
+      "service": "patient",
+      "path": "/",
+      "httpStatus": 200,
+      "responseSha256": "9a74c69a0e97d2734038f060a57ffd40e1979665b1ebe0a225bf64cabb940e67"
+    },
+    {
+      "service": "doctor",
+      "path": "/",
+      "httpStatus": 200,
+      "responseSha256": "1d741a1be97a37fb673c8274e831463b978892586f58c0a9f6dde947bfea4fb9"
+    },
+    {
+      "service": "provider",
+      "path": "/",
+      "httpStatus": 200,
+      "responseSha256": "69f7b263934cf4c4563c6c56327010dd62bfd3547d97e03c95f5bf8695ce023f"
+    },
+    {
+      "service": "transport",
+      "path": "/",
+      "httpStatus": 200,
+      "responseSha256": "f85a8afdd598368a496db2edcebf32a99eb675de8761726eb08d8dff96f10a47"
+    }
+  ],
+  "limitations": {
+    "apiReleaseIdentityVerified": true,
+    "frontendBundleIdentityVerified": false,
+    "authenticatedClinicalUatExecuted": false,
+    "clinicalUatAcceptedPass": 0,
+    "independentReviewerAssigned": false,
+    "primaryReady": false,
+    "productionDeploymentAuthorized": false
+  }
+}
