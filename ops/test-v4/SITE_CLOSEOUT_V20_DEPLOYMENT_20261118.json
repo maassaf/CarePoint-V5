@@ -1,0 +1,76 @@
+{
+  "schema": "cpv4-site-v20-owner-authorized-deployment-attestation-v1",
+  "observedUtc": "2026-11-18T01:41:16.323967+00:00",
+  "scope": "CAREPOINT_V4_CLOSEOUT_SITE_ONLY",
+  "authorization": "Explicit user Option A for Site-only controlled deployment and D001 catalog registration",
+  "result": "DEPLOYED_AND_CATALOG_APPROVAL_AUDITED",
+  "frontend": {
+    "previousRelease": "20261118-integrated-review-v19",
+    "currentRelease": "20261118-canonical52-preview-v20",
+    "appSha256": "af78114f8685b5a6caa8845797323ce948eba689435bac0088334f6407243551",
+    "logicSha256": "bce30fb0f1483fe266c673c269b81accd12c4f730a2c40ccb94410c6f0e85410"
+  },
+  "backend": {
+    "previousSha256": "16b00697ebfbfa64cc9322f6cba2b16a72558d6efddaaeefba2126afa7190e9f",
+    "currentSha256": "957f578600e754075cf301c5acd445c46428606ac70d91ac522525d720357efe"
+  },
+  "approval": {
+    "reference": "CAREPOINT-V4-D001-20261118-OPTION-A-CANONICAL52-49d44a1c",
+    "definitionSha256": "49d44a1c8f47d00d474982b01c1829786ac68838ff36816d2ccc627e45c7fec6",
+    "approved": true,
+    "cases": 52,
+    "application": 48,
+    "environment": 4,
+    "chatProvenance": true,
+    "independentDigitalSignature": false
+  },
+  "storage": {
+    "sqliteQuickCheck": "ok",
+    "revision": 2,
+    "auditEvents": 3,
+    "evidenceFiles": 0,
+    "uatApplicationPass": 0,
+    "uatEnvironmentPass": 0
+  },
+  "backups": {
+    "pre": {
+      "filename": "cpv4-closure-20261118T012420Z-c122cc72.tar.gz",
+      "sha256": "9a2c5ad0c7b24e6767d2b3cee45e775d16c96a339cd7c5b66f9084a531381b8a",
+      "sqliteRevision": 1,
+      "restoreCheck": "PASS"
+    },
+    "post": {
+      "filename": "cpv4-closure-20261118T013850Z-fd2ee173.tar.gz",
+      "sha256": "dbbd75b7cadb0dc6ef962e39f2d73e45a82e49a69fc39e688f18571e7957d689",
+      "sqliteRevision": 2,
+      "restoreCheck": "PASS"
+    },
+    "restrictedLocalStorage": true,
+    "offHostBackupVerified": false
+  },
+  "checks": {
+    "syntheticJavascriptUnitPassed": 25,
+    "isolatedBackendTestsPassed": 16,
+    "syntheticHttpAuthIntegrationPassed": 21,
+    "anonymousHealth": 200,
+    "anonymousLogin": 200,
+    "anonymousApiState": 401,
+    "anonymousAuditEndpoint": 401,
+    "anonymousRoot": 303,
+    "tlsValidation": true,
+    "realAuthenticatedBrowserAcceptance": "NOT_EXECUTED"
+  },
+  "gates": {
+    "clinicalUat52Accepted": 0,
+    "primaryReady": false,
+    "productionClinicalCutoverAuthorized": false,
+    "clinicalV3V4ServicesModified": false,
+    "selectedPrivateF3Replaced": false
+  },
+  "warnings": [
+    "Historical 57.1% estimate is unchanged; evidence-accredited progress remains zero.",
+    "Restarted the closeout Site session service; existing browser sessions may need to sign in again.",
+    "Authenticated browser UI was not manually exercised on the public environment.",
+    "Independent off-VPS encrypted backup not established by this deployment."
+  ]
+}
