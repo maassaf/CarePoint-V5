@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   GoneException,
   Injectable,
+  Logger,
   NotFoundException,
   type OnModuleDestroy,
   type OnModuleInit,
@@ -33,6 +34,8 @@ const EXPORT_SCOPE = "PATIENT_CLINICAL_PORTABILITY";
 export class PatientClinicalExportService implements OnModuleInit, OnModuleDestroy {
   private timer?: ReturnType<typeof setInterval>;
   private running = false;
+  private readonly logger = new Logger(PatientClinicalExportService.name);
+  private lastWorkerFailureLogAt = 0;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -44,13 +47,29 @@ export class PatientClinicalExportService implements OnModuleInit, OnModuleDestr
   ) {}
 
   onModuleInit(): void {
-    this.timer = setInterval(() => void this.runOnce(), POLL_MS);
+    this.timer = setInterval(() => this.triggerWorker(), POLL_MS);
     this.timer.unref?.();
-    void this.runOnce();
+    this.triggerWorker();
   }
 
   onModuleDestroy(): void {
     if (this.timer) clearInterval(this.timer);
+  }
+
+  private triggerWorker(): void {
+    void this.runOnce().catch((error: unknown) => {
+      const now = Date.now();
+      if (now - this.lastWorkerFailureLogAt < 60_000) return;
+      this.lastWorkerFailureLogAt = now;
+      const rawCode =
+        typeof error === "object" && error !== null && "code" in error
+          ? error.code
+          : error instanceof Error ? error.name : "UnknownError";
+      const code = typeof rawCode === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(rawCode)
+        ? rawCode
+        : "UnknownError";
+      this.logger.warn(`Clinical export worker scan failed (${code}); next scheduled poll will retry.`);
+    });
   }
 
   async create(principal: AuthPrincipal, input: CreatePatientClinicalExportInput) {
@@ -100,7 +119,7 @@ export class PatientClinicalExportService implements OnModuleInit, OnModuleDestr
         decision: "ALLOW",
       },
     });
-    void this.runOnce();
+    this.triggerWorker();
     return this.present(job);
   }
 
