@@ -1,0 +1,69 @@
+{
+  "schema": "carepoint-v4-admin-next-runtime-risk-v1",
+  "observedAtUtc": "2026-11-18T03:28:47.112219+00:00",
+  "status": "PUBLIC_ADMIN_SECURITY_GATE_BLOCKED_NO_CUTOVER",
+  "securityAdvisory": {
+    "id": "GHSA-mfr8-8qww-v76h",
+    "source": "https://github.com/advisories/GHSA-mfr8-8qww-v76h",
+    "riskClass": "information disclosure under affected cache usage",
+    "npmProductionAuditTotals": {
+      "info": 0,
+      "low": 0,
+      "moderate": 1,
+      "high": 3,
+      "critical": 1,
+      "total": 5
+    },
+    "npmAuditDirectNextSeverity": "critical",
+    "minimumDocumentedFixed16x": "16.4.5",
+    "proposedPatchingCandidate": "16.4.6",
+    "applicationExploitabilityConfirmed": false
+  },
+  "runtimeVersions": {
+    "public_v4_admin": {
+      "scope": "PUBLIC_V4_ADMIN_HTTPS",
+      "container": "carepoint-v4-test-admin-1",
+      "nextVersionObserved": "16.3.8",
+      "imageId": "sha256:a262c2b0e4a48e4a4dfba83b2394d6b77065b30ec69a5c8ea89e302ed69c9382",
+      "versionSource": "installed package in running container",
+      "authenticatedBrowserTested": false
+    },
+    "selected_private_f3_admin": {
+      "scope": "LOOPBACK_F3_ADMIN",
+      "container": "cpv4uatf3private20261117-admin-1",
+      "nextVersionObserved": "16.3.8",
+      "imageId": "sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "versionSource": "installed package in running container",
+      "authenticatedBrowserTested": false
+    },
+    "unapproved_integrated_private_admin": {
+      "scope": "LOOPBACK_INTEGRATED_ADMIN",
+      "container": "cpv4uatf3private20261117-admin-integrated-1",
+      "nextVersionObserved": "16.4.6",
+      "imageId": "sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "versionSource": "installed package in running container",
+      "authenticatedBrowserTested": false
+    }
+  },
+  "publicHttpObservation": {
+    "hostname": "adminv4.167.86.92.207.nip.io",
+    "rootResponse": 307,
+    "tlsVerified": true,
+    "anonymousRootRedirectsToLogin": true,
+    "risk": "Internet-facing Admin uses affected Next.js version"
+  },
+  "sourceLockGateSha256": "16a2c245394e6ca8f0a38350d36b38098a2105ede86ccb5228fe3e14f0d0c74e",
+  "limitations": {
+    "independentSecurityReview": false,
+    "npmCiAfterUpgrade": false,
+    "patchedPublicAdminDeployed": false,
+    "selectedF3ReplacementApproved": false,
+    "clinicalUatPassAccepted": 0,
+    "primaryReady": false
+  },
+  "proposedDecisions": [
+    "A: Authorized emergency remediation in isolated builds with independently verified patch level, then separately approved public Admin rollout",
+    "B: Temporarily restrict public Admin access while isolated remediation continues; requires explicit high-impact security-change approval",
+    "C: Accept continued public exposure to a known vulnerable version as a documented manual residual risk; not recommended"
+  ]
+}
