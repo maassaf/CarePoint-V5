@@ -1,0 +1,142 @@
+{
+  "schema": "carepoint-v4-engineering-regression-evidence-v1",
+  "status": "ENGINEERING_TESTS_PASS_PENDING_INDEPENDENT_REVIEW",
+  "observedAtUtc": "2026-11-18T02:41:35.174588+00:00",
+  "targetSubtask": "backend:BAC-07.02",
+  "testFamilies": 5,
+  "testsPassed": 85,
+  "testsFailed": 0,
+  "tests": [
+    {
+      "name": "node_canonical_and_site",
+      "result": "PASS",
+      "testCount": 25,
+      "passCount": 25,
+      "exitCode": 0,
+      "durationSeconds": 0.663,
+      "outputSha256": "57973ad3ed36dbf351d82e408c1953ab95678bb61f99bbf424ae9de6aee612c1",
+      "sourceSha256": {
+        "/opt/carepoint-v4/worktrees/v4-canonical52-focused-20261118/ops/test-v4/v4-uat52-canonical-draft.test.mjs": "a05b81493319eaa66416a44ac92fb417c77b9f0117e4a6be76042a15e5b6e398",
+        "/opt/carepoint-v4/worktrees/v4-canonical52-focused-20261118/ops/test-v4/v4-uat52-site-crosswalk.test.mjs": "d9c39e890e2f3748a450848194848326ab6763808d8defe95c1c1d8c76d19907",
+        "/opt/carepoint-v4/worktrees/v4-canonical52-focused-20261118/ops/test-v4/v4-uat52-site-metrics-preview.test.mjs": "25c708ab89e7927c2d661ca58c6c5264ff71c08419481a67bcd0ec29512cf2b8"
+      },
+      "commandArgv": [
+        "node",
+        "--test",
+        "/opt/carepoint-v4/worktrees/v4-canonical52-focused-20261118/ops/test-v4/v4-uat52-canonical-draft.test.mjs",
+        "/opt/carepoint-v4/worktrees/v4-canonical52-focused-20261118/ops/test-v4/v4-uat52-site-crosswalk.test.mjs",
+        "/opt/carepoint-v4/worktrees/v4-canonical52-focused-20261118/ops/test-v4/v4-uat52-site-metrics-preview.test.mjs"
+      ],
+      "logExcerpt": [
+        "# pass 25",
+        "# fail 0",
+        "# duration_ms 396.178115"
+      ]
+    },
+    {
+      "name": "backend_canonical_rules",
+      "result": "PASS",
+      "testCount": 10,
+      "passCount": 10,
+      "exitCode": 0,
+      "durationSeconds": 2.175,
+      "outputSha256": "1fa339e61fe97b6e0953d8f719da998d46cdca6f7bf82646e3c66150ca973a67",
+      "sourceSha256": {
+        "/opt/carepoint-v4/worktrees/v4-canonical52-focused-20261118/ops/test-v4/v4-uat52-backend-canonical-preview.test.py": "fa489ba4126de21d82cee299002d0a9c88e20826ebaa4edc37eb7108e88aa966"
+      },
+      "commandArgv": [
+        "/usr/bin/python3",
+        "-B",
+        "/opt/carepoint-v4/worktrees/v4-canonical52-focused-20261118/ops/test-v4/v4-uat52-backend-canonical-preview.test.py",
+        "-q"
+      ],
+      "logExcerpt": [
+        "Ran 10 tests in 2.048s",
+        "OK"
+      ]
+    },
+    {
+      "name": "approved_import_isolated",
+      "result": "PASS",
+      "testCount": 6,
+      "passCount": 6,
+      "exitCode": 0,
+      "durationSeconds": 1.611,
+      "outputSha256": "2f7c422f64f19be5fada3e67693aaa8bf07ebcf645af61355086361e701e9ed6",
+      "sourceSha256": {
+        "/opt/carepoint-v4/worktrees/v4-canonical52-focused-20261118/ops/test-v4/v4-uat52-approved-isolated.test.py": "80803404d91ac0f4f402da1123bdb308d33279a43b09a0e400e8a2379f12e21e"
+      },
+      "commandArgv": [
+        "/usr/bin/python3",
+        "-B",
+        "/opt/carepoint-v4/worktrees/v4-canonical52-focused-20261118/ops/test-v4/v4-uat52-approved-isolated.test.py",
+        "-q"
+      ],
+      "logExcerpt": [
+        "Ran 6 tests in 1.494s",
+        "OK"
+      ]
+    },
+    {
+      "name": "backend_role_regression",
+      "result": "PASS",
+      "testCount": 23,
+      "passCount": 23,
+      "exitCode": 0,
+      "durationSeconds": 1.091,
+      "outputSha256": "bd22911054a52f5135014d5a9b8818f75e67fbcdbda6ee867555c42bfcc63f1b",
+      "sourceSha256": {
+        "/opt/carepoint-v4/worktrees/v4-canonical52-focused-20261118/ops/test-v4/cpv4-backend-regression-modernized.test.py": "8f2fff0a59d211d2d0986c3fc8a1eee621760d8ac5b2d64c3c5fbd5677884f4d"
+      },
+      "commandArgv": [
+        "/usr/bin/python3",
+        "-B",
+        "/opt/carepoint-v4/worktrees/v4-canonical52-focused-20261118/ops/test-v4/cpv4-backend-regression-modernized.test.py"
+      ],
+      "logExcerpt": []
+    },
+    {
+      "name": "http_auth_synthetic",
+      "result": "PASS",
+      "testCount": 21,
+      "passCount": 21,
+      "exitCode": 0,
+      "durationSeconds": 1.503,
+      "outputSha256": "447c62e9da4e346d63cf48a893d2fcdfa9a091fa6bb8c9d760b53d08cb3472e1",
+      "sourceSha256": {
+        "/srv/cpv4-closeout/collab-staging/test-central-http.py": "c7e0e82f560955d097541d346e31067057b8fc84dc50dffa00b8ca1f3f458a7d",
+        "/srv/cpv4-closeout/auth-server.py": "432071c6f46d167e13a5fb9dec55530416f350a0236216a6ef0dc630a9815816",
+        "/srv/cpv4-closeout/cpv4_backend.py": "957f578600e754075cf301c5acd445c46428606ac70d91ac522525d720357efe"
+      },
+      "commandArgv": [
+        "/usr/bin/python3",
+        "-B",
+        "/tmp/cpv4-synthetic-auth-test-7oq_izld/synthetic_auth.py"
+      ],
+      "logExcerpt": []
+    }
+  ],
+  "siteRelease": "20261118-canonical52-preview-v20",
+  "siteBackendSha256": "957f578600e754075cf301c5acd445c46428606ac70d91ac522525d720357efe",
+  "siteAppSha256": "af78114f8685b5a6caa8845797323ce948eba689435bac0088334f6407243551",
+  "sourceWorktree": "work/v4-canonical52-focused-20261118",
+  "runnerSha256": "f9af04d07be28f5136b68be1e98760b23488a8d9d7e6efb0b51c46c82e73b842",
+  "workspaceState": {
+    "revision": 4,
+    "auditEvents": 6,
+    "evidenceFiles": 1,
+    "canonicalApproved": true,
+    "acceptedClinicalUatPass": 0,
+    "primaryReady": "BLOCKED",
+    "workspaceDigest": "1eb75d9d88995e8ff1df82addc1d5dbf913d45f3222b5049090807f9efb1c34a",
+    "sqliteQuickCheck": "ok"
+  },
+  "limitations": {
+    "independentReviewer": null,
+    "siteSubtaskVerification": "NOT_VERIFIED",
+    "clinicalUatPassCredited": 0,
+    "productionCutoverAuthorized": false,
+    "primaryReady": false,
+    "autoProgressIncrement": false
+  }
+}
