@@ -1,0 +1,68 @@
+--- a/cpv4_backend.py
++++ b/cpv4_backend.py
+@@ -33,7 +33,7 @@
+     "decisions": {"status", "owner", "recommendation", "reference"},
+     "deployments": {"iteration", "name", "host", "port", "domain", "status", "notes"},
+     "release": {"servedSha", "environment", "approvalReference", "primaryReady", "notes"},
+-    "canonical52": {"cases", "approved", "approvedBy", "approvalReference", "approvedAt", "status"},
++    "canonical52": {"cases", "approved", "approvedBy", "approvalReference", "approvedAt", "status", "definitionSha"},
+ }
+ ALL_AUDIT = "auditLog"
+ LOCK = threading.RLock()
+@@ -471,9 +471,53 @@
+             raise StoreError("Invalid served SHA")
+         if row.get("primaryReady")=="APPROVED":
+             raise StoreError("PRIMARY_READY is not available for automated approval",403)
+-    if collection=="canonical52" and row.get("approved"):
+-        if len(row.get("cases",[]))!=52 or not row.get("approvalReference") or not row.get("approvedBy"):
+-            raise StoreError("Canonical case approval requires 52 definitions and external reference",422)
++    if collection=="canonical52":
++        cases = row.get("cases")
++        if not isinstance(cases,list) or len(cases) not in {0,52}:
++            raise StoreError("Canonical definition must be empty or contain exactly 52 cases",422)
++        if type(row.get("approved")) is not bool:
++            raise StoreError("Canonical approval state must be a boolean",422)
++        if cases:
++            source_ids = {
++                item["id"] for name in ("uatCases","environmentChecks")
++                for item in state.get(name,[]) if isinstance(item,dict) and "id" in item
++            }
++            seen_ids,seen_mapped=set(),set()
++            normalized=[]
++            canonical_keys=("id","label","mappedCaseIds","route","expected")
++            for case in cases:
++                if not isinstance(case,dict) or set(case)!=set(canonical_keys):
++                    raise StoreError("Invalid canonical case structure",422)
++                case_id=case["id"]
++                if not isinstance(case_id,str) or not case_id.strip() or len(case_id)>120 or case_id in seen_ids:
++                    raise StoreError("Duplicate or invalid canonical case ID",422)
++                seen_ids.add(case_id)
++                mapped=case["mappedCaseIds"]
++                if not isinstance(mapped,list) or not mapped:
++                    raise StoreError("Canonical case requires mapped source IDs",422)
++                for source_id in mapped:
++                    if not isinstance(source_id,str) or source_id not in source_ids or source_id in seen_mapped:
++                        raise StoreError("Unknown or duplicate mapped source case",422)
++                    seen_mapped.add(source_id)
++                if not isinstance(case["label"],str) or not case["label"].strip() or len(case["label"])>300:
++                    raise StoreError("Invalid canonical case label",422)
++                if not isinstance(case["route"],str) or len(case["route"])>300:
++                    raise StoreError("Invalid canonical case route",422)
++                if not isinstance(case["expected"],str) or not case["expected"].strip() or len(case["expected"])>1000:
++                    raise StoreError("Canonical case expected behavior is required",422)
++                normalized.append({key:case[key] for key in canonical_keys})
++            digest=hashlib.sha256(json.dumps(normalized,separators=(",",":"),ensure_ascii=False).encode("utf-8")).hexdigest()
++            if row.get("definitionSha")!=digest:
++                raise StoreError("Canonical definition digest mismatch",422)
++        elif row.get("definitionSha"):
++            raise StoreError("Empty canonical definition cannot claim a digest",422)
++        if row.get("approved"):
++            if len(cases)!=52 or not row.get("approvalReference") or not row.get("approvedBy"):
++                raise StoreError("Canonical case approval requires 52 definitions and external reference",422)
++            if prior and prior.get("approved") and (
++                row.get("definitionSha")!=prior.get("definitionSha") or row.get("cases")!=prior.get("cases")
++            ) and row.get("approvalReference")==prior.get("approvalReference"):
++                raise StoreError("Changing an approved canonical definition requires a fresh approval reference",422)
+     if collection=="deployments":
+         if not row.get("name") or not row.get("host") or not row.get("domain"):
+             raise StoreError("Deployment identity missing")
