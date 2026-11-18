@@ -1,0 +1,33 @@
+{
+  "schema": "carepoint-v4-admin-next-security-gate-v1",
+  "observedAtUtc": "2026-11-18T04:40:46.108Z",
+  "result": "SOURCE_VERSION_FLOOR_MET_PENDING_AUDIT",
+  "reason": "SOURCE_VERSION_FLOOR_MET_PENDING_AUDIT",
+  "application": "@carepoint/admin",
+  "advisoryReference": "GHSA-mfr8-8qww-v76h",
+  "advisoryUrl": "https://github.com/advisories/GHSA-mfr8-8qww-v76h",
+  "patchedVersionFloor": "16.4.5",
+  "recommendedIsolatedTarget": "16.4.6",
+  "manifestNextVersion": "16.4.6",
+  "workspaceLockNextVersion": "16.4.6",
+  "resolvedLockNextVersion": "16.4.6",
+  "resolvedLockNextPath": "node_modules/next",
+  "manifestAndLockConsistent": true,
+  "sourceVersionFloorMet": true,
+  "sourceSha256": {
+    "manifest": "196c8da0709e654c5adf358442f40742a6756f273d52b3b13549f4cceae5a2ca",
+    "lockfile": "fd82f94e67037643e18a7e469b87cf259773386230cfc357f586e0cf014476e8"
+  },
+  "controls": {
+    "npmAuditCompleted": false,
+    "featureExploitabilityDetermined": false,
+    "isolatedBuildSucceeded": false,
+    "typedAndSecurityTestsSucceeded": false,
+    "deployedContainerVersionAttested": false,
+    "independentSecurityReviewCompleted": false,
+    "releaseEligible": false,
+    "productionDeploymentAuthorized": false,
+    "clinicalUatPass": 0,
+    "primaryReady": false
+  }
+}

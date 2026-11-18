@@ -1,0 +1,82 @@
+{
+  "schema": "carepoint-v4-admin-next1646-isolated-patch-attestation-v1",
+  "observedAtUtc": "2026-11-18T04:42:21.936081+00:00",
+  "status": "ISOLATED_ADMIN_PATCH_BUILD_TESTS_PASS_REVIEW_REQUIRED",
+  "scope": "ADMIN_NEXT_DEPENDENCY_PATCH_ONLY_NOT_BACKEND_RELEASE",
+  "branch": "work/v4-f3-next-upgrade-20261118",
+  "baseBranch": "main",
+  "source": {
+    "adminManifestSha256": "196c8da0709e654c5adf358442f40742a6756f273d52b3b13549f4cceae5a2ca",
+    "rootLockSha256": "fd82f94e67037643e18a7e469b87cf259773386230cfc357f586e0cf014476e8",
+    "nextResolvedPackageVersion": "16.4.6",
+    "nextLockResolutionPath": "node_modules/next",
+    "rootLockfilePackages": 492,
+    "nextBuildId": "2RSUmRVuPgiiVRkAQS952",
+    "versionGateReportSha256": "cb0cd1bb2dbceee1de00c148c840fb8d0add440f2a261db5f2adc7b327fc34eb",
+    "auditSummarySha256": "0f6bd094ba9052b90ba1f01172b3f11651040d2179c499920d6303be3cd93b65"
+  },
+  "checks": [
+    {
+      "name": "NPM_CI_NODE22",
+      "result": "PASS",
+      "details": "459 packages installed from regenerated root lockfile; Next.js 16.4.6 installed",
+      "gatewayJobId": "job_01M7PEGHWN00VXT34513C3SPH9"
+    },
+    {
+      "name": "SHARED_PACKAGE_BUILDS_AND_ADMIN_TYPECHECK",
+      "result": "PASS",
+      "details": "contracts, identity, security built; Admin tsc --noEmit passed",
+      "gatewayJobId": "job_01M7PETDX200SQ0ZWESMAZKJMP"
+    },
+    {
+      "name": "ADMIN_REGRESSION_SUITES",
+      "result": "PASS",
+      "details": "11 existing Admin smoke suites passed",
+      "gatewayJobId": "job_01M7PEX7HP00QDGK6WAM4J7FGF"
+    },
+    {
+      "name": "ADMIN_NEXT_BUILD",
+      "result": "PASS",
+      "details": "Next.js production compilation completed in isolated Node 22 container",
+      "gatewayJobId": "job_01M7PEY4S900VE9MEWD57BNAES"
+    },
+    {
+      "name": "ADMIN_LOOPBACK_HTTP",
+      "result": "PASS",
+      "details": "Login 200, root 307, static asset 200, built app network isolated",
+      "gatewayJobId": "job_01M7PF4PVR000EZYW5TT1GTF98"
+    },
+    {
+      "name": "PATCHED_NEXT_SOURCE_VERSION_GATE",
+      "result": "PASS",
+      "details": "10 negative/positive source/lock tests; release remains blocked"
+    },
+    {
+      "name": "NPM_PRODUCTION_AUDIT",
+      "result": "PARTIAL",
+      "details": "No Next findings, one high Multer vulnerability remains",
+      "gatewayJobId": "job_01M7PEVP2V00AV06Y531FHP8SZ"
+    }
+  ],
+  "observedHttp": {
+    "root": 307,
+    "login": 200,
+    "firstStaticAsset": 200,
+    "firstStaticAssetSha256": "dd777b742dd52067f37a11f1c45c622ca82edb49fdab34841ebeb50e1adde3b7"
+  },
+  "remainingRisks": [
+    "Root lockfile contains transitive resolution changes; independent diff review is necessary",
+    "Multer 2.4.0 high severity advisory GHSA-q7qp-rjg7-q26m remains open",
+    "No authenticated browser, clinical UAT, independent reviewer, or public cutover approval"
+  ],
+  "gates": {
+    "independentSecurityReviewerApproved": false,
+    "browserAuthenticatedE2ePassed": false,
+    "publicAdminPatchDeployed": false,
+    "selectedPrivateF3Replaced": false,
+    "publicAccessPolicyChanged": false,
+    "clinicalUatAcceptedPass": 0,
+    "primaryReady": false,
+    "productionDeploymentAuthorized": false
+  }
+}

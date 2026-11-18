@@ -1,0 +1,38 @@
+{
+  "schema": "carepoint-v4-admin-next1646-production-audit-summary-v1",
+  "observedAtUtc": "2026-11-18T04:41:37.192500+00:00",
+  "status": "NEXT_ADVISORIES_CLEARED_MULTER_HIGH_REMAINS",
+  "npmAuditCommand": "npm audit --json --package-lock-only --omit=dev --audit-level=low",
+  "nodeVersion": "22.23.3",
+  "npmMajor": 10,
+  "auditExitCode": 1,
+  "rawAuditSha256": "34b3cd60d9f27e94844f0743b1fec963b3ee8d2497ff639b9e896e04df17cf75",
+  "vulnerabilities": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 1,
+    "critical": 0,
+    "total": 1
+  },
+  "nextAdvisoryListed": false,
+  "remainingHigh": [
+    {
+      "package": "multer",
+      "range": "2.0.0 - 2.4.0",
+      "severity": "high",
+      "fixAvailable": true,
+      "advisory": "GHSA-q7qp-rjg7-q26m"
+    }
+  ],
+  "sourceRootLockSha256": "fd82f94e67037643e18a7e469b87cf259773386230cfc357f586e0cf014476e8",
+  "limitations": {
+    "internetRegistryAuditAtObservedTimeOnly": true,
+    "backendMulterPatched": false,
+    "wholeRepositorySecurityApproved": false,
+    "independentSecurityReviewApproved": false,
+    "productionPatchDeployed": false,
+    "clinicalUatAcceptedPass": 0,
+    "primaryReady": false
+  }
+}
